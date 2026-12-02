@@ -168,3 +168,7 @@ cloud client construction, and local/cloud MCP integration suites passed. A
 production browser test imported geometry and restored its local draft with all
 external HTTP services blocked and zero auth/database/object-storage requests.
 Live hosted cloud testing remains separate from these fixture/local checks.
+
+For independent installed-browser coverage and the expanded branch regression
+results, see [E2E evidence v1](e2e-v1.md). Run `npm run test:sdk:e2e` after installing
+Playwright Chromium to exercise the complete packed SDK browser flow.

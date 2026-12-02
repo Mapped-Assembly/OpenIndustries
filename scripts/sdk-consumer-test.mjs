@@ -94,6 +94,10 @@ export * from 'open-industries/sensors';
       }
     },
   }] });
+  if (process.argv.includes('--browser')) {
+    const { testBrowserConsumer } = await import('./sdk-browser-consumer.mjs');
+    await testBrowserConsumer(consumer);
+  }
   // Explicit installation restores cloud client creation without contacting a service.
   run(npm, ['install', '--no-audit', '--no-fund', '@supabase/supabase-js@^2.116.0']);
   run(process.execPath, ['--input-type=module', '-e', `

@@ -118,7 +118,8 @@
     "build:sdk": "vite build --config vite.sdk.config.ts && tsc -p tsconfig.sdk.json && node scripts/sdk-declarations.mjs",
     "prepack": "npm run build:materials && npm run build:sdk",
     "test:sdk": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs",
-    "test:optional-cloud-browser": "npm run build && node --import tsx --test tests/sdk/optional-cloud.test.ts"
+    "test:optional-cloud-browser": "npm run build && node --import tsx --test tests/sdk/optional-cloud.test.ts",
+    "test:sdk:e2e": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs --browser"
   },
   "dependencies": {
     "ajv": "^8.17.1",
