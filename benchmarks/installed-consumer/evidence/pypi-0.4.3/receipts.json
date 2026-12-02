@@ -1,0 +1,209 @@
+[
+  {
+    "case": "linear-scan",
+    "observedDurationMs": 1587.7999999998137,
+    "run_id": "a704e3cc87694bcaad5339f38adae9e8",
+    "action_id": "position",
+    "command_seq": 1,
+    "owner_id": "a9b5d4c36ae14e1ba345a7d946246643",
+    "status": "completed",
+    "reason": "feedback_criteria_satisfied",
+    "parameters": {
+      "scan": -50
+    },
+    "targets": {
+      "scan": -50
+    },
+    "started_uptime_ms": 2049,
+    "completed_uptime_ms": 3217,
+    "package_sha256": "a6045f1e9a922808edba98e537fe0197348a513a281d0f8b0be4836beaa5891c",
+    "adapter_id": "forma.mujoco-joints",
+    "configuration_sha256": "aca39a482bbc6838207a12592d00d2a050cb932036caf30ed117b5fe2d00c026",
+    "adapter_version": 1,
+    "provenance": "contact-physics",
+    "feedback_source": "simulated",
+    "evidence": {
+      "feedback_sequence": 182,
+      "positions": {
+        "scan": -49.993893854838944
+      },
+      "observations": {},
+      "dwell_s": 0.10202268899956835,
+      "command_motion_complete": true
+    }
+  },
+  {
+    "case": "linear-scan",
+    "observedDurationMs": 2454.2000000001863,
+    "run_id": "85799f73fb7d4a1bbd9cf8f8f5d481dc",
+    "action_id": "position",
+    "command_seq": 7,
+    "owner_id": "a9b5d4c36ae14e1ba345a7d946246643",
+    "status": "completed",
+    "reason": "feedback_criteria_satisfied",
+    "parameters": {
+      "scan": 50
+    },
+    "targets": {
+      "scan": 50
+    },
+    "started_uptime_ms": 3706,
+    "completed_uptime_ms": 5869,
+    "package_sha256": "a6045f1e9a922808edba98e537fe0197348a513a281d0f8b0be4836beaa5891c",
+    "adapter_id": "forma.mujoco-joints",
+    "configuration_sha256": "aca39a482bbc6838207a12592d00d2a050cb932036caf30ed117b5fe2d00c026",
+    "adapter_version": 1,
+    "provenance": "contact-physics",
+    "feedback_source": "simulated",
+    "evidence": {
+      "feedback_sequence": 336,
+      "positions": {
+        "scan": 49.996872728294264
+      },
+      "observations": {},
+      "dwell_s": 0.12558121500023844,
+      "command_motion_complete": true
+    }
+  },
+  {
+    "case": "linear-scan",
+    "observedDurationMs": 1415.7000000001863,
+    "run_id": "a1842eed81fe4997881f20ee31db9aab",
+    "action_id": "position",
+    "command_seq": 15,
+    "owner_id": "a9b5d4c36ae14e1ba345a7d946246643",
+    "status": "completed",
+    "reason": "feedback_criteria_satisfied",
+    "parameters": {
+      "scan": 0
+    },
+    "targets": {
+      "scan": 0
+    },
+    "started_uptime_ms": 6083,
+    "completed_uptime_ms": 7273,
+    "package_sha256": "a6045f1e9a922808edba98e537fe0197348a513a281d0f8b0be4836beaa5891c",
+    "adapter_id": "forma.mujoco-joints",
+    "configuration_sha256": "aca39a482bbc6838207a12592d00d2a050cb932036caf30ed117b5fe2d00c026",
+    "adapter_version": 1,
+    "provenance": "contact-physics",
+    "feedback_source": "simulated",
+    "evidence": {
+      "feedback_sequence": 421,
+      "positions": {
+        "scan": 0.002732468955100945
+      },
+      "observations": {},
+      "dwell_s": 0.12437566400058131,
+      "command_motion_complete": true
+    }
+  },
+  {
+    "case": "radial-position",
+    "observedDurationMs": 1320,
+    "run_id": "d31755f0ccc84b3b9e2adedbd2e9a3d9",
+    "action_id": "position",
+    "command_seq": 1,
+    "owner_id": "7ec10f09f66e454dafa86177f4bc47bd",
+    "status": "completed",
+    "reason": "feedback_criteria_satisfied",
+    "parameters": {
+      "index": 30,
+      "extend": 20
+    },
+    "targets": {
+      "index": 30,
+      "extend": 20
+    },
+    "started_uptime_ms": 10838,
+    "completed_uptime_ms": 12019,
+    "package_sha256": "97e2643013d5ae66cd4ec8c50052ef258d74065a1f48e516518eb559b2fceecf",
+    "adapter_id": "forma.mujoco-joints",
+    "configuration_sha256": "8550a5f4dffca53a9f7ac0028ac2d649b9e239327c1ed0b293508e73dc9b7402",
+    "adapter_version": 1,
+    "provenance": "contact-physics",
+    "feedback_source": "simulated",
+    "evidence": {
+      "feedback_sequence": 546,
+      "positions": {
+        "index": 29.908539580003435,
+        "extend": 19.99999800007279
+      },
+      "observations": {},
+      "dwell_s": 0.10661724799956573,
+      "command_motion_complete": true
+    }
+  },
+  {
+    "case": "radial-position",
+    "observedDurationMs": 2425.600000000559,
+    "run_id": "cfde628e95324e6a8bed3a7da96d53f4",
+    "action_id": "position",
+    "command_seq": 6,
+    "owner_id": "7ec10f09f66e454dafa86177f4bc47bd",
+    "status": "completed",
+    "reason": "feedback_criteria_satisfied",
+    "parameters": {
+      "index": -30,
+      "extend": -20
+    },
+    "targets": {
+      "index": -30,
+      "extend": -20
+    },
+    "started_uptime_ms": 12216,
+    "completed_uptime_ms": 14166,
+    "package_sha256": "97e2643013d5ae66cd4ec8c50052ef258d74065a1f48e516518eb559b2fceecf",
+    "adapter_id": "forma.mujoco-joints",
+    "configuration_sha256": "8550a5f4dffca53a9f7ac0028ac2d649b9e239327c1ed0b293508e73dc9b7402",
+    "adapter_version": 1,
+    "provenance": "contact-physics",
+    "feedback_source": "simulated",
+    "evidence": {
+      "feedback_sequence": 676,
+      "positions": {
+        "index": -29.91064788029261,
+        "extend": -19.999954489300322
+      },
+      "observations": {},
+      "dwell_s": 0.1192276989995662,
+      "command_motion_complete": true
+    }
+  },
+  {
+    "case": "radial-position",
+    "observedDurationMs": 1585.7000000001863,
+    "run_id": "119f7f803f73493391467c23339fec63",
+    "action_id": "position",
+    "command_seq": 14,
+    "owner_id": "7ec10f09f66e454dafa86177f4bc47bd",
+    "status": "completed",
+    "reason": "feedback_criteria_satisfied",
+    "parameters": {
+      "index": 0,
+      "extend": 0
+    },
+    "targets": {
+      "index": 0,
+      "extend": 0
+    },
+    "started_uptime_ms": 14581,
+    "completed_uptime_ms": 15751,
+    "package_sha256": "97e2643013d5ae66cd4ec8c50052ef258d74065a1f48e516518eb559b2fceecf",
+    "adapter_id": "forma.mujoco-joints",
+    "configuration_sha256": "8550a5f4dffca53a9f7ac0028ac2d649b9e239327c1ed0b293508e73dc9b7402",
+    "adapter_version": 1,
+    "provenance": "contact-physics",
+    "feedback_source": "simulated",
+    "evidence": {
+      "feedback_sequence": 776,
+      "positions": {
+        "index": -0.1011607721944849,
+        "extend": -1.129740735212061e-05
+      },
+      "observations": {},
+      "dwell_s": 0.11611191600059101,
+      "command_motion_complete": true
+    }
+  }
+]

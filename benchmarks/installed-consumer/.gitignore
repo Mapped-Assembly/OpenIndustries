@@ -4,3 +4,5 @@ public/
 results/
 .venv/
 __pycache__/
+wheels/
+install-report.json
