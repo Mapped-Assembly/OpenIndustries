@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   validate:
+    if: ${{ !startsWith(github.event.release.tag_name, 'npm-v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,15 +1,15 @@
 {
   "name": "open-industries",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Spatial workbench for hardware and manufacturing-system planning",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Mapped-Assembly/Open-Industries.git"
+    "url": "https://github.com/Mapped-Assembly/OpenIndustries.git"
   },
   "bugs": {
-    "url": "https://github.com/Mapped-Assembly/Open-Industries/issues"
+    "url": "https://github.com/Mapped-Assembly/OpenIndustries/issues"
   },
-  "homepage": "https://github.com/Mapped-Assembly/Open-Industries#readme",
+  "homepage": "https://github.com/Mapped-Assembly/OpenIndustries#readme",
   "engines": {
     "node": ">=22.16.0"
   },

@@ -10,7 +10,11 @@ const consumer = await mkdtemp(join(tmpdir(), 'oi-sdk-consumer-'));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 /** Run a command with no source checkout in the consumer's resolution paths. */
 function run(command, args, cwd = consumer) {
-  return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 180000 });
+  if (command === npm && process.env.npm_execpath) {
+    return execFileSync(process.execPath, [process.env.npm_execpath, ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 180000 });
+  }
+  const shell = process.platform === 'win32' && command === npm;
+  return execFileSync(command, shell ? args.map(arg => `"${arg}"`) : args, { cwd, shell, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 180000 });
 }
 try {
   const packed = JSON.parse(run(npm, ['pack', '--ignore-scripts', '--json', '--pack-destination', consumer], root))[0];
@@ -61,7 +65,7 @@ assert.throws(() => editScene(serialized, draft => { draft.room = [0,0,0]; }));
     console.log(run(process.execPath, ['sync-integration.mjs']));
   }
   // Verify the bundled private dependency is physically complete and resolvable.
-  run(process.execPath, ['--input-type=module', '-e', `import {createRequire} from 'node:module'; const r=createRequire(import.meta.resolve('open-industries/package.json')); await import(r.resolve('@openindustries/material-science/engine'));`]);
+  run(process.execPath, ['--input-type=module', '-e', `import {createRequire} from 'node:module'; import {pathToFileURL} from 'node:url'; const r=createRequire(import.meta.resolve('open-industries/package.json')); await import(pathToFileURL(r.resolve('@openindustries/material-science/engine')).href);`]);
   run(process.execPath, ['node_modules/open-industries/cli/openindustries.mjs', '--help']);
   assert.ok((await readFile(join(consumer, 'node_modules/open-industries/public/vendor/occt-import-js.wasm'))).length > 1000);
   // The default persistent backend and CLI remain usable without the optional peer.
