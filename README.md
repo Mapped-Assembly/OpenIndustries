@@ -80,7 +80,7 @@ import command and scene example.
 | Automatic local draft | The current browser/device | Returning to work after a refresh. This is separate from a cloud save. |
 | Device asset library | The current browser/device | Reusing equipment and its GIF previews across layouts. |
 | Portable scene JSON | A file you export | Reopening or transferring a scene with its geometry and animation, without cloud services. |
-| Local persistent scenes (MCP) | SQLite metadata/revisions and local geometry files | Set `OI_SCENE_BACKEND=local` and `OI_SCENE_TOOLS_ENABLED=true`; [setup](docs/mcp-scenes.md#local-persistence-without-supabase) and [live browser synchronization](docs/local-scene-sync.md) with explicit commits and [revision conflict recovery](docs/scene-conflicts.md). No cloud credentials needed. |
+| Local persistent scenes (MCP) | SQLite metadata/revisions and local geometry files | Local is the default; set `OI_SCENE_TOOLS_ENABLED=true` to enable scene tools; [setup](docs/mcp-scenes.md#local-persistence-without-supabase) and [live browser synchronization](docs/local-scene-sync.md) with explicit commits and [revision conflict recovery](docs/scene-conflicts.md). No cloud credentials needed. |
 | Cloud scene | Your signed-in Supabase account | Saving named scenes across devices. Enable **Include cloud geometry** when saving if the other device needs the models. |
 | Cloud files | Optional private Supabase Storage | Explicitly uploading geometry bundles, GIF previews, and supported source attachments. |
 
@@ -289,3 +289,10 @@ The SDK now exposes typed ESM `scene`, `assets`, `space-ir`, `renderer` and
 in a separate application. This is not a claim that the current registry release
 contains these APIs. See [scene/assets SDK usage and packaging](docs/sdk/scene-assets.md)
 and [viewport lifecycle and synthetic camera captures](docs/sdk/viewport.md).
+
+
+Supabase and object storage are **optional**. The SDK consumer install does not
+install Supabase. Local files, local persistence and rendering need no account.
+To opt into cloud integration, install `@supabase/supabase-js` and configure its
+public URL/key; MCP cloud operations require `OI_SCENE_BACKEND=supabase`.
+Browser object storage is separately enabled with `VITE_CLOUD_STORAGE_ENABLED=true`.

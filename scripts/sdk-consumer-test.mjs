@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, writeFile, copyFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, copyFile, rm, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
@@ -23,6 +23,7 @@ try {
   await writeFile(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
   console.log('Installing packed artifact in', consumer);
   run(npm, ['install', '--no-audit', '--no-fund', join(consumer, packed.filename), 'typescript@5.9.3', '@types/node@22']);
+  await assert.rejects(access(join(consumer, 'node_modules/@supabase/supabase-js')));
   await copyFile(join(root, 'packages/space-ir/fixtures/SPACE-001.json'), join(consumer, 'space.json'));
   await writeFile(join(consumer, 'consumer.mjs'), `
 import assert from 'node:assert/strict';
@@ -47,6 +48,20 @@ assert.throws(() => editScene(serialized, draft => { draft.room = [0,0,0]; }));
   run(process.execPath, ['--input-type=module', '-e', `import {createRequire} from 'node:module'; const r=createRequire(import.meta.resolve('open-industries/package.json')); await import(r.resolve('@openindustries/material-science/engine'));`]);
   run(process.execPath, ['node_modules/open-industries/cli/openindustries.mjs', '--help']);
   assert.ok((await readFile(join(consumer, 'node_modules/open-industries/public/vendor/occt-import-js.wasm'))).length > 1000);
+  // The default persistent backend and CLI remain usable without the optional peer.
+  await writeFile(join(consumer, 'local.mjs'), `
+import assert from 'node:assert/strict';
+import { tsImport } from 'tsx/esm/api';
+import { loadSupabase } from './node_modules/open-industries/src/lib/optional-supabase.mjs';
+await assert.rejects(loadSupabase(), /Install @supabase/);
+process.env.OI_SCENE_TOOLS_ENABLED = 'true';
+delete process.env.OI_SCENE_BACKEND; delete process.env.ASTRA_SCENE_BACKEND;
+const { callSceneTool } = await tsImport('./node_modules/open-industries/server/mcp-scenes.ts', import.meta.url);
+const result = await callSceneTool(process.cwd(), 'astra.list_scene_assets', { version: 1 });
+assert.ok(result.assets.length > 0);
+`);
+  run(process.execPath, ['local.mjs']);
+
   await writeFile(join(consumer, 'consumer.ts'), `
 import { loadScene, serializeScene, type Workspace } from 'open-industries/scene';
 import { parseAsset, type Asset } from 'open-industries/assets';
@@ -79,5 +94,15 @@ export * from 'open-industries/sensors';
       }
     },
   }] });
+  // Explicit installation restores cloud client creation without contacting a service.
+  run(npm, ['install', '--no-audit', '--no-fund', '@supabase/supabase-js@^2.116.0']);
+  run(process.execPath, ['--input-type=module', '-e', `
+import assert from 'node:assert/strict';
+import { client } from './node_modules/open-industries/cli/session.mjs';
+process.env.VITE_SUPABASE_URL = 'http://127.0.0.1:9';
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'fixture-public-key';
+const cloud = await client();
+assert.equal(typeof cloud.storage.from, 'function');
+`]);
   console.log(JSON.stringify({ passed: true, packedBytes: packed.size, unpackedBytes: packed.unpackedSize, files: packed.files.length, bundled: packed.bundled }));
 } finally { await rm(consumer, { recursive: true, force: true }); }

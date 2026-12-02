@@ -117,10 +117,10 @@
     "test:sdk:viewport": "npm run build:sdk:viewport && node --import tsx --test tests/sdk/viewport.test.ts",
     "build:sdk": "vite build --config vite.sdk.config.ts && tsc -p tsconfig.sdk.json && node scripts/sdk-declarations.mjs",
     "prepack": "npm run build:materials && npm run build:sdk",
-    "test:sdk": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs"
+    "test:sdk": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs",
+    "test:optional-cloud-browser": "npm run build && node --import tsx --test tests/sdk/optional-cloud.test.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.116.0",
     "ajv": "^8.17.1",
     "express": "^5.1.0",
     "gifenc": "^1.0.3",
@@ -144,7 +144,8 @@
     "omggif": "^1.0.10",
     "supabase": "2.117.0",
     "typescript": "^5.9.0",
-    "vite": "^6.4.1"
+    "vite": "^6.4.1",
+    "@supabase/supabase-js": "^2.116.0"
   },
   "bundledDependencies": [
     "@openindustries/material-science"
@@ -196,5 +197,13 @@
     "requirements*.txt",
     "pyproject.toml",
     "START-HERE.txt"
-  ]
+  ],
+  "peerDependencies": {
+    "@supabase/supabase-js": "^2.116.0"
+  },
+  "peerDependenciesMeta": {
+    "@supabase/supabase-js": {
+      "optional": true
+    }
+  }
 }

@@ -15,7 +15,7 @@ function openBrowser(url) {
   else spawn(platform() === 'darwin' ? 'open' : 'xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
 }
 async function login() {
-  const supabase = client();
+  const supabase = await client();
   const callback = createServer(async (request, response) => {
     const url = new URL(request.url, REDIRECT_URL);
     if (url.pathname !== new URL(REDIRECT_URL).pathname || !url.searchParams.get('code')) { response.writeHead(400); response.end('OpenIndustries login was not completed.'); return; }

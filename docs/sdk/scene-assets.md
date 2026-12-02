@@ -16,7 +16,8 @@ part 6. Use the local tarball, not an assumption that registry v0.1.1 has this A
 Node >=22.16 and ESM are supported. Browser consumers use a bundler. Declarations
 resolve in strict TypeScript NodeNext and bundler mode. Three.js remains external
 to the SDK bundles. React and server dependencies are still installed with the
-legacy application package, but the SDK entrypoints do not import them.
+legacy application package, but the SDK entrypoints do not import them. Supabase
+is an optional peer and is not installed by the default consumer install.
 
 | Entry | Public operations |
 | --- | --- |
@@ -136,3 +137,34 @@ configured; portable/cloud bundle parsing is covered locally. The tsx CLI hit
 an environment IPC restriction, so the smoke was retried via `node --import tsx`
 and reached the explicit missing-credentials check. Browser validation used the
 same separately installed Chromium binary documented in the viewport evidence.
+
+
+## Optional cloud integration
+
+Default SDK installation, scene files, the local asset library, the viewport,
+and the local persistent scene backend do not require Supabase, an account,
+network storage or cloud environment variables. Persistent MCP scene tools still
+require the existing explicit `OI_SCENE_TOOLS_ENABLED=true` opt-in, and now default
+to SQLite/local files. A configured cloud backend never silently falls back to local.
+
+To opt into cloud features, install `@supabase/supabase-js`, configure
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, and select
+`OI_SCENE_BACKEND=supabase` for MCP. Browser object storage additionally requires
+`VITE_CLOUD_STORAGE_ENABLED=true`; authentication configuration alone does not
+enable object uploads. These browser variables are build-time configuration.
+The source checkout has Supabase as a development dependency for building and
+testing the optional integration; packed SDK consumers do not install it unless
+requested. Cloud clients are loaded only when configured/requested, with a clear
+installation error if a selected integration is missing.
+
+The isolated consumer test asserts Supabase is absent, exercises SDK imports,
+CLI help and default local scene discovery, then explicitly installs the peer
+and checks cloud client creation. Mock cloud behavior is covered by the existing
+MCP fixture tests; no live account is required for those checks.
+
+Optional-cloud validation also passed: the packed consumer had no Supabase
+package, SDK/CLI/local scene discovery worked, explicit peer installation enabled
+cloud client construction, and local/cloud MCP integration suites passed. A
+production browser test imported geometry and restored its local draft with all
+external HTTP services blocked and zero auth/database/object-storage requests.
+Live hosted cloud testing remains separate from these fixture/local checks.

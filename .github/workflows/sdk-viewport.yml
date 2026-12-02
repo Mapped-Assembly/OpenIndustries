@@ -19,6 +19,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:sdk
       - run: npm run test:sdk:viewport
+      - run: npm run test:optional-cloud-browser
       - run: npm run test:space-ir && npm run test:portable-scenes
       - run: npx tsc --noEmit
       - run: npm run test:camera-depth && npm run test:render-lite

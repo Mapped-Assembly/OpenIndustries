@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { loadSupabase } from './optional-supabase.mjs';
 import { supabase } from './supabase';
 import { CloudStorage } from './cloud-storage';
 
@@ -7,6 +7,7 @@ export async function connectUserClient(expectedOwner: string) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session || data.session.user.id !== expectedOwner) throw new Error('Your account changed or session expired. Sign in and retry.');
+  const { createClient } = await loadSupabase();
   const client = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: {
