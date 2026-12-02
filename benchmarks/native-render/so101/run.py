@@ -13,7 +13,7 @@ import mujoco
 import numpy as np
 import pygfx as gfx
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools/geospatial'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools/native-runtime'))
 from native_mujoco_scene import project_model
 from native_physics import Y_FROM_Z
 from native_render import render_gif

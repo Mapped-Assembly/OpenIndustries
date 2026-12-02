@@ -14,7 +14,7 @@ def main() -> None:
     """Require live rendered frames as well as a physically successful task."""
     with tempfile.TemporaryDirectory() as folder:
         report = Path(folder)/'window.json'
-        subprocess.run([sys.executable, str(ROOT/'tools/geospatial/live_runtime.py'),
+        subprocess.run([sys.executable, str(ROOT/'tools/native-runtime/live_runtime.py'),
                         str(ROOT/'benchmarks/live-runtime/gate'), '--view', 'window',
                         '--max-wall', '60', '--report', str(report)], check=True)
         result = json.loads(report.read_text())
