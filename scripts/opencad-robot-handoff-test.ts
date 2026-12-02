@@ -103,7 +103,7 @@ try {
     const wrong = structuredClone(original);
     wrong.asset.source.generator = 'made-up-generator';
     assert.throws(() => parseCloudBundle(JSON.stringify(wrong)),
-      /Unsupported or incomplete cloud asset bundle/);
+      /Unsupported or incomplete portable asset bundle/);
     console.log(sourcePath
       ? 'PASS: REAL OpenCAD robot asset -> OI typed asset -> local scene'
       : 'PASS: OpenCAD robot contract fixture -> OI typed asset -> local scene');
