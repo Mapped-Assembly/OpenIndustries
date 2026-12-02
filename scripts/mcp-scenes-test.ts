@@ -27,7 +27,7 @@ fixture.scene.animation.tracks[0].keys[0].visible = true;
 fixture.scene.animation.tracks[0].keys.at(-1).visible = false;
 const children: ReturnType<typeof spawn>[] = [];
 function connection(env: Record<string, string> = {}) {
-  const child = spawn(process.execPath, [resolve('server/openindustries-mcp.mjs')], { env: { ...process.env, ASTRA_ROOT: root, ASTRA_CLI_CONFIG: config, ASTRA_SCENE_TOOLS_ENABLED: 'true', ASTRA_WORKBENCH_ORIGIN: 'http://localhost:5173', VITE_SUPABASE_URL: service.origin, VITE_SUPABASE_PUBLISHABLE_KEY: 'fixture-public-key', ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [resolve('server/openindustries-mcp.mjs')], { env: { ...process.env, ASTRA_ROOT: root, ASTRA_CLI_CONFIG: config, ASTRA_SCENE_TOOLS_ENABLED: 'true', ASTRA_SCENE_BACKEND: 'supabase', ASTRA_WORKBENCH_ORIGIN: 'http://localhost:5173', VITE_SUPABASE_URL: service.origin, VITE_SUPABASE_PUBLISHABLE_KEY: 'fixture-public-key', ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   children.push(child); let sequence = 0; let stderr = '';
   child.stderr!.on('data', chunk => { stderr += chunk; });
   const pending = new Map<number, (result: any) => void>();

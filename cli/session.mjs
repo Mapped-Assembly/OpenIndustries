@@ -1,5 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
-import { createClient } from '@supabase/supabase-js';
+import { loadSupabase } from '../src/lib/optional-supabase.mjs';
 import { existsSync, readFileSync, mkdirSync, writeFileSync, chmodSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -21,7 +21,7 @@ export function writeAuth(session) {
   if (platform() !== 'win32') chmodSync(configPath, 0o600);
 }
 /** @param {{root?: string, signal?: AbortSignal}} options */
-export function client(options = {}) {
+export async function client(options = {}) {
   loadEnv(options.root);
   const url = process.env.VITE_SUPABASE_URL?.trim();
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -29,6 +29,7 @@ export function client(options = {}) {
   // A public browser key and the user's session are the only supported authority.
   let role; try { role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role; } catch {}
   if (key.startsWith('sb_secret_') || role === 'service_role') throw new Error('Use a public Supabase key, never a service-role key.');
+  const { createClient } = await loadSupabase();
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' },
     ...(options.signal ? { global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.any([options.signal, ...(init?.signal ? [init.signal] : [])]) }) } } : {}) });
 }
@@ -36,7 +37,7 @@ export function client(options = {}) {
 export async function sessionClient(options = {}) {
   let stored; try { stored = JSON.parse(readFileSync(configPath, 'utf8')); } catch {}
   if (!stored?.access_token || !stored?.refresh_token) throw new Error('Sign in first with "openindustries auth login".');
-  const supabase = client(options);
+  const supabase = await client(options);
   const { data, error } = await supabase.auth.setSession({ access_token: stored.access_token, refresh_token: stored.refresh_token });
   if (error || !data.session) throw new Error('OpenIndustries session expired. Run "openindustries auth login" again.');
   if (data.session.refresh_token !== stored.refresh_token || data.session.access_token !== stored.access_token) writeAuth(data.session);

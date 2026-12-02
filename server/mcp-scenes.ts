@@ -167,7 +167,7 @@ export async function callSceneTool(root: string, name: string, args: unknown) {
   if (oiEnv('SCENE_TOOLS_ENABLED') !== 'true') return fail('DISABLED', 'Set OI_SCENE_TOOLS_ENABLED=true explicitly and configure a local or Supabase scene backend. Local file tools remain available.');
   const origin = workbenchOrigin(oiEnv('WORKBENCH_ORIGIN'));
   const signal = AbortSignal.timeout(60000);
-  const backendName = oiEnv('SCENE_BACKEND') ?? 'supabase';
+  const backendName = oiEnv('SCENE_BACKEND') ?? 'local';
   if (!['supabase', 'local'].includes(backendName)) return fail('CONFIGURATION', 'OI_SCENE_BACKEND must be supabase or local.');
   if (backendName === 'local') {
     const { LocalSceneBackend } = await import('./local-scene-backend.ts');

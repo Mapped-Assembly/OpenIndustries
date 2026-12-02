@@ -5,6 +5,7 @@ on:
     paths:
       - "src/lib/scene.ts"
       - "src/lib/cloud-storage.ts"
+      - "src/lib/portable-asset.ts"
       - "src/lib/workspace.ts"
       - "src/lib/scene-repository.ts"
       - "scripts/opencad-robot-handoff-test.ts"
@@ -15,6 +16,7 @@ on:
     paths:
       - "src/lib/scene.ts"
       - "src/lib/cloud-storage.ts"
+      - "src/lib/portable-asset.ts"
       - "src/lib/workspace.ts"
       - "src/lib/scene-repository.ts"
       - "scripts/opencad-robot-handoff-test.ts"

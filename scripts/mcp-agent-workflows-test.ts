@@ -17,7 +17,8 @@ const session = await service.account(owner), otherSession = await service.accou
 const config = join(root, 'auth.json'); await writeFile(config, JSON.stringify(session));
 const profiles = await Promise.all(clients.map(loadWorkflow));
 const connections: ReturnType<typeof startClient>[] = [];
-const env = { ASTRA_CLI_CONFIG: config, ASTRA_SCENE_TOOLS_ENABLED: 'true', VITE_SUPABASE_URL: service.origin, VITE_SUPABASE_PUBLISHABLE_KEY: 'fixture-public-key', OPENAI_API_KEY: 'provider-secret-canary', XAI_API_KEY: 'provider-secret-canary' };
+// This suite verifies authenticated cloud URLs; local is now the product default.
+const env = { OI_SCENE_BACKEND: 'supabase', ASTRA_CLI_CONFIG: config, ASTRA_SCENE_TOOLS_ENABLED: 'true', VITE_SUPABASE_URL: service.origin, VITE_SUPABASE_PUBLISHABLE_KEY: 'fixture-public-key', OPENAI_API_KEY: 'provider-secret-canary', XAI_API_KEY: 'provider-secret-canary' };
 let web: any, browser: any;
 try {
   let origin = 'http://127.0.0.1:5173';

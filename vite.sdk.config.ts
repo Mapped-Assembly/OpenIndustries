@@ -2,8 +2,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   build: {
+    copyPublicDir: false,
     outDir: 'dist-sdk',
-    lib: { entry: { renderer: 'src/sdk/renderer.ts', sensors: 'src/sdk/sensors.ts' }, formats: ['es'] },
+    lib: { entry: { renderer: 'src/sdk/renderer.ts', sensors: 'src/sdk/sensors.ts', scene: 'src/sdk/scene.ts', assets: 'src/sdk/assets.ts', 'space-ir': 'src/sdk/space-ir.ts' }, formats: ['es'] },
     rollupOptions: { external: id => id === 'three' || id.startsWith('three/') },
   },
 });

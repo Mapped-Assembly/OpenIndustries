@@ -1,0 +1,5 @@
+# Keep distribution rules out of the manifest mirrored by downstream consumers.
+# Override the repository's dist/ ignore so the compiled engine is shipped.
+src/
+tests/
+tsconfig.json

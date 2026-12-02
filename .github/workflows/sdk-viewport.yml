@@ -17,6 +17,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:sdk:e2e
       - run: npm run test:sdk:viewport
+      - run: npm run test:optional-cloud-browser
+      - run: npm run test:local-scene-sync
+      - run: npm run test:project-files-browser
+      - run: npm run test:scene-conflicts
+      - run: npm run test:space-ir && npm run test:portable-scenes
       - run: npx tsc --noEmit
       - run: npm run test:camera-depth && npm run test:render-lite

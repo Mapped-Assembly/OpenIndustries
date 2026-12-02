@@ -4,8 +4,14 @@
     "noEmit": false,
     "declaration": true,
     "emitDeclarationOnly": true,
-    "outDir": "dist-sdk/types"
+    "outDir": "dist-sdk/types",
+    "rootDir": ".",
+    "allowJs": true,
+    "checkJs": false
   },
-  "include": ["src/sdk/**/*.ts", "src/**/*.d.ts"],
+  "include": [
+    "src/sdk/**/*.ts",
+    "src/**/*.d.ts"
+  ],
   "exclude": []
 }

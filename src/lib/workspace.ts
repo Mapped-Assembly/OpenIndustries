@@ -1,6 +1,7 @@
 import { Box3, BoxGeometry, Euler, Matrix4, Quaternion, MathUtils, Vector3 } from 'three';
 import type { Asset, Vec3 } from './scene';
-import { parseCloudBundle, scrubCloudData } from './cloud-storage';
+import { parseAsset } from './portable-asset';
+import { scrubPortableData } from './portable-data.mjs';
 import { readSystemInspection, type SystemInspection } from './system-inspection';
 
 export type VersionedAsset = { cloudVersionId: string; asset: Asset };
@@ -86,7 +87,7 @@ export function writeKeyframe(animation: Animation, instanceId: string, partId: 
 
 export function makeManifest(workspace: Workspace, bundle = false): SceneManifest {
   const assets = [...new Map(workspace.items.map(item => [item.asset.id, item.asset])).values()];
-  return scrubCloudData({ format: 'astra.scene', version: 1, units: 'm', upAxis: 'Y', room: workspace.room,
+  return scrubPortableData({ format: 'astra.scene', version: 1, units: 'm', upAxis: 'Y', room: workspace.room,
     assets: assets.map(({ id, name, source, dimensions, formProject }) => ({ id, name, source, dimensions, projectRevision: formProject?.revision })),
     instances: workspace.items.map(({ id, name, asset, position, rotation, visible, cloudVersionId }) => ({ id, name, assetId: asset.id, position, rotation, visible, cloudVersionId })),
     animation: workspace.animation,
@@ -100,7 +101,7 @@ export function makeManifest(workspace: Workspace, bundle = false): SceneManifes
 const validVector = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1e6);
 const validString = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 512;
 export function readManifest(value: unknown): SceneManifest {
-  const m = scrubCloudData(value) as SceneManifest;
+  const m = scrubPortableData(value) as SceneManifest;
   if (!m || m.format !== 'astra.scene' || m.version !== 1 || m.units !== 'm' || m.upAxis !== 'Y' || !validVector(m.room) || !m.room.every(n => n >= 1 && n <= 100)
       || !Array.isArray(m.assets) || m.assets.length > 1000 || !Array.isArray(m.instances) || m.instances.length > 1000) throw new Error('Unsupported or invalid OpenIndustries scene manifest.');
   const assetIds = new Set<string>();
@@ -163,12 +164,12 @@ export function assertSourceMatches(ref: AssetReference, asset: Asset): void {
 export function hydrateManifest(manifest: SceneManifest, available: Asset[], availableVersions: ReadonlyMap<string, Asset> = new Map()): Workspace {
   const assets = new Map(available.map(asset => [asset.id, asset]));
   for (const raw of manifest.bundledAssets ?? []) {
-    const asset = parseCloudBundle(JSON.stringify({ schemaVersion: 1, asset: raw })).asset;
+    const asset = parseAsset(raw);
     assets.set(asset.id, asset);
   }
   const versions = new Map(availableVersions);
   for (const entry of manifest.bundledVersions ?? []) {
-    const asset = parseCloudBundle(JSON.stringify({ schemaVersion: 1, asset: entry.asset })).asset;
+    const asset = parseAsset(entry.asset);
     versions.set(entry.cloudVersionId, asset);
   }
   const items = manifest.instances.map(({ assetId, ...instance }) => {

@@ -33,7 +33,7 @@ import { FormGeneration } from './components/form-generation';
 import { generateFormProject, type GenerationRequest } from './lib/form-generation';
 import { downloadProject, formaProjectJSON, oiProjectJSON, projectFilename } from './lib/project-files';
 import { backupDraft, loadWorkspaceDraft, replaceDraftWithBackup, saveWorkspaceDraft } from './lib/workspace-draft';
-import { supabase } from './lib/supabase';
+import { initializeSupabase, supabase } from './lib/supabase';
 import { readSceneLink } from './lib/scene-links';
 import { downloadSharedGeometry, openSceneLink, publicSceneClient } from './lib/scene-link-loader';
 import { connectUserClient } from './lib/cloud-session';
@@ -149,7 +149,7 @@ function App(){
       const link=readSceneLink(new URL(location.href))!;
       const session=supabase?await supabase.auth.getSession():null;
       const id=session?.data.session?.user.id??null;
-      const client=link.token||!id?publicSceneClient():await connectUserClient(id);
+      const client=link.token||!id?await publicSceneClient():await connectUserClient(id);
       const result=await openSceneLink(client,link,version=>downloadSharedGeometry(link,version));
       if(!active)return;
       replace(result.workspace);setLinkedScene(result.scene);
@@ -370,4 +370,4 @@ function App(){
     {error&&(isFullscreen&&stage.current?createPortal(<div className="error" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>,stage.current):<div className="error" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>)}
   </>;
 }
-createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('run')==='so101'?<EmbodiedWorkbench/>:<App/>);
+void initializeSupabase().then(() => { createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('run')==='so101'?<EmbodiedWorkbench/>:<App/>); });

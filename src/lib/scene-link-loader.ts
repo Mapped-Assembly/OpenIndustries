@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { loadSupabase } from './optional-supabase.mjs';
 import { CloudStorage, parseCloudBundle, type CloudVersion } from './cloud-storage';
 import { digestBytes, type Asset } from './scene';
 import { hydrateManifest, readManifest } from './workspace';
@@ -38,10 +39,11 @@ export async function openSceneLink(client: SupabaseClient, link: SceneLink, sha
   return loadSceneSnapshot(client, data, { ...(link.token ? { sharedGeometry } : {}), baseURL: window.location.origin });
 }
 
-export function publicSceneClient() {
+export async function publicSceneClient() {
   const url = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error('Cloud scene links are not configured on this workbench.');
+  const { createClient } = await loadSupabase();
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(30000) }) } });
 }

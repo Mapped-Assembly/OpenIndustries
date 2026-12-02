@@ -113,11 +113,15 @@
     "test:system-inspector": "node --import tsx scripts/system-inspector-test.ts",
     "test:system-inspector-browser": "node --import tsx scripts/system-inspector-browser-test.ts",
     "demo:system-inspector": "node --import tsx scripts/system-inspector-fixture.ts --write",
-    "build:sdk:viewport": "vite build --config vite.sdk.config.ts && tsc -p tsconfig.sdk.json",
-    "test:sdk:viewport": "npm run build:sdk:viewport && node --import tsx --test tests/sdk/viewport.test.ts"
+    "build:sdk:viewport": "npm run build:sdk",
+    "test:sdk:viewport": "npm run build:sdk:viewport && node --import tsx --test tests/sdk/viewport.test.ts",
+    "build:sdk": "vite build --config vite.sdk.config.ts && tsc -p tsconfig.sdk.json && node scripts/sdk-declarations.mjs",
+    "prepack": "npm run build:materials && npm run build:sdk",
+    "test:sdk": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs",
+    "test:optional-cloud-browser": "npm run build && node --import tsx --test tests/sdk/optional-cloud.test.ts",
+    "test:sdk:e2e": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs --browser"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.116.0",
     "ajv": "^8.17.1",
     "express": "^5.1.0",
     "gifenc": "^1.0.3",
@@ -127,7 +131,8 @@
     "react-dom": "^19.0.0",
     "three": "^0.180.0",
     "tsx": "^4.20.0",
-    "@openindustries/material-science": "file:packages/material-science"
+    "@openindustries/material-science": "file:packages/material-science",
+    "@types/three": "^0.180.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
@@ -135,12 +140,71 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^4.7.0",
     "concurrently": "^9.2.0",
     "omggif": "^1.0.10",
     "supabase": "2.117.0",
     "typescript": "^5.9.0",
-    "vite": "^6.4.1"
+    "vite": "^6.4.1",
+    "@supabase/supabase-js": "^2.116.0"
+  },
+  "bundledDependencies": [
+    "@openindustries/material-science"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./scene": {
+      "types": "./dist-sdk/types/src/sdk/scene.d.ts",
+      "import": "./dist-sdk/scene.js"
+    },
+    "./assets": {
+      "types": "./dist-sdk/types/src/sdk/assets.d.ts",
+      "import": "./dist-sdk/assets.js"
+    },
+    "./space-ir": {
+      "types": "./dist-sdk/types/src/sdk/space-ir.d.ts",
+      "import": "./dist-sdk/space-ir.js"
+    },
+    "./renderer": {
+      "types": "./dist-sdk/types/src/sdk/renderer.d.ts",
+      "import": "./dist-sdk/renderer.js"
+    },
+    "./sensors": {
+      "types": "./dist-sdk/types/src/sdk/sensors.d.ts",
+      "import": "./dist-sdk/sensors.js"
+    }
+  },
+  "files": [
+    "dist-sdk/",
+    "cli/",
+    "server/",
+    "src/",
+    "packages/",
+    "scripts/",
+    "public/",
+    "index.html",
+    "*.json",
+    "vite*.ts",
+    "docs/",
+    "README.md",
+    "LICENSE",
+    "benchmarks/",
+    "tools/",
+    "services/",
+    "deploy/",
+    "supabase/",
+    "samples/",
+    "tests/",
+    "requirements*.txt",
+    "pyproject.toml",
+    "START-HERE.txt"
+  ],
+  "peerDependencies": {
+    "@supabase/supabase-js": "^2.116.0"
+  },
+  "peerDependenciesMeta": {
+    "@supabase/supabase-js": {
+      "optional": true
+    }
   }
 }

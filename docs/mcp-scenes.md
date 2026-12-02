@@ -38,11 +38,11 @@ node --import tsx cli/local-scenes.ts export SCENE_UUID garden.scene.json 1
 
 Open the exported file through the workbench's existing scene-file import. Export includes verified geometry, animation and authoring provenance; it refuses to overwrite an existing output file. The portable format retains its legacy `cloudVersionId` field for immutable version binding, but bundled geometry makes the file self-contained and requires no cloud lookup. This change does not add a browser SQLite adapter or change browser cloud saves. Set the same `OI_SCENE_DATA_DIR` for CLI and MCP when using a custom `OI_ROOT`.
 
-Unset `OI_SCENE_BACKEND` or set it to `supabase` to retain the authenticated cloud workflow below. Unknown backend values fail explicitly. `npm run test:local-scenes` covers restart/reload, revision history, geometry/provenance, concurrent updates and corruption detection.
+The default backend is `local`. Install `@supabase/supabase-js` and explicitly set `OI_SCENE_BACKEND=supabase` to use the authenticated cloud workflow below. Unknown backend values fail explicitly. `npm run test:local-scenes` covers restart/reload, revision history, geometry/provenance, concurrent updates and corruption detection.
 
 For atomic object edits without resending the full scene, use [`openindustries.mutate_scene`](scene-mutations.md). The same contract is available as `openindustries scenes mutate request.json`.
 
-## Setup
+## Optional cloud setup
 
 1. Run `npm ci` in this checkout. Apply all Supabase migrations using your normal migration process (`npx supabase db push`), through `20260929120000_scene_history.sql`, including the generated-assets migration. Private Storage must be enabled for geometry.
 2. Configure `.env` with your **public** Supabase settings and explicitly enable scene tools:
@@ -51,6 +51,7 @@ For atomic object edits without resending the full scene, use [`openindustries.m
    VITE_SUPABASE_URL=https://your-project.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=your-public-key
    OI_SCENE_TOOLS_ENABLED=true
+   OI_SCENE_BACKEND=supabase
    OI_WORKBENCH_ORIGIN=http://127.0.0.1:5173
    ```
 
@@ -66,7 +67,8 @@ For atomic object edits without resending the full scene, use [`openindustries.m
          "args": ["/absolute/path/OpenIndustries/server/openindustries-mcp.mjs"],
          "env": {
            "OI_ROOT": "/absolute/path/OpenIndustries",
-           "OI_SCENE_TOOLS_ENABLED": "true"
+           "OI_SCENE_TOOLS_ENABLED": "true",
+           "OI_SCENE_BACKEND": "supabase"
          }
        }
      }
