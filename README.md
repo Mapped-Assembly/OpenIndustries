@@ -23,17 +23,27 @@ OpenIndustries (OI) is an embeddable spatial SDK and local browser workbench for
 
 ## Examples
 
-Two independent declarations exercise the same installed SDK consumer and native simulation interfaces.
+Explore a complete workspace and an articulated robot using OI's native rendering path.
 
-| 01 / Linear scan | 02 / Rotary and linear positioning |
+| 01 / Field-lab workspace | 02 / SO-101 contact pick-and-place |
 | :---: | :---: |
-| [![Linear scan in the OI viewport](benchmarks/installed-consumer/evidence/linear-scan.png)](benchmarks/installed-consumer/evidence/linear-scan.png) | [![Nested rotary and linear machine in the OI viewport](benchmarks/installed-consumer/evidence/radial-position.png)](benchmarks/installed-consumer/evidence/radial-position.png) |
-| One constrained prismatic probe | Rotary parent with a prismatic child |
-| [Machine and task declarations](benchmarks/installed-consumer/cases/linear-scan) | [Machine and task declarations](benchmarks/installed-consumer/cases/radial-position) |
+| [![Orbit around the field-lab workspace](benchmarks/native-render/field-lab-orbit.gif)](benchmarks/native-render/field-lab-orbit.gif) | [![Articulated SO-101 picking and placing a can](benchmarks/native-render/so101/pick-and-place.gif)](benchmarks/native-render/so101/pick-and-place.gif) |
+| Lab equipment, utilities and operator layout | Detailed robot meshes with MuJoCo contact, lift and settling checks |
+| [Scene declaration](benchmarks/field-lab/fixtures/field-lab.oi.json) · [Render it locally](docs/native-render.md) | [Run the demo and inspect evidence](benchmarks/native-render/so101/README.md) |
 
-<p align="center"><sub>Actual OI browser captures from the installed-consumer benchmark. These examples execute declared sequences and render simulated feedback; they do not demonstrate autonomous agent planning or hardware operation.</sub></p>
+<p align="center"><sub>Actual native OI renders. The lab orbit shows a static layout. The robot demo uses a scripted feedback controller and recorded MuJoCo poses; it does not demonstrate autonomous AI planning or hardware operation.</sub></p>
 
-[Run the examples](benchmarks/installed-consumer/README.md) · [Current released-package evidence](benchmarks/installed-consumer/evidence/pypi-0.4.3/README.md) · [Original captures and trace](benchmarks/installed-consumer/evidence/README.md)
+<details>
+<summary><strong>Installed SDK benchmark — declarations, captures and execution evidence</strong></summary>
+
+The separate installed-consumer benchmark exercises two independent machine declarations: a constrained linear probe and a rotary parent with a prismatic child. Its minimal geometry isolates runtime binding and execution behavior.
+
+- **Linear scan:** [machine and task declarations](benchmarks/installed-consumer/cases/linear-scan) · [browser capture](benchmarks/installed-consumer/evidence/linear-scan.png).
+- **Rotary and linear positioning:** [machine and task declarations](benchmarks/installed-consumer/cases/radial-position) · [browser capture](benchmarks/installed-consumer/evidence/radial-position.png).
+
+[Run the benchmark](benchmarks/installed-consumer/README.md) · [Released-package evidence](benchmarks/installed-consumer/evidence/pypi-0.4.3/README.md) · [Original captures and trace](benchmarks/installed-consumer/evidence/README.md)
+
+</details>
 
 <details>
 <summary><strong>Explore the local cleanroom and layout demo</strong></summary>
