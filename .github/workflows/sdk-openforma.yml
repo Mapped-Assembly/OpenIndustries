@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Mapped-Assembly/OpenForma
-          ref: 20dc9442725a91a5a3479b98437052651be81641
+          ref: fdd770acd93e391cfb85f8890fc3072cb2edf29c
           path: .integration/openforma
       - uses: actions/setup-node@v4
         with:
@@ -23,13 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # Source-host integration only. The pip-distributed host is tracked upstream in #98.
-      - run: python -m pip install 'pydantic>=2.12,<3' 'fastapi>=0.124.1' uvicorn numpy
+      # Install the actual packaged host; no source-only server import in the consumer.
+      - run: python -m pip install ".integration/openforma[control]"
       - run: npm ci
       - run: npm run test:sdk:runtime
       - run: npx tsc --noEmit
       - run: npm run prepack
-      - name: Fresh npm consumer against pinned upstream HTTP host
+      - name: Fresh npm consumer with installed host and real restart/resync
         run: node scripts/sdk-consumer-test.mjs
         env:
-          OPENFORMA_CHECKOUT: ${{ github.workspace }}/.integration/openforma
+          OPENFORMA_CONTROL: openforma-control

@@ -5,7 +5,7 @@ export type Axis = { axis_id: string; unit: 'mm' | 'degree'; minimum: number; ma
   joint?: { joint_id: string; kind: 'prismatic' | 'revolute'; axis: Vector3; origin_mm: Vector3;
     sign: 1 | -1; parent_axis: string | null; body_ids: string[] } | null };
 export type Action = { action_id: string; parameters: Record<string, { unit: string; minimum: number; maximum: number }> };
-export type Capabilities = { protocol_version: 2; definition: { format: 'forma.control-definition'; version: 1; machine_id: string; backend: 'virtual' | 'physical';
+export type Capabilities = { protocol_version: 2; state_sync?: { format: 'forma.control-state'; version: 1; full_snapshot: true; epoch: string }; definition: { format: 'forma.control-definition'; version: 1; machine_id: string; backend: 'virtual' | 'physical';
   axes: Axis[]; timing: { heartbeat_ms: number; lease_ms: number; link_loss_ms: number } };
   machine_package: { format: 'forma.machine-package'; version: 1; actions: Action[] } | null };
 export type Telemetry = { protocol_version: 2; machine_id: string; backend: 'virtual' | 'physical'; state: string;
@@ -130,3 +130,6 @@ export function mapJointObservations(caps: Capabilities, snapshot: Telemetry, bi
       unit: a.unit === 'mm' ? 'm' : 'rad', source: options.source };
   });
 }
+
+export { RuntimeSynchronizer, parseRuntimeFrame } from './runtime-sync';
+export type { RuntimeSource, RuntimeFrame, RuntimeEvent, RuntimeView, SyncStatus, SyncOptions } from './runtime-sync';

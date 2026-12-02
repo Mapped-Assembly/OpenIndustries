@@ -1,3 +1,4 @@
+import { RuntimeSynchronizer, parseRuntimeFrame, type RuntimeFrame, type SyncOptions } from './runtime-sync';
 import { RuntimeError, requireRuntime, object, parseCapabilities, parseTelemetry, parseActionReceipt,
   type Capabilities, type Telemetry, type ActionReceipt } from './runtime';
 
@@ -91,6 +92,15 @@ export class OpenFormaClient {
     const caps = this.negotiated();
     return parseTelemetry(object(await this.request('/state', undefined, signal)).telemetry, caps);
   }
+  /** Read a negotiated, versioned full observation; no lease is requested. */
+  async stateFrame(signal?: AbortSignal): Promise<RuntimeFrame> {
+    const caps = this.negotiated(), sync = caps.state_sync;
+    requireRuntime(sync?.format === 'forma.control-state' && sync.version === 1 && sync.full_snapshot === true, 'state_sync_unsupported');
+    const value = object(await this.request('/state', undefined, signal)), envelope = object(value.sync);
+    requireRuntime(envelope.format === sync.format && envelope.version === sync.version, 'state_sync_unsupported');
+    return parseRuntimeFrame({ epoch: envelope.epoch, revision: envelope.revision,
+      telemetry: parseTelemetry(value.telemetry, caps), events: value.events });
+  }
   /** Send one lease-bound command. A network failure has unknown delivery; it is never retried. */
   async command(command: Command, signal?: AbortSignal): Promise<CommandReply> {
     return this.exclusive(async () => {
@@ -144,4 +154,19 @@ export class OpenFormaClient {
     for (const controller of this.pending) controller.abort(new RuntimeError('client_disposed'));
     this.pending.clear();
   }
+}
+
+/** Create an independent read-only observer; control ownership and heartbeats remain explicit. */
+export function observeOpenForma(options: OpenFormaOptions, syncOptions: SyncOptions = {}): RuntimeSynchronizer {
+  const client = new OpenFormaClient(options);
+  return new RuntimeSynchronizer({
+    async connect(signal) {
+      const capabilities = await client.connect(signal), sync = capabilities.state_sync;
+      requireRuntime(sync?.format === 'forma.control-state' && sync.version === 1 && sync.full_snapshot === true
+        && typeof sync.epoch === 'string', 'state_sync_unsupported');
+      return {epoch:sync.epoch};
+    },
+    read: signal => client.stateFrame(signal),
+    dispose: () => client.dispose(),
+  },syncOptions);
 }

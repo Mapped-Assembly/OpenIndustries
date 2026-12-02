@@ -18,13 +18,12 @@ planning. A successful command acknowledgement is not an execution receipt.
 Only an upstream receipt can report `completed`; its evidence and provenance
 remain attached. Failed, timed-out and interrupted receipts remain distinct.
 
-**Upstream distribution gap:** the current HTTP host is
-`examples/control_studio/server.py`, outside the installed Python packages.
-[OpenForma #98](https://github.com/Mapped-Assembly/OpenForma/issues/98) tracks its
-extraction into an installable host plus explicit spatial metadata. Until that
-lands, configure a source-hosted Control Studio server or inject an equivalent
-transport. This is not yet a pip-only end-to-end setup. OI-only scene use requires
-no OpenForma server.
+**Packaged host:** [OpenForma #99](https://github.com/Mapped-Assembly/OpenForma/pull/99)
+extracted the existing host into `forma_core.control.host` and added the configurable
+`openforma-control` CLI. Install a wheel/release containing that change with its
+`[control]` extra; the original 0.4.2 registry artifact predates it. The step-5
+observer additionally requires [OpenForma #101](https://github.com/Mapped-Assembly/OpenForma/pull/101).
+OI-only scene use still requires no OpenForma server.
 
 ## Explicit lifecycle
 
@@ -59,8 +58,8 @@ try {
 The snippet shows individual operations, not a long-lived heartbeat scheduler.
 Applications must serialize control calls and maintain heartbeat cadence. Concurrent
 control calls fail with `control_request_in_progress`; there is no hidden queue.
-The upstream lease and watchdog rules remain authoritative. Reconnect, ordered
-subscriptions, resync and bounded event queues are part 5.
+The upstream lease and watchdog rules remain authoritative. Read-only reconnect, ordered
+subscriptions, resync and bounded event queues are described in [runtime-sync.md](runtime-sync.md).
 
 - `connect()` validates protocol, identity, axis units/joint graph, declared actions
   and timing. Returns an isolated copy. It never claims, arms or executes.

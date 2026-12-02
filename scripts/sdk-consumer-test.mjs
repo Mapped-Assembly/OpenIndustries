@@ -32,9 +32,10 @@ import { parseScene, loadScene, serializeScene, editScene } from 'open-industrie
 import { parseAsset } from 'open-industries/assets';
 import { compileSpaceIR } from 'open-industries/space-ir';
 import { createViewport } from 'open-industries/renderer';
-import { OpenFormaClient } from 'open-industries/openforma';
+import { OpenFormaClient, observeOpenForma } from 'open-industries/openforma';
 import { mapJointObservations } from 'open-industries/runtime';
 assert.equal(typeof OpenFormaClient, 'function');
+assert.equal(typeof observeOpenForma, 'function');
 assert.equal(typeof mapJointObservations, 'function');
 import { validateImageSize } from 'open-industries/sensors';
 assert.equal(typeof document, 'undefined');
@@ -53,6 +54,11 @@ assert.throws(() => editScene(serialized, draft => { draft.room = [0,0,0]; }));
     process.env.OI_OPENFORMA_ENTRY = join(consumer, 'node_modules/open-industries/dist-sdk/openforma.js');
     try { console.log(run(process.execPath, [join(root, 'scripts/sdk-openforma-integration.mjs')])); }
     finally { if (previous === undefined) delete process.env.OI_OPENFORMA_ENTRY; else process.env.OI_OPENFORMA_ENTRY = previous; }
+  }
+  if (process.env.OPENFORMA_CONTROL) {
+    await copyFile(join(root, 'scripts/sdk-sync-integration.mjs'), join(consumer, 'sync-integration.mjs'));
+    await copyFile(join(root, 'tests/sdk/fixtures/openforma-machines.json'), join(consumer, 'sync-machines.json'));
+    console.log(run(process.execPath, ['sync-integration.mjs']));
   }
   // Verify the bundled private dependency is physically complete and resolvable.
   run(process.execPath, ['--input-type=module', '-e', `import {createRequire} from 'node:module'; const r=createRequire(import.meta.resolve('open-industries/package.json')); await import(r.resolve('@openindustries/material-science/engine'));`]);
@@ -77,8 +83,9 @@ import { loadScene, serializeScene, type Workspace } from 'open-industries/scene
 import { parseAsset, type Asset } from 'open-industries/assets';
 import { compileSpaceIR, type SpaceIR } from 'open-industries/space-ir';
 import { createViewport, type ViewportFrame } from 'open-industries/renderer';
-import { OpenFormaClient, type RuntimeTransport } from 'open-industries/openforma';
-import type { Telemetry } from 'open-industries/runtime';
+import { OpenFormaClient, observeOpenForma, type RuntimeTransport } from 'open-industries/openforma';
+import type { Telemetry, RuntimeView, RuntimeSynchronizer } from 'open-industries/runtime';
+export const observe = (): RuntimeSynchronizer => observeOpenForma({endpoint:'http://localhost:1234',machineId:'fixture'});
 export const connect = (transport: RuntimeTransport) => new OpenFormaClient({endpoint: 'http://localhost:1234', machineId: 'fixture', transport});
 import type { SyntheticCameraObservation } from 'open-industries/sensors';
 export async function consume(input: SpaceIR, host: HTMLElement): Promise<SyntheticCameraObservation> {
