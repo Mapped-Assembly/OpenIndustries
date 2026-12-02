@@ -126,17 +126,28 @@ try {
   const pythonInfo=JSON.parse(execFileSync(python,['-c',
     'import json,platform,importlib.metadata,forma_core; print(json.dumps(dict(python=platform.python_version(),openforma=importlib.metadata.version("openforma"),module=forma_core.__file__,mujoco=importlib.metadata.version("mujoco"))))'],{encoding:'utf8',env:{...process.env,PYTHONPATH:''}}));
   const wheel=process.env.OPENFORMA_WHEEL;
+  let registryArtifact=null;
+  if (process.env.OPENFORMA_INSTALL_REPORT) {
+    const installation=JSON.parse(await readFile(process.env.OPENFORMA_INSTALL_REPORT,'utf8'));
+    const artifact=installation.install.find(item=>item.metadata.name==='openforma');
+    const wheelHash=wheel?createHash('sha256').update(await readFile(wheel)).digest('hex'):null;
+    check('Installed PyPI artifact matches recorded wheel',artifact?.metadata.version===pythonInfo.openforma
+      &&new URL(artifact.download_info.url).hostname==='files.pythonhosted.org'
+      &&wheelHash!==null&&artifact.download_info.archive_info.hashes.sha256===wheelHash);
+    registryArtifact={url:artifact.download_info.url,sha256:wheelHash,version:artifact.metadata.version};
+  }
   const report={passed:true,checks,environment:{...pythonInfo,node:process.version,browser:browser.version(),
     platform:os.platform(),arch:os.arch(),cpu:os.cpus()[0]?.model,logicalCPUs:os.cpus().length,
     viewport:[1280,800],softwareRendering:true,consumerDirectory:process.cwd(),
     openIndustries:JSON.parse(await readFile('node_modules/open-industries/package.json','utf8')).version,
-    openformaSource:process.env.OPENFORMA_SOURCE_SHA??'unrecorded',
+    openformaSource:process.env.OPENFORMA_SOURCE_SHA??null,
+    registryArtifact,
     wheelSHA256:wheel?createHash('sha256').update(await readFile(wheel)).digest('hex'):'unrecorded'},
     timings:Object.fromEntries(index.map(({id})=>{const samples=evidence.samples.filter(s=>s.case===id);
       return [id,{renderSubmitMs:stats(samples.map(s=>s.renderSubmitMs)),receivedToRenderMs:stats(samples.map(s=>s.receivedToRenderMs)),
         updateIntervalMs:stats(samples.slice(1).filter((s,i)=>s.epoch===samples[i].epoch).map((s)=>s.at-samples[samples.indexOf(s)-1].at))}];})),
     scope:'Native simulated joint/body feedback; no hardware, manipulation, manufacturing throughput or GPU completion claim.',
-    releaseGap:'OpenForma wheel built from pinned main; PyPI 0.4.2 lacks packaged host. Not a registry-only end-to-end pass.'};
+    releaseGap:registryArtifact?null:'Registry provenance unverified for this run; inspect the artifact source.'};
   await writeFile('results/evidence.json',JSON.stringify(evidence,null,2)+'\n');
   await writeFile('results/report.json',JSON.stringify(report,null,2)+'\n');
   await writeFile('results/pip-freeze.txt',execFileSync(python,['-m','pip','freeze'],{encoding:'utf8'}));

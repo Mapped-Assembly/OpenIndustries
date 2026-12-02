@@ -1,4 +1,7 @@
-# Recorded SDK 7 run — 2026-12-02
+# Historical staged-wheel run — 2026-12-02
+
+Superseded by the [PyPI 0.4.3 verification](pypi-0.4.3/README.md). The release-gap
+statements below describe the original run, before 0.4.3 was published.
 
 The isolated consumer passed **38 checks**, with six completed native-physics
 receipts across two different topologies. An additional task was deliberately

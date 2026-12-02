@@ -26,11 +26,10 @@ accuracy, collision-free planner or physical hardware result is claimed.
 Requirements: Node ≥22.16, Python 3.12 (tested), a browser with WebGL, and network
 access for dependency installation. Linux commands below also work in WSL2.
 
-**Release gap:** npm `open-industries@0.2.0` is published. The inspected PyPI
-`openforma==0.4.2` wheel lacks `forma_core.control.host` and `serve`. Until a release
-containing those modules is published, stage a wheel from the exact merged commit
-below. This is an installed-wheel E2E pass, **not** a registry-only quickstart pass.
-The wheel still has version 0.4.2, so the source commit and wheel hash are essential.
+**Released combination:** `open-industries@0.2.0` from npm and
+`openforma[control,robot-sim]==0.4.3` from PyPI. The released wheel contains the
+control HTTP host and synchronization support; no OpenForma checkout or locally
+built wheel is required. The earlier 0.4.2 release lacked the host.
 
 From this OI checkout, copy only the consumer application:
 
@@ -40,12 +39,10 @@ cp -R benchmarks/installed-consumer/. "$consumer_dir/"
 cd "$consumer_dir"
 python3 -m venv .venv
 . .venv/bin/activate
-export OPENFORMA_SOURCE_SHA=5cd7ed9853bfa9cea8c7952910c8c7fd5cd737b3
-python -m pip wheel --no-deps \
-  "git+https://github.com/Mapped-Assembly/OpenForma.git@$OPENFORMA_SOURCE_SHA" \
-  --wheel-dir wheels
-export OPENFORMA_WHEEL="$consumer_dir/wheels/openforma-0.4.2-py3-none-any.whl"
-python -m pip install "$OPENFORMA_WHEEL[control,robot-sim]"
+python -m pip install "openforma[control,robot-sim]==0.4.3" --report install-report.json
+python -m pip download --no-deps openforma==0.4.3 --dest wheels
+export OPENFORMA_INSTALL_REPORT="$consumer_dir/install-report.json"
+export OPENFORMA_WHEEL="$consumer_dir/wheels/openforma-0.4.3-py3-none-any.whl"
 npm ci --ignore-scripts
 python prepare.py
 npm run build
@@ -56,8 +53,7 @@ Open `http://127.0.0.1:8766`. Loading a case only observes it. **Run declared ta
 explicitly claims, arms, dispatches registered actions, waits for runtime receipts,
 and disarms/releases. The host accepts a different port, including `--port 0` for
 an OS-assigned port printed as JSON. The server runs from installed packages; it
-never adds either source tree to `PYTHONPATH`. The staging source is only used to
-build a wheel and is not a runtime dependency.
+never adds either source tree to `PYTHONPATH`. The downloaded wheel records the artifact hash; installation comes from PyPI.
 
 For automated browser validation, stop the interactive host, then:
 
@@ -107,4 +103,5 @@ new general MJCF importer. Geometry and physics are explicit simplified models,
 not calibrated CAD or hardware. The application is a declared sequence runner,
 not an autonomous planner or a demonstration of language-agent generalization.
 
-See [the recorded run](evidence/README.md) for measured results and provenance.
+See [the released-package run](evidence/pypi-0.4.3/README.md) for current results,
+and [the original staged-wheel run](evidence/README.md) for historical evidence.
