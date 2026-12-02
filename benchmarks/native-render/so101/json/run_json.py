@@ -11,7 +11,7 @@ from typing import Any
 import pygfx as gfx
 
 ROOT = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT / 'tools/geospatial'))
+sys.path.insert(0, str(ROOT / 'tools/native-runtime'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fetch_assets import main as fetch_assets
 from json_workcell import JsonCell, keys, load

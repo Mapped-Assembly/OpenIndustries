@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT/'tools/geospatial'))
+sys.path.insert(0, str(ROOT/'tools/native-runtime'))
 sys.path.insert(0, str(HERE.parent))
 from controller import Cell
 from fetch_assets import main as fetch_assets

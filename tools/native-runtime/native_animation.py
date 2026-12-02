@@ -8,7 +8,7 @@ import numpy as np
 import pygfx as gfx
 import pylinalg as la
 
-from export_scene import finite, vector
+from scene_validation import finite, vector
 
 
 def validate_animation(document: dict[str, Any], scene: gfx.Scene) -> list[dict[str, Any]]:

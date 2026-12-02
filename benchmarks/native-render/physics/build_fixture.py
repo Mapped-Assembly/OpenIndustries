@@ -10,7 +10,7 @@ from pathlib import Path
 def main() -> None:
     """Write portable OI geometry and body bindings for a drop/pendulum example."""
     root = Path(__file__).resolve().parents[3]
-    template = json.loads((root / 'tools/geospatial/fixtures/open-equipment.oi.json').read_text())['bundledAssets'][0]
+    template = json.loads((root / 'tools/native-runtime/fixtures/open-equipment.oi.json').read_text())['bundledAssets'][0]
     assets = []
     for name, dims, color in [('ground', [8, .1, 6], [.25, .3, .35]),
                               ('block', [1, .8, .6], [.8, .3, .08]),

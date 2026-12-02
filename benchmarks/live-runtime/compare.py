@@ -32,7 +32,7 @@ def main() -> None:
             pair = []
             for backend in ('native', 'wasm'):
                 path = args.output.parent/f'.{name}-{backend}.json'
-                command = [sys.executable, str(ROOT/'tools/geospatial/live_runtime.py'), str(ROOT/config),
+                command = [sys.executable, str(ROOT/'tools/native-runtime/live_runtime.py'), str(ROOT/config),
                            '--backend', backend, '--probe-commands', '--report', str(path)]
                 if args.fast:
                     command.append('--fast')

@@ -37,7 +37,7 @@ benchmark. Missing/unsupported drivers fail explicitly.
 
 ## Scene and animation contract
 
-- Reuses `export_scene.validate_scene` for exact bundled mesh/source/version
+- Reuses `scene_validation.validate_scene` for exact bundled mesh/source/version
   resolution, including `bundledVersions`. Missing geometry or revision
   mismatches are errors, not placeholder boxes.
 - Preserves indexed mesh positions, colors, instance visibility and Three.js
@@ -91,9 +91,9 @@ time and looping. Files sharing an output stem share a sidecar path.
 ```bash
 pip install pytest
 pip install -e '.[native-render,physics]'
-python -m pytest tools/geospatial/test_native_render.py \
-  tools/geospatial/test_native_gif.py tools/geospatial/test_native_physics.py \
-  tools/geospatial/test_native_mujoco_scene.py tools/geospatial/test_export.py -q
+python -m pytest tools/native-runtime/test_native_render.py \
+  tools/native-runtime/test_native_gif.py tools/native-runtime/test_native_physics.py \
+  tools/native-runtime/test_native_mujoco_scene.py tools/native-runtime/test_scene_validation.py -q
 ```
 
 **25 tests passed** on Python 3.12, pygfx 0.18.0, wgpu 0.33.0 and Mesa 25.0.7

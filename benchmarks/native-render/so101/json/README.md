@@ -97,10 +97,10 @@ reachable. Models remain authored simulation assumptions, not hardware calibrati
 
 ```bash
 python benchmarks/native-render/so101/fetch_assets.py
-python -m pytest tools/geospatial/test_native_render.py \
-  tools/geospatial/test_native_gif.py tools/geospatial/test_native_physics.py \
-  tools/geospatial/test_native_mujoco_scene.py tools/geospatial/test_json_workcell.py \
-  tools/geospatial/test_export.py -q
+python -m pytest tools/native-runtime/test_native_render.py \
+  tools/native-runtime/test_native_gif.py tools/native-runtime/test_native_physics.py \
+  tools/native-runtime/test_native_mujoco_scene.py tools/native-runtime/test_json_workcell.py \
+  tools/native-runtime/test_scene_validation.py -q
 ```
 
 The combined suite has 32 tests, including rejection of mismatched robot hashes,

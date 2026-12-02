@@ -220,7 +220,7 @@ Live cloud tests need a dedicated Supabase test project and test-only credential
 The repository publishes two distributions from a GitHub Release:
 
 - [`open-industries`](https://www.npmjs.com/package/open-industries) is the npm package for the browser workbench and local CLI.
-- [`open-industries`](https://pypi.org/project/open-industries/) is the Python package for the static geospatial scene exporter. Its CLI is `oi-export-scene`.
+- [`open-industries`](https://pypi.org/project/open-industries/) is the Python package for local native rendering and live runtime tools. Its CLIs include `oi-render-scene` and `oi-live`.
 
 The `Publish packages` workflow validates both builds before publishing. Add a current npm automation token as the repository `NPM_TOKEN` secret, and configure a PyPI trusted publisher for the `pypi` environment, before creating the first release. Package versions are taken from `package.json` and `pyproject.toml`; update both together, then publish a GitHub Release for that version.
 
@@ -231,7 +231,6 @@ The `Publish packages` workflow validates both builds before publishing. Add a c
 - [OpenIndustries naming migration](docs/naming-migration.md) — current MCP/CLI names, local OpenCode setup, and compatibility with existing installations.
 
 - [Workspace guide](docs/workspace.md) — editing, animation, persistence, missing-geometry recovery, and the inspector.
-- [Geospatial interchange](tools/geospatial/README.md) — static OI scenes to 3D Tiles 1.1, CesiumJS and an independent Three.js viewer, with geographic placement and provenance checks.
 - [Form handoff contract](docs/form-handoff.md) — compiled artifacts, supported formats, provenance, and CAD resolution.
 - [Revision history and restore](docs/scene-history.md) — compare saved versions, restore a new head, and preserve exact geometry bindings.
 - [Cross-agent walkthrough](docs/mcp-agent-workflows.md) — deterministic Grok/ChatGPT/Codex fixtures, local agent setup, and create/update/reopen commands.

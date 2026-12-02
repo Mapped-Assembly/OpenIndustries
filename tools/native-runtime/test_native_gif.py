@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from export_scene import pose_matrix
+from scene_validation import pose_matrix
 from native_animation import apply_animation, quaternion, sample_matrix, validate_animation
 from native_render import build_scene, render_gif
 from test_native_render import fixture
