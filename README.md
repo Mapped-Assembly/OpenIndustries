@@ -1,10 +1,12 @@
 # OpenIndustries
 
+[![npm version](https://img.shields.io/npm/v/open-industries)](https://www.npmjs.com/package/open-industries)
+
 **Arrange hardware in a 3D space, animate how it moves, and share the layout for review.**
 
 OpenIndustries is a spatial workbench that runs locally in your browser for planning fabrication shops, manufacturing spaces, and laboratories. Import equipment from [Forma OSS](https://github.com/Mapped-Assembly/forma-oss) or a STEP CAD file, place it in a room at real-world scale, and preview a workflow before moving physical equipment.
 
-[Run locally](#run-locally) · [Try the local demo](#try-the-local-demo) · [Documentation](#documentation)
+[npm package](https://www.npmjs.com/package/open-industries) · [Run locally](#run-locally) · [Try the local demo](#try-the-local-demo) · [Documentation](#documentation)
 
 ## Why use it?
 
@@ -282,13 +284,20 @@ control remain separate boundaries.
 Browser-independent live simulation: [WASM/native JSON runtime](docs/wasm-live-runtime.md)
 with MuJoCo physics, native window/offscreen rendering and lifecycle controls.
 
-### Embeddable SDK (local package preview)
+### Embeddable SDK
 
-The SDK now exposes typed ESM `scene`, `assets`, `space-ir`, `renderer` and
-`sensors` subpaths, plus `runtime` and `openforma` for explicit control-v2 integration. Build a local tarball with `npm pack`; install that artifact
-in a separate application. This is not a claim that the current registry release
-contains these APIs. See [scene/assets SDK usage and packaging](docs/sdk/scene-assets.md)
-and [viewport lifecycle and synthetic camera captures](docs/sdk/viewport.md).
+Install [`open-industries` from npm](https://www.npmjs.com/package/open-industries)
+in your application (Node.js 22.16 or newer):
+
+```bash
+npm install open-industries
+```
+
+The SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`,
+`sensors`, `runtime`, and `openforma` subpaths. See the
+[0.2.0 release notes](docs/releases/npm-0.2.0.md),
+[scene/assets SDK guide](docs/sdk/scene-assets.md), and
+[viewport lifecycle and synthetic camera captures](docs/sdk/viewport.md).
 The [OpenForma adapter guide](docs/sdk/runtime-openforma.md) covers ownership,
 leases, action receipts, cancellation, joint mapping and the upstream host packaging gap.
 
