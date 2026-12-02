@@ -298,3 +298,7 @@ install Supabase. Local files, local persistence and rendering need no account.
 To opt into cloud integration, install `@supabase/supabase-js` and configure its
 public URL/key; MCP cloud operations require `OI_SCENE_BACKEND=supabase`.
 Browser object storage is separately enabled with `VITE_CLOUD_STORAGE_ENABLED=true`.
+
+Read-only [runtime synchronization](docs/sdk/runtime-sync.md) adds ordered full
+snapshots, bounded observation queues and explicit stale/reconnect state. It never
+replays machine commands or automatically rearms after a disconnect.
