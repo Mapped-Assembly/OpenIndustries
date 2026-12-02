@@ -2,21 +2,56 @@
 
 [![npm version](https://img.shields.io/npm/v/open-industries)](https://www.npmjs.com/package/open-industries)
 
-**Arrange hardware in a 3D space, animate how it moves, and share the layout for review.**
+**Build spaces where agents operate machines, and render what the execution runtime actually does.**
 
-OpenIndustries is a spatial workbench that runs locally in your browser for planning fabrication shops, manufacturing spaces, and laboratories. Import equipment from [Forma OSS](https://github.com/Mapped-Assembly/forma-oss) or a STEP CAD file, place it in a room at real-world scale, and preview a workflow before moving physical equipment.
+OpenIndustries (OI) is an embeddable spatial SDK and local browser workbench for fabrication shops, manufacturing spaces, laboratories, and embodied-agent applications. Use OI to represent the space and render live state, [OpenForma](https://github.com/Mapped-Assembly/OpenForma) to execute supported machine actions and supply authoritative feedback, and a consumer-supplied agent to decide what to do next. The workbench also supports CAD import, room layout, authored animation, and visual review.
 
-[npm package](https://www.npmjs.com/package/open-industries) · [Run locally](#run-locally) · [Try the local demo](#try-the-local-demo) · [Documentation](#documentation)
+[npm package](https://www.npmjs.com/package/open-industries) · [Agent–machine workflow](#intended-workflow-agent-operated-machines-in-a-space) · [Run locally](#run-locally) · [Try the local demo](#try-the-local-demo) · [Documentation](#documentation)
 
 ## Why use it?
 
 A hardware model describes an individual piece of equipment. Planning a workspace also means deciding where that equipment goes, what sits around it, and how people or materials move through the room.
 
-OpenIndustries brings those models into one editable scene. A maker can compare workbench arrangements, a manufacturing team can illustrate material flow, and a lab team can review an equipment layout or sampling route. The output is a room layout, an animation, and files that others can reopen or review.
+OpenIndustries brings those models into one editable scene. For an agent-operated system, that scene is the spatial interface to a running task: show observed robot and machine motion, execution status, and evidence as the agent works toward its goal. Makers, manufacturing teams, and laboratories can also use the workbench independently to compare layouts and share visual reviews.
+
+## Intended workflow: agent-operated machines in a space
+
+Use the following loop when building an embodied-agent application:
+
+1. **Declare the system and goal.** Supply the space, robot or other embodied agent, machines, objects, stable entity IDs, and task completion conditions. Geometry, joints, actuators, interactions, and physics must be supported by the chosen runtime.
+2. **Discover capabilities and check readiness.** Connect to OpenForma, inspect the registered actions, parameter bounds, observations, and feedback provenance, and run the applicable readiness checks. A machine's appearance or name does not grant it an operation.
+3. **Let the agent choose the next action.** Give the agent the goal, current observations, available actions, and previous receipts. It selects a registered action and valid parameters; the consumer application manages explicit ownership, arming, leases, and heartbeats, including while the agent is thinking.
+4. **Execute through OpenForma.** Submit the action to the runtime. OpenForma owns motion, physical simulation where supported, and action completion. An acknowledgement means the command was accepted; wait for its execution receipt and task-relevant observations.
+5. **Render observed state in OI.** Bind runtime entities to scene instances and display live transforms, status, and evidence. Preserve the distinction between simulated and measured feedback, and show stale or disconnected state explicitly.
+6. **Observe, decide, and repeat.** Return the receipt and fresh observations to the agent. It can choose another action, revise its plan, or stop. Complete the task only when its declared outcome conditions are satisfied. After a failure or disconnect, inspect authoritative state and recover explicitly; do not automatically replay commands or re-arm.
+
+| Component | Responsibility |
+| --- | --- |
+| Consumer-supplied AI agent | Interpret the task, choose actions, and revise decisions from observations. |
+| Consumer application | Connect the agent to the runtime, bind scene entities, manage control authority and lifecycle, and retain evidence. |
+| OpenForma | Discover machine capabilities, validate and execute registered actions, and report state and completion evidence. |
+| OpenIndustries | Represent the space, load geometry, render runtime state, and expose spatial and observation interfaces. |
+
+For example, a robot tending a press needs supported grasp, carry, release, and press operations. The agent should observe whether the payload was actually lifted, whether the machine's operation met its completion conditions, and whether the retrieved object is supported at the destination. A finished animation cannot establish those outcomes.
+
+**The agent decision loop belongs in your application.** Installing OI does not start an AI planner or make arbitrary machines operable. The SDK provides the integration interfaces; choose and connect your agent/model separately. Supabase and cloud storage remain optional.
+
+### Start from the installed packages
+
+The verified package combination for the independent consumer is:
+
+```bash
+npm install open-industries@0.2.0
+python -m pip install "openforma[control,robot-sim]==0.4.3"
+```
+
+See the [independent consumer quickstart](benchmarks/installed-consumer/README.md) for machine declarations, host startup, live rendering, and browser tests; the [control API guide](docs/sdk/runtime-openforma.md) for commands and receipts; and [runtime synchronization](docs/sdk/runtime-sync.md) for read-only observation and reconnect behavior. The control guide retains historical pre-release evidence; the quickstart documents the verified released-package setup.
+
+The [released-package benchmark](benchmarks/installed-consumer/evidence/pypi-0.4.3/README.md) verifies execution and live rendering across two declared machine tasks. Its runner follows an authored sequence. It validates the foundation for this agent loop, not autonomous planning or generalization to unseen tasks.
 
 ## Try the local demo
 
-Follow [Run locally](#run-locally) to install the project and start `npm run dev`, then open the [cleanroom demo](http://127.0.0.1:5173/?scene=cleanroom). It includes four rooms, stainless workbenches, and a Form-authored swab-sampling robot. The animation visits Rooms A and C and skips occupied Room B, showing how equipment, space, and a schedule fit together. The demo opens without replacing your saved workspace.
+Follow [Run locally](#run-locally) to install the project and start `npm run dev`, then open the [cleanroom demo](http://127.0.0.1:5173/?scene=cleanroom). It includes four rooms, stainless workbenches, and a Form-authored swab-sampling robot. The animation visits Rooms A and C and skips occupied Room B, showing how equipment, space, and a schedule fit together. The demo opens without replacing your saved workspace. It is an authored animation for layout review; use the agent–machine workflow above for runtime-controlled execution.
 
 To make your own layout, open the [local workbench](http://127.0.0.1:5173):
 
@@ -44,7 +79,7 @@ For a standalone SDK application with live OpenForma feedback, see the
 [independent installed consumer benchmark](benchmarks/installed-consumer/README.md).
 It includes two declarative MuJoCo tasks, browser E2E checks, and explicit package-release requirements.
 
-## How Form and OpenIndustries work together
+## Equipment authoring and visual review
 
 ### Generate and transfer projects in OpenIndustries
 
@@ -55,7 +90,7 @@ It includes two declarative MuJoCo tasks, browser E2E checks, and explicit packa
 
 **Hosted generation:** the current Vercel build serves only the browser app; it does not run the Node/Python generator. It supports both project file workflows. Generation controls explain how to use the local workbench instead of silently disappearing. See [local generation setup](docs/development.md#local-form-generation).
 
-**Form authors the equipment; OpenIndustries places and reviews it in a space.** Form OSS provides hardware generation, validation, and compiled project data. OpenIndustries imports that output and adds room layout, instance placement, animation, and visual review.
+**For equipment authoring and layout review, Form authors the equipment and OpenIndustries places and reviews it in a space.** Form OSS provides hardware generation, validation, and compiled project data. OpenIndustries imports that output and adds room layout, instance placement, animation, and visual review.
 
 1. **Create or bring equipment.** Author and compile a project in Form, or use an existing STEP file from another CAD tool.
 2. **Import it into OpenIndustries.** Select the Form JSON and any referenced STEP files together. Standalone STEP files also work.
@@ -192,14 +227,14 @@ The computer must remain awake; startup after sleep follows modeled catch-up sem
 
 ## Current scope and limitations
 
-OpenIndustries is a working prototype for spatial planning and visual review. Keep these boundaries in mind when evaluating the demo:
+OpenIndustries supports spatial authoring and runtime visualization. Evaluate each workflow according to its evidence:
 
 - **Animation is visual.** Keyframes illustrate movement; they do not provide physics simulation, collision guarantees, electrical revalidation, or manufacturing approval.
 - **Space briefs use presets and planning envelopes.** These placeholders represent equipment positions and sizes. Replace them with Form-authored projects or CAD for detailed review.
 - **The cleanroom route is illustrative.** Its access schedule is example data, and the mostly fused robot CAD uses whole-robot approach/retract motion to approximate sampling. See the [example notes](public/examples/cleanroom/README.md).
 - **Imports have practical limits.** Equipment imports are capped at 25 MiB per file, 75 MiB per batch, and 2 million vertices per asset. Large assemblies and STEP variants still need broader validation.
 - **Companion CAD must be selected explicitly.** OpenIndustries does not automatically fetch remote CAD URLs or server-local paths. Missing CAD uses labeled envelopes when the project provides them, or reports an error.
-- **Agent integration is optional and local.** The local workbench supports imports and visual review; the Form generation and feedback bridge uses the local API server. Design changes go through an explicit review and reimport loop.
+- **Agent decisions are supplied by the consuming application.** The SDK exposes runtime control and observation interfaces; an AI planning loop must be connected explicitly. The local Form generation/feedback bridge is a separate design-authoring workflow, with review and reimport of changes.
 
 ## Development checks
 
@@ -303,7 +338,7 @@ The SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`,
 [scene/assets SDK guide](docs/sdk/scene-assets.md), and
 [viewport lifecycle and synthetic camera captures](docs/sdk/viewport.md).
 The [OpenForma adapter guide](docs/sdk/runtime-openforma.md) covers ownership,
-leases, action receipts, cancellation, joint mapping and the upstream host packaging gap.
+leases, action receipts, cancellation and joint mapping. For the released OpenForma 0.4.3 host setup, follow the [independent consumer quickstart](benchmarks/installed-consumer/README.md).
 
 
 Supabase and object storage are **optional**. The SDK consumer install does not
