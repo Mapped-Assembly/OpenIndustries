@@ -112,7 +112,9 @@
     "test:render-lite-browser": "node scripts/lite-browser-smoke.mjs",
     "test:system-inspector": "node --import tsx scripts/system-inspector-test.ts",
     "test:system-inspector-browser": "node --import tsx scripts/system-inspector-browser-test.ts",
-    "demo:system-inspector": "node --import tsx scripts/system-inspector-fixture.ts --write"
+    "demo:system-inspector": "node --import tsx scripts/system-inspector-fixture.ts --write",
+    "build:sdk:viewport": "vite build --config vite.sdk.config.ts && tsc -p tsconfig.sdk.json",
+    "test:sdk:viewport": "npm run build:sdk:viewport && node --import tsx --test tests/sdk/viewport.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
