@@ -40,6 +40,10 @@ You can import, edit, animate, and export locally without signing in. Optional c
 | Save and reopen | Export portable scene JSON, restore local drafts, or save named cloud scenes with revision history, comparison, and restore. |
 | Work with agents locally | Use optional Form/MCP workflows to author equipment, create or [atomically mutate saved scene objects](docs/scene-mutations.md) from an external agent, and return animation feedback to Form. |
 
+For a standalone SDK application with live OpenForma feedback, see the
+[independent installed consumer benchmark](benchmarks/installed-consumer/README.md).
+It includes two declarative MuJoCo tasks, browser E2E checks, and explicit package-release requirements.
+
 ## How Form and OpenIndustries work together
 
 ### Generate and transfer projects in OpenIndustries

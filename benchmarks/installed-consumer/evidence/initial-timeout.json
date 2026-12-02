@@ -1,0 +1,53 @@
+{
+  "note": "Earlier Euler-integrator declaration; corrected to implicitfast without changing gains, force limits, target, tolerance or timeout.",
+  "receipt": {
+    "case": "radial-position",
+    "observedDurationMs": 12589.399999999907,
+    "run_id": "9d5905b075924127a4e8e3348f78a6d4",
+    "action_id": "position",
+    "command_seq": 5,
+    "owner_id": "8cf4014effc04a41805279ccd6310b9f",
+    "status": "timed_out",
+    "reason": "feedback_completion_timeout",
+    "parameters": {
+      "index": -30,
+      "extend": -20
+    },
+    "targets": {
+      "index": -30,
+      "extend": -20
+    },
+    "started_uptime_ms": 18204,
+    "completed_uptime_ms": 30206,
+    "package_sha256": "06d643a8ed27cb1aa2020c483579932b2bda77678a0f8e9e076ea38c7221d66f",
+    "adapter_id": "forma.mujoco-joints",
+    "configuration_sha256": "a6f673acb14fbdb57fdf8901e4d9e14741125129b3bfa29eb8afc8545ca91487",
+    "adapter_version": 1,
+    "provenance": "contact-physics",
+    "feedback_source": "simulated",
+    "evidence": {
+      "feedback_sequence": 1355,
+      "positions": {
+        "index": -25.998105044196713,
+        "extend": -19.859824939853027
+      },
+      "observations": {}
+    }
+  },
+  "axes": {
+    "index": {
+      "unit": "degree",
+      "commanded": -30,
+      "target": -30,
+      "simulated": -26.301262904165725,
+      "measured": null
+    },
+    "extend": {
+      "unit": "mm",
+      "commanded": -20,
+      "target": -20,
+      "simulated": -19.859824939853027,
+      "measured": null
+    }
+  }
+}

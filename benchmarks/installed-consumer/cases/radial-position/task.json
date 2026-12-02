@@ -1,0 +1,62 @@
+{
+  "id": "radial-position",
+  "description": "Joint positioning benchmark; no grasp, transfer or sensing claim.",
+  "action": {
+    "action_id": "position",
+    "label": "Position declared axes",
+    "handler": "move",
+    "axes": [
+      "index",
+      "extend"
+    ],
+    "rates": {
+      "index": 45,
+      "extend": 40
+    },
+    "parameters": {
+      "index": {
+        "unit": "degree",
+        "minimum": -45,
+        "maximum": 45
+      },
+      "extend": {
+        "unit": "mm",
+        "minimum": -30,
+        "maximum": 30
+      }
+    },
+    "parameter_axes": {
+      "index": "index",
+      "extend": "extend"
+    },
+    "completion": {
+      "source": "simulated",
+      "tolerance": 0.3,
+      "dwell_s": 0.1,
+      "timeout_s": 12
+    }
+  },
+  "steps": [
+    {
+      "action_id": "position",
+      "parameters": {
+        "index": 30,
+        "extend": 20
+      }
+    },
+    {
+      "action_id": "position",
+      "parameters": {
+        "index": -30,
+        "extend": -20
+      }
+    },
+    {
+      "action_id": "position",
+      "parameters": {
+        "index": 0,
+        "extend": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<mujoco model="linear-scan">
+  <option gravity="0 0 -9.81" timestep="0.002" integrator="implicitfast"/>
+  <worldbody>
+    <geom name="ground" type="plane" size="1 1 .02"/>
+    <body name="probe" pos="0 0 .15">
+      <joint name="rail" type="slide" axis="1 0 0" range="-.09 .09" damping="2"/>
+      <geom name="probe-shape" type="box" size=".025 .02 .04" mass=".2"/>
+    </body>
+  </worldbody>
+  <actuator><position name="rail-servo" joint="rail" kp="500" kv="20" ctrlrange="-.09 .09" forcerange="-20 20"/></actuator>
+</mujoco>
