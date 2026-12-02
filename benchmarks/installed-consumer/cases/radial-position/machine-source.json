@@ -1,0 +1,78 @@
+{
+  "definition": {
+    "machine_id": "radial-position",
+    "name": "radial-position",
+    "axes": [
+      {
+        "axis_id": "index",
+        "label": "index",
+        "unit": "degree",
+        "minimum": -45,
+        "maximum": 45,
+        "neutral": 0,
+        "max_rate": 45,
+        "joint": {
+          "joint_id": "bearing",
+          "kind": "revolute",
+          "axis": [
+            0,
+            0,
+            1
+          ],
+          "origin_mm": [
+            0,
+            0,
+            150
+          ],
+          "sign": 1,
+          "parent_axis": null,
+          "body_ids": [
+            "rotor"
+          ]
+        }
+      },
+      {
+        "axis_id": "extend",
+        "label": "extend",
+        "unit": "mm",
+        "minimum": -30,
+        "maximum": 30,
+        "neutral": 0,
+        "max_rate": 40,
+        "joint": {
+          "joint_id": "feed",
+          "kind": "prismatic",
+          "axis": [
+            1,
+            0,
+            0
+          ],
+          "origin_mm": [
+            120,
+            0,
+            0
+          ],
+          "sign": 1,
+          "parent_axis": "index",
+          "body_ids": [
+            "tool"
+          ]
+        }
+      }
+    ]
+  },
+  "model": "model.xml",
+  "bindings": {
+    "index": {
+      "joint": "bearing",
+      "actuator": "bearing-servo",
+      "control": "position"
+    },
+    "extend": {
+      "joint": "feed",
+      "actuator": "feed-servo",
+      "control": "position"
+    }
+  },
+  "physical_limits": {}
+}

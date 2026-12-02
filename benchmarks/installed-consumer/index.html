@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>OpenIndustries installed consumer benchmark</title>
+<style>body{margin:0;background:#13222b;color:#e9f2f6;font:16px "DejaVu Sans",Arial,sans-serif}header,aside{padding:20px}main{display:grid;grid-template-columns:2fr 1fr}#viewport{height:70vh;background:#243844}button,select{font:inherit;padding:9px;margin:5px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px "DejaVu Sans Mono",monospace;max-height:22vh;overflow:auto}#status{font-weight:bold}p{max-width:70ch}</style>
+<header><h1>Live machine benchmark</h1><p>MuJoCo simulated feedback → installed OpenIndustries viewport. Joint positioning only; no hardware, grasp or transfer validation.</p><select id="cases"></select><button id="load">Load</button><button id="run" disabled>Run declared task</button><button id="export">Export evidence</button><span id="status">Starting</span></header>
+<main><div id="viewport"></div><aside><h2>Observed state</h2><pre id="state"></pre><h2>Execution receipts</h2><pre id="receipts"></pre></aside></main>
+<script type="module" src="/app.js"></script></html>

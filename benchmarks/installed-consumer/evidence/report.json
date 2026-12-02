@@ -1,0 +1,108 @@
+{
+  "passed": true,
+  "checks": [
+    "linear-scan: live pixels change while runtime executes",
+    "linear-scan: all steps have completed physics receipts",
+    "linear-scan: observed final scan",
+    "linear-scan: intermediate feedback scan",
+    "linear-scan: simulated never relabeled measured scan",
+    "linear-scan: exact native body translation displayed",
+    "linear-scan: rejects action while disarmed",
+    "linear-scan: rejects unregistered action",
+    "linear-scan: rejects out-of-range parameters",
+    "linear-scan: rejects missing scene entity",
+    "linear-scan: rejects missing native body",
+    "linear-scan: rejects wrong configuration identity",
+    "linear-scan: rejects duplicate mappings",
+    "linear-scan: read-only observer does not keep authority alive",
+    "radial-position: live pixels change while runtime executes",
+    "radial-position: all steps have completed physics receipts",
+    "radial-position: observed final index",
+    "radial-position: intermediate feedback index",
+    "radial-position: simulated never relabeled measured index",
+    "radial-position: observed final extend",
+    "radial-position: intermediate feedback extend",
+    "radial-position: simulated never relabeled measured extend",
+    "radial-position: exact native body translation displayed",
+    "Nested feed follows observed rotor, not independent world axes",
+    "radial-position: rejects action while disarmed",
+    "radial-position: rejects unregistered action",
+    "radial-position: rejects out-of-range parameters",
+    "radial-position: rejects missing scene entity",
+    "radial-position: rejects missing native body",
+    "radial-position: rejects wrong configuration identity",
+    "radial-position: rejects duplicate mappings",
+    "radial-position: read-only observer does not keep authority alive",
+    "Active task reports interruption/unknown outcome",
+    "Restart stays disarmed",
+    "Restart never replays an action or re-arms",
+    "No browser exceptions",
+    "No cloud/network dependencies at runtime",
+    "Only expected interruption recorded"
+  ],
+  "environment": {
+    "python": "3.12.16",
+    "openforma": "0.4.2",
+    "module": "/tmp/sdk7-venv/lib/python3.12/site-packages/forma_core/__init__.py",
+    "mujoco": "3.3.7",
+    "node": "v24.22.3",
+    "browser": "140.0.7339.16",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCPUs": 9,
+    "viewport": [
+      1280,
+      800
+    ],
+    "softwareRendering": true,
+    "consumerDirectory": "/tmp/sdk7-consumer",
+    "openIndustries": "0.2.0",
+    "openformaSource": "5cd7ed9853bfa9cea8c7952910c8c7fd5cd737b3",
+    "wheelSHA256": "da11424c65d874658336ad94eacde8b4dc1b59fda203c874e2949a644e3cc771"
+  },
+  "timings": {
+    "linear-scan": {
+      "renderSubmitMs": {
+        "count": 88,
+        "p50": 21.399999999906868,
+        "p95": 30.100000000093132,
+        "max": 77
+      },
+      "receivedToRenderMs": {
+        "count": 88,
+        "p50": 21,
+        "p95": 30,
+        "max": 77
+      },
+      "updateIntervalMs": {
+        "count": 87,
+        "p50": 99.39999999990687,
+        "p95": 132.5,
+        "max": 284.5
+      }
+    },
+    "radial-position": {
+      "renderSubmitMs": {
+        "count": 101,
+        "p50": 21.5,
+        "p95": 32.200000000186265,
+        "max": 35.89999999990687
+      },
+      "receivedToRenderMs": {
+        "count": 101,
+        "p50": 21,
+        "p95": 32,
+        "max": 36
+      },
+      "updateIntervalMs": {
+        "count": 99,
+        "p50": 98.1999999997206,
+        "p95": 112.1999999997206,
+        "max": 228.5
+      }
+    }
+  },
+  "scope": "Native simulated joint/body feedback; no hardware, manipulation, manufacturing throughput or GPU completion claim.",
+  "releaseGap": "OpenForma wheel built from pinned main; PyPI 0.4.2 lacks packaged host. Not a registry-only end-to-end pass."
+}
