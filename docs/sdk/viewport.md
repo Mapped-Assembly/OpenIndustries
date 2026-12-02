@@ -3,9 +3,9 @@
 Part 3 of #119, tracked by #122. This is an unpublished SDK build, not a claim
 that these entry points are available on npm. Run `npm run build:sdk:viewport`.
 The ES modules are `dist-sdk/renderer.js` and `dist-sdk/sensors.js`; declarations
-are under `dist-sdk/types/sdk/`. Keep the complete declaration directory when
-copying the build. Three.js is an external dependency. Package exports, an npm
-allowlist, clean package installation and publishing remain part 6.
+are under `dist-sdk/types/src/sdk/`. Keep the complete declaration directory when
+copying the build. Three.js is an external dependency. Part 2 adds package exports, an initial allowlist and clean tarball installation
+tests; final release packaging and publishing remain part 6.
 
 The renderer uses the same `createWorld`, `applyWorldPoses`, disposal and camera
 depth calculations as the workbench. It imports no React, authentication,

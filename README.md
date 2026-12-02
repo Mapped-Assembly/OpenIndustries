@@ -281,3 +281,11 @@ control remain separate boundaries.
 
 Browser-independent live simulation: [WASM/native JSON runtime](docs/wasm-live-runtime.md)
 with MuJoCo physics, native window/offscreen rendering and lifecycle controls.
+
+### Embeddable SDK (local package preview)
+
+The SDK now exposes typed ESM `scene`, `assets`, `space-ir`, `renderer` and
+`sensors` subpaths. Build a local tarball with `npm pack`; install that artifact
+in a separate application. This is not a claim that the current registry release
+contains these APIs. See [scene/assets SDK usage and packaging](docs/sdk/scene-assets.md)
+and [viewport lifecycle and synthetic camera captures](docs/sdk/viewport.md).

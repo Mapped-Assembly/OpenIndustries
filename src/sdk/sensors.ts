@@ -1,3 +1,4 @@
+/// <reference types="@webgpu/types" preserve="true" />
 import { PerspectiveCamera, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
 
 /** Provenance for a synthetic image; a scene render is never a physical reading. */
