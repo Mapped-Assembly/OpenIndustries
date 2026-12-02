@@ -15,7 +15,7 @@ function run(command, args, cwd = consumer) {
 try {
   const packed = JSON.parse(run(npm, ['pack', '--ignore-scripts', '--json', '--pack-destination', consumer], root))[0];
   assert.ok(packed.bundled.includes('@openindustries/material-science'));
-  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors']) {
+  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors', 'runtime', 'openforma']) {
     assert.ok(packed.files.some(file => file.path === `dist-sdk/${entry}.js`));
     assert.ok(packed.files.some(file => file.path === `dist-sdk/types/src/sdk/${entry}.d.ts`));
   }
@@ -32,6 +32,10 @@ import { parseScene, loadScene, serializeScene, editScene } from 'open-industrie
 import { parseAsset } from 'open-industries/assets';
 import { compileSpaceIR } from 'open-industries/space-ir';
 import { createViewport } from 'open-industries/renderer';
+import { OpenFormaClient } from 'open-industries/openforma';
+import { mapJointObservations } from 'open-industries/runtime';
+assert.equal(typeof OpenFormaClient, 'function');
+assert.equal(typeof mapJointObservations, 'function');
 import { validateImageSize } from 'open-industries/sensors';
 assert.equal(typeof document, 'undefined');
 const compiled = await compileSpaceIR(JSON.parse(await readFile('space.json', 'utf8')));
@@ -44,6 +48,12 @@ assert.throws(() => validateImageSize(0, 10));
 assert.throws(() => editScene(serialized, draft => { draft.room = [0,0,0]; }));
 `);
   run(process.execPath, ['consumer.mjs']);
+  if (process.env.OPENFORMA_CHECKOUT) {
+    const previous = process.env.OI_OPENFORMA_ENTRY;
+    process.env.OI_OPENFORMA_ENTRY = join(consumer, 'node_modules/open-industries/dist-sdk/openforma.js');
+    try { console.log(run(process.execPath, [join(root, 'scripts/sdk-openforma-integration.mjs')])); }
+    finally { if (previous === undefined) delete process.env.OI_OPENFORMA_ENTRY; else process.env.OI_OPENFORMA_ENTRY = previous; }
+  }
   // Verify the bundled private dependency is physically complete and resolvable.
   run(process.execPath, ['--input-type=module', '-e', `import {createRequire} from 'node:module'; const r=createRequire(import.meta.resolve('open-industries/package.json')); await import(r.resolve('@openindustries/material-science/engine'));`]);
   run(process.execPath, ['node_modules/open-industries/cli/openindustries.mjs', '--help']);
@@ -67,6 +77,9 @@ import { loadScene, serializeScene, type Workspace } from 'open-industries/scene
 import { parseAsset, type Asset } from 'open-industries/assets';
 import { compileSpaceIR, type SpaceIR } from 'open-industries/space-ir';
 import { createViewport, type ViewportFrame } from 'open-industries/renderer';
+import { OpenFormaClient, type RuntimeTransport } from 'open-industries/openforma';
+import type { Telemetry } from 'open-industries/runtime';
+export const connect = (transport: RuntimeTransport) => new OpenFormaClient({endpoint: 'http://localhost:1234', machineId: 'fixture', transport});
 import type { SyntheticCameraObservation } from 'open-industries/sensors';
 export async function consume(input: SpaceIR, host: HTMLElement): Promise<SyntheticCameraObservation> {
   const compiled = await compileSpaceIR(input);
@@ -84,6 +97,8 @@ export * from 'open-industries/assets';
 export * from 'open-industries/space-ir';
 export * from 'open-industries/renderer';
 export * from 'open-industries/sensors';
+export * from 'open-industries/runtime';
+export * from 'open-industries/openforma';
 `);
   await build({ configFile: false, root: consumer, logLevel: 'warn', build: { write: false, lib: { entry: resolve(consumer, 'browser.ts'), formats: ['es'] } }, plugins: [{
     name: 'assert-portable-graph',

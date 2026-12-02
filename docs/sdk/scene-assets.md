@@ -116,7 +116,7 @@ Node rather than assuming repository-shaped node_modules directories.
 The initial package allowlist preserves application/CLI sources and resources.
 It is not a minimal headless distribution. The final release workflow, optional
 app dependency policy, registry authorization and version bump remain part 6.
-No runtime adapter or Python physics is bundled here.
+The optional [runtime/OpenForma adapter](runtime-openforma.md) is a separate public subpath. No Python physics is bundled.
 
 Run `npm run test:sdk` for SDK fixtures plus a fresh temporary tarball consumer.
 The consumer runs normal install scripts, imports all five subpaths without DOM

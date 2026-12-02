@@ -1,0 +1,35 @@
+name: SDK OpenForma adapter
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Mapped-Assembly/OpenForma
+          ref: 20dc9442725a91a5a3479b98437052651be81641
+          path: .integration/openforma
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Source-host integration only. The pip-distributed host is tracked upstream in #98.
+      - run: python -m pip install 'pydantic>=2.12,<3' 'fastapi>=0.124.1' uvicorn numpy
+      - run: npm ci
+      - run: npm run test:sdk:runtime
+      - run: npx tsc --noEmit
+      - run: npm run prepack
+      - name: Fresh npm consumer against pinned upstream HTTP host
+        run: node scripts/sdk-consumer-test.mjs
+        env:
+          OPENFORMA_CHECKOUT: ${{ github.workspace }}/.integration/openforma
