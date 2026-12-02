@@ -15,7 +15,7 @@ from PIL import Image
 
 from native_animation import apply_animation, validate_animation
 
-from export_scene import MAX_BYTES, digest, pose_matrix, validate_scene, vector
+from scene_validation import MAX_BYTES, digest, pose_matrix, validate_scene, vector
 
 
 class PoseReplay(Protocol):

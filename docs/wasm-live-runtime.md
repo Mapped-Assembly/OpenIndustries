@@ -129,7 +129,7 @@ separate task/benchmark change, not silently relaxed or rewritten evidence.
 ## Verification and reproducibility
 
 ```bash
-python -m pytest tools/geospatial/test_live_runtime.py tools/geospatial/test_json_workcell.py -q
+python -m pytest tools/native-runtime/test_live_runtime.py tools/native-runtime/test_json_workcell.py -q
 python benchmarks/live-runtime/compare.py --repeats 3
 # Throughput comparison, explicitly unpaced:
 python benchmarks/live-runtime/compare.py --fast --output /tmp/throughput.json

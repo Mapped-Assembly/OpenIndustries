@@ -1,7 +1,7 @@
 name: WASM live runtime
 on:
   pull_request:
-    paths: ['tools/geospatial/**', 'benchmarks/live-runtime/**', 'benchmarks/native-render/so101/**', 'pyproject.toml', '.github/workflows/wasm-live-runtime.yml']
+    paths: ['tools/native-runtime/**', 'benchmarks/live-runtime/**', 'benchmarks/native-render/so101/**', 'pyproject.toml', '.github/workflows/wasm-live-runtime.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -e '.[physics,native-render,live]' pytest
       - run: python benchmarks/native-render/so101/fetch_assets.py
-      - run: python -m pytest tools/geospatial/test_live_runtime.py tools/geospatial/test_json_workcell.py -q
+      - run: python -m pytest tools/native-runtime/test_live_runtime.py tools/native-runtime/test_json_workcell.py -q
       - name: Install native software-display dependencies
         run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
       - name: Native window draws live frames without a browser
