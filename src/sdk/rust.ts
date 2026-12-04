@@ -3,7 +3,9 @@ import type { Vec3 } from '../lib/scene';
 export type Pose = { translation_m: Vec3; rotation_xyz_deg: Vec3 };
 export type RustInstance = { id: string; name: string; asset_id: string; asset_version?: number; cloud_version_id: string|null; parent_id: string|null; transform: Pose; visible: boolean };
 export type RustRegion = { id: string; name: string; parent_id: string|null; transform: Pose; size_xz_m: [number, number] };
+export type RustDependency = {id:string;entity_id:string;instance_id:string;kind:string;reference_id:string|null};
 export type RustScene = {
+  dependencies?: RustDependency[];
   schema_version: string; id: string; revision: number;
   coordinates: {units: string; up_axis: string; handedness: string};
   room_width_depth_height_m: Vec3;

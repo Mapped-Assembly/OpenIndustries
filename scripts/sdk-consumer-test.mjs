@@ -19,7 +19,7 @@ function run(command, args, cwd = consumer) {
 try {
   const packed = JSON.parse(run(npm, ['pack', '--ignore-scripts', '--json', '--pack-destination', consumer], root))[0];
   assert.ok(packed.bundled.includes('@openindustries/material-science'));
-  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors', 'runtime', 'openforma', 'rust']) {
+  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors', 'runtime', 'openforma', 'rust', 'rust-runtime']) {
     assert.ok(packed.files.some(file => file.path === `dist-sdk/${entry}.js`));
     assert.ok(packed.files.some(file => file.path === `dist-sdk/types/src/sdk/${entry}.d.ts`));
   }
@@ -39,6 +39,8 @@ import { createViewport } from 'open-industries/renderer';
 import { OpenFormaClient, observeOpenForma } from 'open-industries/openforma';
 import { mapJointObservations } from 'open-industries/runtime';
 import { RustSceneSession } from 'open-industries/rust';
+import { BoundMachineSession, bindSceneMachine } from 'open-industries/rust-runtime';
+assert.equal(typeof BoundMachineSession, 'function');assert.equal(typeof bindSceneMachine, 'function');
 assert.equal(typeof RustSceneSession, 'function');
 assert.equal(typeof OpenFormaClient, 'function');
 assert.equal(typeof observeOpenForma, 'function');
@@ -93,6 +95,8 @@ import { OpenFormaClient, observeOpenForma, type RuntimeTransport } from 'open-i
 import { RustSceneSession, type RustAssetJobRequest, type RustAssetPublication } from 'open-industries/rust';
 export const submitAsset = (session: RustSceneSession, job: RustAssetJobRequest) => session.submitAssetJob(job);
 export const publishAsset = (session: RustSceneSession, request: RustAssetPublication) => session.publishAsset(request);
+import { BoundMachineSession, type SceneMachineBinding } from 'open-industries/rust-runtime';
+export const bound = (scene: RustSceneSession, binding: SceneMachineBinding) => new BoundMachineSession(scene, {endpoint:'http://localhost:8001',machineId:binding.machine_id}, binding);
 import type { Telemetry, RuntimeView, RuntimeSynchronizer } from 'open-industries/runtime';
 export const observe = (): RuntimeSynchronizer => observeOpenForma({endpoint:'http://localhost:1234',machineId:'fixture'});
 export const connect = (transport: RuntimeTransport) => new OpenFormaClient({endpoint: 'http://localhost:1234', machineId: 'fixture', transport});
