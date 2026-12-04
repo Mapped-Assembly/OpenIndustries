@@ -24,8 +24,9 @@ try {
   clearTimeout(timer);lines.close();
   const endpoint=JSON.parse(line).endpoint;
   await waitForUI();
+  const identity=(await (await fetch(endpoint+'/health')).json()).identity;
   const fixture=JSON.parse(await readFile('scripts/fixtures/rust-scene/room-table.oi.json','utf8'));
-  const request=async(route,body)=>{const r=await fetch(endpoint+route,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const v=await r.json();if(!r.ok)throw new Error(JSON.stringify(v));return v;};
+  const request=async(route,body)=>{const r=await fetch(endpoint+route,{method:body?'POST':'GET',headers:{'X-Forma-Workspace':identity.workspace_id,'X-Forma-Session':identity.session_id,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});const v=await r.json();if(!r.ok)throw new Error(JSON.stringify(v));return v;};
   await request('/v1/scenes',{format:'oi',scene_id:'room-table',document:fixture});
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,
     args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -49,11 +50,12 @@ try {
   const python=execFileSync(process.env.PYTHON??'python3',['-c',`
 import json,urllib.request
 endpoint=${JSON.stringify(endpoint)}
+identity=${JSON.stringify(identity)}
 opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 s=json.load(opener.open(endpoint+'/v1/scenes/room-table'))['scene']
 assert s['instances'][0]['transform']['translation_m'][0]==3
 cmd={'schema_version':'0.1.0','command_id':'python-move','scene_id':'room-table','expected_scene_revision':s['revision'],'action':{'operation':'set_instance_transform','instance_id':'table-01','transform':{'translation_m':[2.5,0,1],'rotation_xyz_deg':[0,30,0]}}}
-r=urllib.request.Request(endpoint+'/v1/scenes/room-table/commands',data=json.dumps(cmd).encode(),headers={'Content-Type':'application/json'})
+r=urllib.request.Request(endpoint+'/v1/scenes/room-table/commands',data=json.dumps(cmd).encode(),headers={'Content-Type':'application/json','X-Forma-Workspace':identity['workspace_id'],'X-Forma-Session':identity['session_id']})
 print(json.load(opener.open(r))['scene_revision'])
 `],{encoding:'utf8'});
   expect(python.trim()).toBe('2');

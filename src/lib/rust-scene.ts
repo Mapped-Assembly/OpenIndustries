@@ -23,20 +23,36 @@ export class RustError extends Error {
 /** Explicit loopback service only; credentials and query/path endpoints are rejected. */
 export class RustClient {
   readonly endpoint: string;
-  constructor(endpoint:string) {
+  private identity: {version:string;workspace_id:string;session_id:string}|null=null;
+  private handshake: Promise<unknown>|null=null;
+  constructor(endpoint:string, private expectedWorkspaceId?:string) {
     const url=new URL(endpoint);
     if(url.protocol!=='http:'||!['localhost','127.0.0.1'].includes(url.hostname)||!url.port||url.username||url.password||url.search||url.hash||url.pathname!=='/')
       throw new Error('Enter the loopback endpoint printed by forma-service, including its port.');
     this.endpoint=url.origin;
   }
   async request<T>(path:string, body?:unknown):Promise<T> {
+    if(path!=='/health'&&!this.identity) {
+      this.handshake??=this.request('/health').finally(()=>{this.handshake=null;});
+      await this.handshake;
+    }
+    const headers:Record<string,string>=body===undefined?{}:{'Content-Type':'application/json'};
+    if(this.identity){headers['X-Forma-Workspace']=this.identity.workspace_id;headers['X-Forma-Session']=this.identity.session_id;}
     let response:Response;
     try {response=await fetch(this.endpoint+path,{method:body===undefined?'GET':'POST',
-      headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),
+      headers,body:body===undefined?undefined:JSON.stringify(body),
       signal:AbortSignal.timeout(8000),cache:'no-store',credentials:'omit'});}
     catch {throw new RustError('Service unavailable. Check the endpoint and its --allow-origin setting. A submitted command may have committed.','UNAVAILABLE');}
     const value=await response.json();
     if(!response.ok)throw new RustError(value.error?.message??'Service request failed',value.error?.code??'HTTP',response.status);
+    if(path==='/health') {
+      const id=value.identity;
+      if(id?.version!=='1'||typeof id.workspace_id!=='string'||!id.workspace_id||typeof id.session_id!=='string'||!id.session_id)
+        throw new RustError('Service identity protocol is unsupported. Upgrade the service.','PROTOCOL');
+      if((this.expectedWorkspaceId&&id.workspace_id!==this.expectedWorkspaceId)||(this.identity&&(id.workspace_id!==this.identity.workspace_id||id.session_id!==this.identity.session_id)))
+        throw new RustError('Service changed. Reconnect explicitly and review the scene.','IDENTITY_MISMATCH');
+      this.identity=id;
+    }
     return value as T;
   }
   snapshot(id:string) {return this.request<{scene:RustScene}>('/v1/scenes/'+encodeURIComponent(id));}

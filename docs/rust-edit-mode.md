@@ -94,3 +94,22 @@ Actual browser evidence (illustrative table geometry from the OI import fixture)
 With `forma-service serve --data-dir ./scene-data`, use **Save scene** after Apply. Saves require the displayed revision and are disabled for previews, uncertain commands and read-only sessions. After restarting the service, enter the same scene ID and choose **Open saved scene**. Opening does not replace an existing live scene; use Connect for one already loaded. Undo/redo history clears on reopen. Save failures are displayed; no autosave is implied.
 
 The FormaRust installed demo bundles a pinned build of this UI, the service, fixture and Python wheel. Its launcher reopens the saved demo automatically. Validate the extracted archive with `FORMA_DEMO_ARCHIVE=/absolute/demo.tar.gz node scripts/installed-demo-test.mjs` (Playwright browser required; optional `CHROME_PATH`). This test creates a fresh venv outside the repositories, installs offline, edits/saves through the built UI, restarts both servers and compares the entire scene using the installed Python client.
+
+## Workspace and session identity
+
+Use the matching identity-aware FormaRust service. RustClient negotiates identity
+version 1 from health, retains the workspace and service-session IDs, and sends both
+on every subsequent request. A restart or different workspace at the same address
+fails closed. Polling and retry never auto-rebind. Explicitly reconnect, inspect the
+scene and submit a new edit; do not blindly replay a pre-restart uncertain command.
+A fresh RustClient may receive an expected workspace ID as its second constructor
+argument. Legacy services without identity support are rejected before writes.
+
+The service-level client integration test needs no browser:
+
+```bash
+FORMA_SERVICE_BIN=/absolute/path/forma-service node --import tsx scripts/rust-identity-test.mjs
+```
+
+It reuses the same port for restart and replacement, asserts stale writes cannot
+commit, and verifies explicit reconnection and expected-workspace checks.
