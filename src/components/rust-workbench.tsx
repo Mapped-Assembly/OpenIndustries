@@ -187,8 +187,8 @@ export function RustWorkbench() {
       <aside className="rust-inspector" aria-label="Rust inspector">
         <h2>{node?.name??'Inspector'}</h2>
         {selection?.kind==='instance'&&<p data-testid="selected-asset-version">{scene?.instances.find(i=>i.id===selection.id)?.asset_id} · {scene?.instances.find(i=>i.id===selection.id)?.asset_version!==undefined?'v'+scene.instances.find(i=>i.id===selection.id)!.asset_version:'Imported version'}</p>}
-        {session.current&&scene&&<RustAssetJobs key={session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
-        {scene&&<RustRuntimePanel key={session.current?.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError}/> }
+        {session.current&&scene&&<RustAssetJobs key={'assets/'+session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
+        {scene&&<RustRuntimePanel key={'runtime/'+session.current?.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError}/> }
         {node&&<><p>{selection?.kind==='region'?'Planning zone; not physical geometry.':'Asset instance · parent-relative pose'}</p>
           {(['translation_m','rotation_xyz_deg'] as const).map(kind=><fieldset key={kind} disabled={!writable||!caps?.operations.includes(selection?.kind==='instance'?'set_instance_transform':scene?.regions.some(r=>r.id===selection?.id)?'set_region_bounds':'create_region')}>
             <legend>{kind==='translation_m'?'Position (m)':'Rotation (degrees)'}</legend>
