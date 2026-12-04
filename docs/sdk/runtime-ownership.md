@@ -153,3 +153,17 @@ forearm v1 publication → fresh-epoch rebind → second action completion.
 feedback. The dashboard's world coordinates are checked against analytic link
 kinematics, and saved poses/revisions cannot change during either execution.
 This virtual ideal-kinematics fixture does not establish collision or contact fidelity.
+
+## One-command installed demonstration
+
+The FormaRust agent archive bundles this SDK, the dashboard, native authoring
+and the declarative `samples/articulated-agent/` fixture. Run
+`python3.12 forma-demo/run-agent-demo.py` after extracting the archive. The Python
+launcher owns the services; `scripts/agent-demo.mjs` uses this public SDK to
+generate, execute, detach, edit, rebind and execute again. The dashboard opens and
+observes automatically in explicit `demo=1` mode using same-origin, non-secret
+launcher metadata. Normal pages retain explicit connect/observe behavior.
+
+No browser control commands or additional runtime state machine are introduced.
+The launcher preserves each run and both action receipts. See the FormaRust
+[installed agent guide](https://github.com/Mapped-Assembly/FormaRust/blob/main/docs/agent-demo.md).
