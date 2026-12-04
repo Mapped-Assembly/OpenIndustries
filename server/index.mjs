@@ -1,4 +1,5 @@
 import express from 'express';
+import { runtimeObserver } from './runtime-observer.mjs';
 import { localSceneRoutes } from './local-scene-routes.mjs';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +9,7 @@ import { saveAnimationFeedback } from './feedback.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const app = express();
+app.use('/api/runtime-observer', runtimeObserver());
 const jobs = new Map();
 app.disable('x-powered-by');
 app.use('/api', (req, res, next) => {
