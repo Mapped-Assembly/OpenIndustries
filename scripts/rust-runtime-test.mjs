@@ -16,7 +16,7 @@ process.env.FORMA_RUNTIME_ADAPTER_TOKEN=randomBytes(32).toString('hex');
 const root=await mkdtemp(path.join(tmpdir(),'oi-runtime-authority-')),evidence=process.env.OI_EVIDENCE_DIR??'test-results/rust-runtime';
 await mkdir(evidence,{recursive:true});
 const origin='http://127.0.0.1:'+Number(process.env.OI_TEST_PORT??5192),children=[];
-let rust,host,browser,bound,pump,pumping=false,port=0;
+let rust,host,browser,bound,pump,page,pumping=false,port=0;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 /** Launch an existing host and await its structured readiness line. */
 async function launch(command,args){
@@ -37,7 +37,7 @@ try{
   process.env.FORMA_SCENE_ENDPOINT=service.endpoint;
   const started=await launch(controlBin,['--host','127.0.0.1','--port','0','--machine-package',machineFile]);host=started.child;const endpoint=started.endpoint;port=Number(new URL(endpoint).port);
   const raw=new RustClient(service.endpoint),identity=(await raw.request('/health')).identity;
-  await raw.request('/v1/scenes',{format:'native',document:{schema_version:'0.1.0',id:'runtime',revision:0,coordinates:{units:'m',up_axis:'Y',handedness:'right'},room_width_depth_height_m:[1.2,1.2,.8],assets:[],instances:[],regions:[],source_oi:null}});
+  await raw.request('/v1/scenes',{format:'native',document:{schema_version:'0.1.0',id:'runtime',revision:0,coordinates:{units:'m',up_axis:'Y',handedness:'right'},room_width_depth_height_m:[1.2,1.2,1],assets:[],instances:[],regions:[],source_oi:null}});
   const scene=new RustSceneSession({endpoint:service.endpoint,workspaceId:identity.workspace_id,sceneId:'runtime',readOnly:false});
   const specification={schema_id:'forma.solid-asset/1',operations:[{shape:'box',operation:'add',size:{x_mm:300,y_mm:150,z_mm:80},center:{x_mm:0,y_mm:0,z_mm:40}}]};
   await scene.submitAssetJob({job_id:'stage',expected_scene_revision:0,scope:{kind:'insert',instance_id:'stage'},request:{operation:'generate',input:{kind:'declarative',specification}}});
@@ -54,7 +54,7 @@ try{
   bound=new BoundMachineSession(scene,machine,binding);await bound.connect();
   await assert.rejects(new BoundMachineSession(scene,machine,{...binding,asset_version:99}).connect(),e=>e.code==='RUNTIME_BINDING');
   const clone=structuredClone((await scene.snapshot()).scene);clone.dependencies=[];assert.throws(()=>validateMachineBinding(clone,binding),e=>e.code==='RUNTIME_BINDING');
-  let page;const observed=[];
+  const observed=[];
   if(process.argv.includes('--browser')){
     const ui=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',new URL(origin).port,'--strictPort'],{env:{...process.env,OI_RUNTIME_OBSERVER_ENDPOINT:endpoint},stdio:'ignore'});children.push(ui);
     for(let n=0;n<100;n++){try{if((await fetch(origin)).ok)break;}catch{}await pause(100);}
@@ -99,4 +99,4 @@ try{
   const restartedControl=new OpenFormaClient(machine);await restartedControl.connect();const state=await restartedControl.snapshot();assert.equal(state.state,'DISARMED');assert.equal(state.owner,null);restartedControl.dispose();
   await writeFile(path.join(evidence,'execution.json'),JSON.stringify({binding,completed,interrupted,blocked,detached,samples,scene:(await scene.snapshot()).scene,dashboardRequests:observed},null,2));
   console.log('PASS runtime ownership: persistent Rust asset guard; OpenForma lease/action/feedback/completion; passive dashboard; interruption; stale epoch rejection; no scene pose writes or auto reclaim');
-}finally{pumping=false;await pump?.catch(()=>{});await bound?.release().catch(()=>{});bound?.dispose();await browser?.close();await Promise.all(children.map(stop));await rm(root,{recursive:true,force:true});}
+}catch(error){if(page){await page.screenshot({path:path.join(evidence,'failure.png'),fullPage:true}).catch(()=>{});await writeFile(path.join(evidence,'failure.txt'),await page.locator('body').innerText().catch(()=>''));}throw error;}finally{pumping=false;await pump?.catch(()=>{});await bound?.release().catch(()=>{});bound?.dispose();await browser?.close();await Promise.all(children.map(stop));await rm(root,{recursive:true,force:true});}
