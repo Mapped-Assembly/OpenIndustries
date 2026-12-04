@@ -2,76 +2,11 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Asset, Vec3 } from './scene';
 import { hydrateManifest, readManifest, type Workspace } from './workspace';
 
-export type Pose = { translation_m: Vec3; rotation_xyz_deg: Vec3 };
-export type RustInstance = { id: string; name: string; asset_id: string; asset_version?: number; cloud_version_id: string|null; parent_id: string|null; transform: Pose; visible: boolean };
-export type RustRegion = { id: string; name: string; parent_id: string|null; transform: Pose; size_xz_m: [number, number] };
-export type RustScene = {
-  schema_version: string; id: string; revision: number;
-  coordinates: {units: string; up_axis: string; handedness: string};
-  room_width_depth_height_m: Vec3;
-  assets: RustAsset[];
-  instances: RustInstance[]; regions: RustRegion[]; source_oi: unknown;
-};
-export type RustAsset = {id:string;source_digest:string;project_revision:string|null;dimensions_xyz_m:Vec3;filesystem_version?:number;manifest_path?:string};
+export { RustClient, RustError } from '../sdk/rust';
+export type { Pose, RustInstance, RustRegion, RustScene, RustAsset, Command, RustCapabilities } from '../sdk/rust';
+import { RustClient } from '../sdk/rust';
+import type { Pose, RustScene, RustAsset } from '../sdk/rust';
 export type Target = {kind:'instance'|'region';id:string};
-export type Command = {schema_version:'0.1.0';command_id:string;scene_id:string;expected_scene_revision:number;action:Record<string,unknown>};
-export type RustCapabilities = {edits_enabled:boolean;operations:string[];region_frames:string[]};
-
-/** Preserve structured service errors; a transport error has an uncertain commit outcome. */
-export class RustError extends Error {
-  constructor(message:string, public code:string, public status:number=0, public details?:{unresolved?:{entity_id:string;reason:string;remediation:string}[]}) {super(message);}
-}
-/** Explicit loopback service only; credentials and query/path endpoints are rejected. */
-export class RustClient {
-  readonly endpoint: string;
-  private identity: {version:string;workspace_id:string;session_id:string}|null=null;
-  private handshake: Promise<unknown>|null=null;
-  constructor(endpoint:string, private expectedWorkspaceId?:string) {
-    const url=new URL(endpoint);
-    if(url.protocol!=='http:'||!['localhost','127.0.0.1'].includes(url.hostname)||!url.port||url.username||url.password||url.search||url.hash||url.pathname!=='/')
-      throw new Error('Enter the loopback endpoint printed by forma-service, including its port.');
-    this.endpoint=url.origin;
-  }
-  private async response(path:string, body?:unknown, timeout=8000):Promise<Response> {
-    if(path!=='/health'&&!this.identity) {
-      this.handshake??=this.request('/health').finally(()=>{this.handshake=null;});
-      await this.handshake;
-    }
-    const headers:Record<string,string>=body===undefined?{}:{'Content-Type':'application/json'};
-    if(this.identity){headers['X-Forma-Workspace']=this.identity.workspace_id;headers['X-Forma-Session']=this.identity.session_id;}
-    let response:Response;
-    try {response=await fetch(this.endpoint+path,{method:body===undefined?'GET':'POST',
-      headers,body:body===undefined?undefined:JSON.stringify(body),
-      signal:AbortSignal.timeout(timeout),cache:'no-store',credentials:'omit'});}
-    catch {throw new RustError('Service unavailable. Check the endpoint and its --allow-origin setting. A submitted command may have committed.','UNAVAILABLE');}
-    if(!response.ok){
-      let value;try{value=await response.json();}catch{throw new RustError('Invalid service error response; outcome may be uncertain.','PROTOCOL');}
-      throw new RustError(value.error?.message??'Service request failed',value.error?.code??'HTTP',response.status,value.error?.details);
-    }
-    return response;
-  }
-  /** JSON and binary requests share the same identity, timeout and error boundary. */
-  async request<T>(path:string, body?:unknown):Promise<T> {
-    const response=await this.response(path,body);
-    let value;try{value=await response.json();}catch{throw new RustError('Invalid service response; outcome may be uncertain.','PROTOCOL');}
-    if(path==='/health') {
-      const id=value.identity;
-      if(id?.version!=='1'||typeof id.workspace_id!=='string'||!id.workspace_id||typeof id.session_id!=='string'||!id.session_id)
-        throw new RustError('Service identity protocol is unsupported. Upgrade the service.','PROTOCOL');
-      if((this.expectedWorkspaceId&&id.workspace_id!==this.expectedWorkspaceId)||(this.identity&&(id.workspace_id!==this.identity.workspace_id||id.session_id!==this.identity.session_id)))
-        throw new RustError('Service changed. Reconnect explicitly and review the scene.','IDENTITY_MISMATCH');
-      this.identity=id;
-    }
-    return value as T;
-  }
-  /** Read registered geometry from the same pinned authority as the scene snapshot. */
-  async binary(path:string):Promise<ArrayBuffer> {
-    return (await this.response(path,undefined,15000)).arrayBuffer();
-  }
-  snapshot(id:string) {return this.request<{scene:RustScene}>('/v1/scenes/'+encodeURIComponent(id));}
-  capabilities(id:string) {return this.request<{capabilities:RustCapabilities}>('/v1/scenes/'+encodeURIComponent(id)+'/capabilities');}
-  submit(command:Command) {return this.request('/v1/scenes/'+encodeURIComponent(command.scene_id)+'/commands',command);}
-}
 
 /** Render-only frame composition matches the Rust core's parent-relative XYZ convention. */
 export function worldMatrix(scene:RustScene,id:string,seen=new Set<string>()):Matrix4 {

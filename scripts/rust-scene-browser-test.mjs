@@ -154,15 +154,17 @@ print(json.load(opener.open(r))['scene_revision'])
   releaseOld();
   await page.waitForTimeout(200);
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision '+(previous.revision+1));
-  // A malformed server snapshot must preserve the last valid rendered scene.
-  await page.route(endpoint+'/v1/scenes/room-table',async route=>{
+  // Keep all polls malformed until assertions finish; a single response can be superseded.
+  const malformedSnapshot=async route=>{
     const snapshot=await request('/v1/scenes/room-table');
     snapshot.scene.schema_version='unsupported';
     await route.fulfill({json:snapshot});
-  },{times:1});
+  };
+  await page.route(endpoint+'/v1/scenes/room-table',malformedSnapshot);
   await page.getByRole('button',{name:'Refresh',exact:true}).click();
   await expect(page.getByRole('alert')).toContainText('Unsupported Rust snapshot');
   await expect(page.getByRole('button',{name:'Lab workbench',exact:true})).toBeVisible();
+  await page.unroute(endpoint+'/v1/scenes/room-table',malformedSnapshot);
   await page.getByRole('button',{name:'Refresh',exact:true}).click();
   await expect(page.getByRole('button',{name:'Edit mode',exact:true})).toBeEnabled();
   // Disconnect preserves the last scene but disables further edits.

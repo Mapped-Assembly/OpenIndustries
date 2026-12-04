@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { callRoomTool, roomTools } from './mcp-rooms.mjs';
+import { rustTools } from './mcp-rust-contract.mjs';
 import { sceneTools } from './mcp-scene-contract.mjs';
 import { gameTools } from './mcp-game-contract.mjs';
 import { simulationTools } from './mcp-simulation-contract.mjs';
@@ -17,6 +18,11 @@ import { renderTools, callRenderTool } from './mcp-render.mjs';
 
 import { localLabTools, callLocalLabTool } from './mcp-local-lab.mjs';
 
+let rustRuntime;
+async function rustModule() {
+  rustRuntime ??= import('tsx/esm/api').then(({ tsImport }) => tsImport('./mcp-rust.ts', import.meta.url));
+  return rustRuntime;
+}
 let sceneRuntime;
 let gameRuntime;
 let simulationRuntime;
@@ -48,6 +54,7 @@ const tools = [
   ...localLabTools,
   ...roomTools,
   ...sceneTools,
+  ...rustTools,
   ...gameTools,
   ...simulationTools,
   ...visionTools,
@@ -61,6 +68,7 @@ const tools = [
 ];
 
 async function callTool(name, args = {}) {
+  if(rustTools.some(tool=>tool.name===name))return (await rustModule()).callRustTool(name,args);
   if(renderTools.some(tool=>tool.name===name))return callRenderTool(root,name,args);
   if(localLabTools.some(tool=>tool.name===name))return callLocalLabTool(name,args);
   if(farmTools.some(tool=>tool.name===name))return callFarmTool(name,args);
@@ -128,6 +136,9 @@ async function handle(request, toolNamespace) {
       return response(request.id, textResult(result));
     }
     catch (error) {
+      if(rustTools.some(tool=>tool.name===request.params?.name)) {
+        return response(request.id,{...textResult({error:{code:error.code??'UNAVAILABLE',message:error.message,status:error.status??0,details:error.details??null}}),isError:true});
+      }
       if(renderTools.some(tool=>tool.name===request.params?.name)) {
         const known=error?.name==='RenderToolError';
         return response(request.id,{...textResult({error:{code:known?error.code:'RENDER_UNAVAILABLE',message:known?error.message:'Renderer unavailable.'}}),isError:true});
