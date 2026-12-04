@@ -14,6 +14,7 @@ export function RustWorkbench() {
   const [scene,setScene]=useState<RustScene|null>(null),[caps,setCaps]=useState<RustCapabilities|null>(null);
   const [draft,setDraft]=useState<Draft|null>(null),[selection,setSelection]=useState<Target|null>(null);
   const [mode,setMode]=useState<'3d'|'plan'>('3d'),[edit,setEdit]=useState(false),[readOnly,setReadOnly]=useState(false);
+  const [durable,setDurable]=useState(false);
   const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false);
   const [error,setError]=useState(''),[status,setStatus]=useState('Connect to a running FormaRust scene.');
   const [pending,setPending]=useState<Command|null>(null),[selectedPart,setSelectedPart]=useState(-1);
@@ -48,19 +49,30 @@ export function RustWorkbench() {
   }
   useEffect(()=>{const timer=setInterval(()=>void refresh(),1500);return()=>{clearInterval(timer);sequence.current++;};},[]);
   useEffect(()=>{const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'){setDraft(null);draftRef.current=null;}};window.addEventListener('keydown',cancel);return()=>window.removeEventListener('keydown',cancel);},[]);
-  async function connect(file?:File) {
+  async function connect(file?:File,openSaved=false) {
     if(locked.current)return;locked.current=true;setBusy(true);setError('');setDraft(null);setPending(null);
     const token=++sequence.current;session.current=null;setConnected(false);
     try {
       const client=new RustClient(endpoint);
-      const health=await client.request<{protocol_version:string;schema_version:string}>('/health');
+      const health=await client.request<{protocol_version:string;schema_version:string;durable:boolean}>('/health');
       if(health.protocol_version!=='1'||health.schema_version!=='0.1.0')throw new Error('Unsupported FormaRust protocol version');
+      setDurable(health.durable);
+      if(openSaved)await client.request('/v1/saved-scenes/'+encodeURIComponent(sceneId)+'/open',{});
       if(file)await client.request('/v1/scenes',{format:'oi',scene_id:sceneId,document:JSON.parse(await file.text())});
       const [snapshot,capabilities]=await Promise.all([client.snapshot(sceneId),client.capabilities(sceneId)]);
       if(token!==sequence.current)return;
       install(snapshot.scene,true);setCaps(capabilities.capabilities);session.current={client,id:sceneId};
       setConnected(true);setStatus('Connected · Rust owns revision '+snapshot.scene.revision);
     }catch(e){if(token===sequence.current)setError((e as Error).message);}
+    finally{locked.current=false;setBusy(false);}
+  }
+  async function save() {
+    if(!session.current||!scene||locked.current||draft||pending||readOnly)return;
+    locked.current=true;setBusy(true);setError('');
+    try {
+      const result=await session.current.client.request<{saved_revision:number}>('/v1/scenes/'+encodeURIComponent(session.current.id)+'/save',{expected_scene_revision:scene.revision});
+      setStatus('Saved revision '+result.saved_revision+' to disk.');
+    }catch(e){setError((e as Error).message);}
     finally{locked.current=false;setBusy(false);}
   }
   async function submit(action:Record<string,unknown>,revision:number,retry?:Command) {
@@ -127,6 +139,8 @@ export function RustWorkbench() {
       <label>Service endpoint<input aria-label="Rust endpoint" value={endpoint} onChange={e=>setEndpoint(e.target.value)} disabled={busy}/></label>
       <label>Scene ID<input aria-label="Rust scene ID" value={sceneId} onChange={e=>setSceneId(e.target.value)} disabled={busy}/></label>
       <button disabled={busy}>Connect</button>
+      <button type="button" disabled={busy} onClick={()=>void connect(undefined,true)}>Open saved scene</button>
+      <button type="button" disabled={!connected||!durable||busy||!!draft||!!pending||readOnly} onClick={()=>void save()}>Save scene</button>
       <label className="rust-import">Load OI scene file<input aria-label="Load OI scene file" type="file" accept=".json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void connect(file);e.target.value='';}}/></label>
       <button type="button" disabled={!session.current||busy} onClick={()=>void refresh(true)}>Refresh</button>
     </form>
@@ -169,6 +183,6 @@ export function RustWorkbench() {
         </>}
       </aside>
     </main>
-    <footer><span role="status">{status}</span><span>In-memory Rust session · save/recovery is not connected yet</span></footer>
+    <footer><span role="status">{status}</span><span>{durable?'Explicit saves · reopening clears undo history':'In-memory session · start service with --data-dir for saves'}</span></footer>
   </div>;
 }
