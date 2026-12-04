@@ -82,7 +82,7 @@ try{
  bound=new BoundMachineSession(scene,machine,binding);await bound.connect();
  await progress('bound',{binding,scene_revision:revision});
  /** Explicit agent owns heartbeat cadence and uses upstream receipts for completion. */
- async function execute(parameters,phase){
+ async function execute(parameters,phase,holdForObservation=false){
   await bound.claim('installed demonstration agent');await bound.command({op:'arm'});
   const ack=await bound.command({op:'action',action_id:workflow.action_id,parameters});
   await progress(phase,{run_id:ack.run_id});
@@ -92,7 +92,7 @@ try{
    if(receipt.status!=='running')break;await pause(50);
   }
   if(receipt?.status!=='completed')throw new Error('Action did not complete: '+receipt?.status);
-  await bound.release();
+  if(!holdForObservation)await bound.release();
   const saved=(await scene.snapshot()).scene;if(saved.revision!==revision)throw new Error('Scene changed during execution');
   return {receipt,samples};
  }
@@ -115,10 +115,13 @@ try{
  if(rebound.runtime_epoch===binding.runtime_epoch)throw new Error('Runtime epoch did not change');
  bound=new BoundMachineSession(scene,machine,rebound);await bound.connect();
  await progress('rebound',{binding:rebound,scene_revision:revision});await pause(2000);
- const second=await execute(workflow.second_parameters,'executing-second');
+ const second=await execute(workflow.second_parameters,'executing-second',true);
  const result={binding,rebound,first,second,scene:(await scene.snapshot()).scene};
  await writeFile(path.join(runDir,'execution.json'),JSON.stringify(result,null,2)+'\n');
  await progress('completed',{evidence:'execution.json'});emit({event:'completed'});
+ // This explicit virtual demo agent holds the completed pose for live observation.
+ // SIGTERM cancels/releases; neither the SDK nor the browser runs a control timer.
+ while(!stopping){await bound.command({op:'heartbeat'});await pause(100);}
 }catch(error){
  await progress('failed',{error:String(error.message)}).catch(()=>{});emit({event:'failed',message:String(error.message)});process.exitCode=1;await shutdown();
 }
