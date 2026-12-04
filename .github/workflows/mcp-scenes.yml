@@ -27,6 +27,7 @@ jobs:
       - run: npm run test:cad
       - run: node --import tsx scripts/workspace-test.ts
       - run: npm run test:plan
+      - run: npm run test:rust-scene
       - run: npm run typecheck:space-ir
       - run: npm run test:space-ir
       - run: node --import tsx scripts/space-ir-demo.ts

@@ -121,7 +121,9 @@
     "test:optional-cloud-browser": "npm run build && node --import tsx --test tests/sdk/optional-cloud.test.ts",
     "test:sdk:e2e": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs --browser",
     "test:sdk:runtime": "node --import tsx --test tests/sdk/runtime.test.ts tests/sdk/runtime-sync.test.ts",
-    "test:sdk:openforma": "npm run build:sdk && node scripts/sdk-openforma-integration.mjs"
+    "test:sdk:openforma": "npm run build:sdk && node scripts/sdk-openforma-integration.mjs",
+    "test:rust-scene-browser": "node scripts/rust-scene-browser-test.mjs",
+    "test:rust-scene": "node --import tsx scripts/rust-scene-test.ts"
   },
   "dependencies": {
     "ajv": "^8.17.1",

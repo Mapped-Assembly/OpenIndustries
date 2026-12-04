@@ -11,6 +11,8 @@ type PlanProps = {
   onSelect: (index: number) => void;
   onMove: (index: number, x: number, z: number) => void;
   onRotate: (index: number, degrees: number) => void;
+  resizeHandle?: { point: PlanPoint; onResize: (x:number,z:number)=>void };
+  onCancelGesture?: ()=>void;
 };
 type View = { x: number; z: number; span: number };
 type Gesture = {
@@ -28,10 +30,14 @@ function defaultView(room: Workspace['room'], ratio: number): View {
 }
 
 /** A native metric SVG plan of the active workspace; it creates no second scene model. */
-export function PlanViewer({ workspace, selected, time, readOnly, onSelect, onMove, onRotate }: PlanProps) {
+export function PlanViewer({ workspace, selected, time, readOnly, onSelect, onMove, onRotate, resizeHandle, onCancelGesture }: PlanProps) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const pointer = useRef<Gesture | null>(null);
+  const resizing = useRef(false);
+  const cancelGesture=useRef(onCancelGesture);cancelGesture.current=onCancelGesture;
+  useEffect(()=>{const cancel=(event:KeyboardEvent)=>{if(event.key==='Escape'){pointer.current=null;resizing.current=false;setPreview(null);cancelGesture.current?.();}};window.addEventListener('keydown',cancel);return()=>window.removeEventListener('keydown',cancel);},[]);
+  useEffect(()=>{if(readOnly){pointer.current=null;resizing.current=false;setPreview(null);}},[readOnly]);
   const gridId = useId().replace(/:/g, '-');
   const [size, setSize] = useState({ width: 900, height: 600 });
   const [view, setView] = useState<View>(() => defaultView(workspace.room, 900 / 600));
@@ -71,6 +77,7 @@ export function PlanViewer({ workspace, selected, time, readOnly, onSelect, onMo
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function move(event: PointerEvent<SVGSVGElement>) {
+    if(resizing.current){const p=screenPoint(event);if(p&&!readOnly)resizeHandle?.onResize(p[0],p[1]);return;}
     const gesture = pointer.current;
     if (!gesture) return;
     const point = screenPoint(event);
@@ -86,6 +93,7 @@ export function PlanViewer({ workspace, selected, time, readOnly, onSelect, onMo
     }
   }
   function stop(event: PointerEvent<SVGSVGElement>) {
+    if(resizing.current){resizing.current=false;if(event.type==='pointercancel')onCancelGesture?.();return;}
     const gesture = pointer.current;
     if (!gesture) return;
     pointer.current = null;
@@ -169,6 +177,8 @@ export function PlanViewer({ workspace, selected, time, readOnly, onSelect, onMo
             textAnchor="middle" fill="#fff" stroke="#142019" strokeWidth=".04" paintOrder="stroke" pointerEvents="none">{footprint.name.slice(0, 26)}</text>}
         </g>;
       })}
+      {resizeHandle&&<circle data-testid="region-resize-handle" aria-label="Resize planning region" cx={resizeHandle.point[0]} cy={resizeHandle.point[1]} r={Math.max(.09,view.span/90)} fill="#f6dc82" stroke="#152019" strokeWidth={.025}
+        onPointerDown={event=>{event.stopPropagation();if(!readOnly&&event.button===0){resizing.current=true;svg.current?.setPointerCapture(event.pointerId);}}} style={{cursor:readOnly?'default':'nwse-resize'}}/>}
       <g pointerEvents="none" transform={'translate(' + (left + view.span * .04) + ' ' + (top + height * .92) + ')'}>
         <line x1={0} y1={0} x2={scaleLength} y2={0} stroke="#dcebcf" strokeWidth=".05"/>
         <line x1={0} y1={-.09} x2={0} y2={.09} stroke="#dcebcf" strokeWidth=".04"/>
