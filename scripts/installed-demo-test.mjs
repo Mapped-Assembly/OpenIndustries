@@ -56,7 +56,7 @@ try{
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision 3');
   expect(pythonSnapshot()).toEqual(before);
   await page.getByRole('button',{name:'2D Plan',exact:true}).click();
-  await page.getByRole('button',{name:'Work zone',exact:true}).click();
+  await page.getByRole('button',{name:'Zone · Work zone',exact:true}).click();
   await expect(page.getByLabel('Region width')).toHaveValue('2.5');
   await page.screenshot({path:path.join(evidence,'reopened.png'),fullPage:true});
   expect(errors).toEqual([]);
