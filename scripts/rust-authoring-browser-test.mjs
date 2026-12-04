@@ -79,8 +79,17 @@ try{
   await expect(page.getByTestId('rust-service-revision')).toHaveText('Service revision 4');
   expect((await snapshot()).instances.find(i=>i.id===generated.id).asset_version).toBe(1);
   await page.screenshot({path:path.join(evidence,'03-load-failure.png'),fullPage:true});
-  await rename(missingPath+'.held',missingPath);
-  await page.getByRole('button',{name:'Retry geometry loading',exact:true}).click();
+  // Hold both polling and manual geometry requests until the retry click completes.
+  // Restoring first lets a background poll remove the button before Playwright clicks.
+  let releaseGeometry;
+  const geometryRestored=new Promise(resolve=>{releaseGeometry=resolve;});
+  const holdGeometry=async route=>{await geometryRestored;await route.continue();};
+  await page.route('**/versions/1/preview',holdGeometry);
+  try {
+    await page.getByRole('button',{name:'Retry geometry loading',exact:true}).click();
+    await rename(missingPath+'.held',missingPath);
+  } finally {releaseGeometry();}
+
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision 4',{timeout:20000});
   await expect(page.getByTestId('selected-asset-version')).toContainText('v1');
   const after=await snapshot();
