@@ -48,11 +48,44 @@ without changing Rust's saved transform or revision. It never uses commanded
 targets as feedback or infers completion from animation.
 
 Unknown/out-of-range feedback and invalid mappings block projection. Last stale
-observations are labeled stale and do not advance. This mapping supports one
-whole-instance prismatic or revolute root body. Nested runtime joints and multipart
-CAD selections are explicitly unsupported. The declaration is an operator-reviewed
+observations are labeled stale and do not advance. The v1 mapping supports one whole-instance prismatic or revolute root body.
+The v2 assembly mapping below supports a complete declared joint hierarchy.
+Multipart selections within a single CAD instance remain unsupported. The declaration is an operator-reviewed
 association, not proof that CAD matches the physical machine or is ready to operate.
 The acceptance fixture uses declared virtual ideal kinematics, not contact physics.
+
+## Articulated assemblies
+
+Use `bindSceneAssembly` to register 1–32 whole CAD bodies in one Rust revision:
+
+```ts
+import {bindSceneAssembly} from 'open-industries/rust-runtime';
+const binding = await bindSceneAssembly(scene, machine, {
+  commandId: crypto.randomUUID(), expectedRevision: (await scene.snapshot()).scene.revision,
+  jointFrame: 'parent_zero',
+  bodies: [
+    {instanceId:'upper', dependencyId:'runtime-upper',
+      joint:{axis_id:'shoulder',body_id:'upper',source_up_axis:'Y'}},
+    {instanceId:'forearm', dependencyId:'runtime-forearm',
+      joint:{axis_id:'elbow',body_id:'forearm',source_up_axis:'Y'}},
+  ],
+});
+```
+
+The returned v2 binding pins every asset and one machine/epoch. Each joint axis
+maps to one unique CAD instance; every declared ancestor must be included.
+A child's CAD `parent_id` must match its joint's `parent_axis` mapping.
+A root can have a static scene parent. Parent/child source up-axes must agree.
+
+`parent_zero` explicitly means that joint axes and pivots are expressed in the
+parent body's zero frame. Local observed pose is `jointDelta × authoredRestPose`;
+world poses compose through the CAD parent hierarchy. Legacy v1 keeps its
+body-local `authoredRestPose × jointDelta` convention. The declaration must match
+the actual native package: the adapter does not infer or migrate frames.
+
+All bodies use one complete RuntimeFrame. A missing, out-of-range or mismatched
+sibling rejects the entire projection. This is an observation projection, not
+another executor, feedback store or physics solver.
 
 ## Passive dashboard
 
@@ -78,7 +111,9 @@ operator-selected and redirect-free.
 
 While owning the machine, explicitly call `await control.detach(expectedRevision)`.
 OpenForma validates the exact scene pin, stops/disarms and permanently retires that
-runtime object, then asks Rust to remove its exact guard. Retirement rejects claims,
+runtime object, then asks Rust to remove all its exact guards in this scene.
+Both services require the complete machine/epoch guard set and validate every
+asset pin before removal. A bad sibling preserves the whole group. Retirement rejects claims,
 takeovers and old leases. Rust saves removal before acknowledging and clears
 undo/redo across the detach. A new CAD version can then be published. Start a new
 runtime and explicitly rebind before further execution.
@@ -110,3 +145,11 @@ The real-service test authors CAD, binds and executes, observes 60 mm feedback a
 publishes v1 and checks restart rejection. Browser traffic stays GET-only and motion
 never increments the scene revision. Screenshots and sampled evidence are uploaded
 from `test-results/rust-runtime/`.
+
+Run `npm run test:rust-articulated -- --browser` with the same environment to
+exercise native two-link CAD → declared shoulder/elbow action → atomic detach →
+forearm v1 publication → fresh-epoch rebind → second action completion.
+`test-results/rust-articulated/` contains screenshots, both receipts and sampled
+feedback. The dashboard's world coordinates are checked against analytic link
+kinematics, and saved poses/revisions cannot change during either execution.
+This virtual ideal-kinematics fixture does not establish collision or contact fidelity.

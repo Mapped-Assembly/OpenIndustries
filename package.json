@@ -127,7 +127,8 @@
     "test:rust-scene": "node --import tsx scripts/rust-scene-test.ts",
     "test:rust-mcp": "node --import tsx scripts/rust-mcp-test.mjs",
     "test:rust-asset-mcp": "node scripts/rust-asset-mcp-test.mjs",
-    "test:rust-runtime": "node scripts/rust-runtime-test.mjs"
+    "test:rust-runtime": "node scripts/rust-runtime-test.mjs",
+    "test:rust-articulated": "node scripts/rust-articulated-test.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",
