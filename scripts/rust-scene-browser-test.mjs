@@ -114,6 +114,11 @@ print(json.load(opener.open(r))['scene_revision'])
     await route.abort();
   },{times:1});
   await page.getByRole('button',{name:'Apply',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Retry exact command'})).toBeEnabled();
+  await page.getByRole('checkbox',{name:'Read-only session'}).check();
+  await expect(page.getByRole('button',{name:'Retry exact command'})).toBeDisabled();
+  expect((await request('/v1/scenes/room-table')).scene.revision).toBe(beforeLost+1);
+  await page.getByRole('checkbox',{name:'Read-only session'}).uncheck();
   await page.getByRole('button',{name:'Retry exact command'}).click();
   await expect(page.getByRole('button',{name:'Retry exact command'})).toHaveCount(0);
   expect((await request('/v1/scenes/room-table')).scene.revision).toBe(beforeLost+1);
