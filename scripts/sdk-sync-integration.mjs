@@ -10,11 +10,11 @@ const directory=await mkdtemp(join(tmpdir(),'oi-sync-e2e-'));
 const machines=JSON.parse(await readFile(new URL('./sync-machines.json',import.meta.url),'utf8'));
 const files=[];for(const m of machines){const file=join(directory,m.definition.machine_id+'.json');await writeFile(file,JSON.stringify(m));files.push('--machine-package',file);}
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function until(test){const end=performance.now()+15000;while(!test()){assert.ok(performance.now()<end,'E2E wait timed out');await pause(10);}}
+async function until(test){const end=performance.now()+15000;while(!test()){assert.ok(performance.now()<end,'E2E wait timed out: '+JSON.stringify({observers:observers.map(s=>{const v=s.view();return {status:v.status,fresh:v.fresh,errors:v.errors,lastError:v.lastError};}),hostExit:host?.exitCode,stderr:stderr.slice(-8000)}));await pause(10);}}
 let host,stderr='',endpoint;const observers=[];let control;
 async function start(port){
   host=spawn(process.env.OPENFORMA_CONTROL,['--host','127.0.0.1','--port',String(port),...files],{cwd:directory,env:{...process.env,PYTHONPATH:''},stdio:['ignore','pipe','pipe']});
-  stderr='';host.stderr.on('data',d=>{stderr+=d;});
+  stderr='';host.stderr.on('data',d=>{stderr=(stderr+d).slice(-8000);});
   return new Promise((resolve,reject)=>{
     let output='';const timer=setTimeout(()=>reject(Error('host startup: '+stderr)),15000);
     host.once('error',e=>{clearTimeout(timer);reject(e);});host.once('exit',()=>{clearTimeout(timer);reject(Error('host exited: '+stderr));});

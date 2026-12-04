@@ -20,6 +20,8 @@ type Props = {
   region: FloorRegion | null; onSelect: (instance: number, part: number) => void;
   mode?: 'orbit' | 'pov' | 'mounted'; mountedCamera?: PovCameraPreset | null; rigStale?: boolean;
   cameraSession?: RefObject<CameraSession>; sessionKey?: string;
+  /** Disable inertia for editors that must preserve an exact camera pose across geometry swaps. */
+  cameraDamping?: boolean;
   profile?: RenderProfile; sceneKey?: string; sceneRevision?: number | null;
 };
 
@@ -66,7 +68,7 @@ export function WorkspaceViewer(props: Props) {
     canvas.tabIndex = 0;
     const camera = new THREE.PerspectiveCamera(45, 1, .01, 100);
     const controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
+    controls.enableDamping = p.cameraDamping ?? true;
     const remembered = cameraMemory.current.orbit;
     if (remembered) {
       camera.position.fromArray(remembered.position);
@@ -272,7 +274,7 @@ export function WorkspaceViewer(props: Props) {
       const focusKey = `${selected}:${selectedPart}:${focus}`;
       if (focusKey !== lastFocus) {
         lastFocus = focusKey;
-        if (currentMode === 'orbit') {
+        if (currentMode === 'orbit' && (latest.current.focusSelection !== false || (!remembered && frames === 0))) {
           const group = world.groups[selected];
           if (group && latest.current.focusSelection !== false) {
             const box = new THREE.Box3().setFromObject(selectedPart >= 0 ? group.children[selectedPart] ?? group : group);

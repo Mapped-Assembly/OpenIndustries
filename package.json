@@ -123,6 +123,7 @@
     "test:sdk:runtime": "node --import tsx --test tests/sdk/runtime.test.ts tests/sdk/runtime-sync.test.ts",
     "test:sdk:openforma": "npm run build:sdk && node scripts/sdk-openforma-integration.mjs",
     "test:rust-scene-browser": "node scripts/rust-scene-browser-test.mjs",
+    "test:rust-authoring-browser": "node scripts/rust-authoring-browser-test.mjs",
     "test:rust-scene": "node --import tsx scripts/rust-scene-test.ts"
   },
   "dependencies": {
