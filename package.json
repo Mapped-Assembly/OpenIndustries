@@ -124,7 +124,8 @@
     "test:sdk:openforma": "npm run build:sdk && node scripts/sdk-openforma-integration.mjs",
     "test:rust-scene-browser": "node scripts/rust-scene-browser-test.mjs",
     "test:rust-authoring-browser": "node scripts/rust-authoring-browser-test.mjs",
-    "test:rust-scene": "node --import tsx scripts/rust-scene-test.ts"
+    "test:rust-scene": "node --import tsx scripts/rust-scene-test.ts",
+    "test:rust-mcp": "node --import tsx scripts/rust-mcp-test.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",
@@ -185,6 +186,10 @@
     "./openforma": {
       "types": "./dist-sdk/types/src/sdk/openforma.d.ts",
       "import": "./dist-sdk/openforma.js"
+    },
+    "./rust": {
+      "types": "./dist-sdk/types/src/sdk/rust.d.ts",
+      "import": "./dist-sdk/rust.js"
     }
   },
   "files": [

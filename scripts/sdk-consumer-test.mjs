@@ -19,7 +19,7 @@ function run(command, args, cwd = consumer) {
 try {
   const packed = JSON.parse(run(npm, ['pack', '--ignore-scripts', '--json', '--pack-destination', consumer], root))[0];
   assert.ok(packed.bundled.includes('@openindustries/material-science'));
-  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors', 'runtime', 'openforma']) {
+  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors', 'runtime', 'openforma', 'rust']) {
     assert.ok(packed.files.some(file => file.path === `dist-sdk/${entry}.js`));
     assert.ok(packed.files.some(file => file.path === `dist-sdk/types/src/sdk/${entry}.d.ts`));
   }
@@ -38,6 +38,8 @@ import { compileSpaceIR } from 'open-industries/space-ir';
 import { createViewport } from 'open-industries/renderer';
 import { OpenFormaClient, observeOpenForma } from 'open-industries/openforma';
 import { mapJointObservations } from 'open-industries/runtime';
+import { RustSceneSession } from 'open-industries/rust';
+assert.equal(typeof RustSceneSession, 'function');
 assert.equal(typeof OpenFormaClient, 'function');
 assert.equal(typeof observeOpenForma, 'function');
 assert.equal(typeof mapJointObservations, 'function');
