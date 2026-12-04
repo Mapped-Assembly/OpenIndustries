@@ -71,6 +71,36 @@ export class RustClient {
 }
 
 
+/** Exact immutable asset pin; never an implicit latest version. */
+export type RustAssetVersion = {asset_id: string; version: number};
+/** Declarative input is compiled by OpenForma, never executed as client code. */
+export type RustAssetInput = {kind: 'declarative'; specification: Record<string, unknown>};
+/** Scene-local intent; the adapter injects its configured scene identity. */
+export type RustAssetJobRequest = {
+  job_id: string;
+  expected_scene_revision: number;
+} & ({scope: {kind: 'insert'; instance_id: string}; request: {operation: 'generate'; input: RustAssetInput}}
+  | {scope: {kind: 'replace'; instance_ids: string[]}; request: {operation: 'edit'; base: RustAssetVersion; input: RustAssetInput}});
+/** Service-owned authoring status and separate scene-application outcome. */
+export type RustAssetJob = {
+  request: RustAssetJobRequest & {job_version: '1'; scene_id: string};
+  state: {
+    status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+    progress?: number;
+    result?: {asset: RustAssetVersion; manifest_path: string; source_digest: string};
+    error?: {code: string; message: string};
+    application?: {status: string; scene_revision?: number; error?: {code: string; message: string; details?: RustError['details']}};
+  };
+};
+/** Explicit publication of a completed job or a version already registered in this scene. */
+export type RustAssetPublication = {
+  command_id: string;
+  expected_scene_revision: number;
+  source: {kind: 'job'; job_id: string} | {kind: 'registered'; asset: RustAssetVersion};
+  placement: {kind: 'insert'; instance: RustInstance & {asset_version: number}}
+    | {kind: 'replace'; instance_ids: string[]; base: RustAssetVersion};
+};
+
 /** Explicit operator configuration for one authoritative scene. */
 export type RustSceneOptions = {
   endpoint: string;
@@ -117,6 +147,58 @@ export class RustSceneSession {
     this.checkWrite(expectedRevision);
     return this.client.request('/v1/scenes/' + encodeURIComponent(this.sceneId) + '/save',
       {expected_scene_revision: expectedRevision});
+  }
+
+  /** Inspect executor, supported declaration schemas and publication availability. */
+  assetCapabilities(): Promise<Record<string, unknown>> { return this.client.request('/v1/capabilities'); }
+
+  /** Submit or retry exact authoring intent. Completion never publishes automatically. */
+  async submitAssetJob(request: RustAssetJobRequest): Promise<{job: RustAssetJob}> {
+    this.checkWrite(request.expected_scene_revision);
+    return this.client.request('/v1/jobs', {job_version: '1', scene_id: this.sceneId,
+      job_id: request.job_id, expected_scene_revision: request.expected_scene_revision,
+      scope: request.scope, request: request.request});
+  }
+
+  /** Poll only jobs owned by the configured scene, including durable jobs after reconnect. */
+  async assetJob(jobId: string): Promise<{job: RustAssetJob}> {
+    const result = await this.client.request<{job: RustAssetJob}>('/v1/jobs/' + encodeURIComponent(jobId));
+    if (result.job.request.scene_id !== this.sceneId)
+      throw new RustError('The job belongs to another scene.', 'SCENE_SCOPE');
+    return result;
+  }
+
+  /** Cancel authoring through the service; terminal-state races retain service errors. */
+  async cancelAssetJob(jobId: string): Promise<{job: RustAssetJob}> {
+    this.checkWrite(0);
+    await this.assetJob(jobId);
+    return this.client.request('/v1/jobs/' + encodeURIComponent(jobId) + '/cancel', {});
+  }
+
+  /** Read the verified declaration of an exact version registered in this scene. */
+  assetSpecification(asset: RustAssetVersion): Promise<Record<string, unknown>> {
+    if (!Number.isSafeInteger(asset.version) || asset.version < 0)
+      throw new RustError('An exact nonnegative asset version is required.', 'INVALID_REQUEST');
+    return this.client.request('/v1/scenes/' + encodeURIComponent(this.sceneId) + '/assets/'
+      + encodeURIComponent(asset.asset_id) + '/versions/' + asset.version + '/specification');
+  }
+
+  /** Advisory preflight: no scene, job application status or receipt mutation. */
+  async checkAssetPublication(request: RustAssetPublication): Promise<Record<string, unknown>> {
+    await this.checkPublicationScope(request);
+    return this.client.request('/v1/scenes/' + encodeURIComponent(this.sceneId) + '/publication-check', request);
+  }
+
+  /** Publish explicitly; Rust revalidates scope, revision, artifacts and dependencies atomically. */
+  async publishAsset(request: RustAssetPublication): Promise<Record<string, unknown>> {
+    this.checkWrite(request.expected_scene_revision);
+    await this.checkPublicationScope(request);
+    return this.client.request('/v1/scenes/' + encodeURIComponent(this.sceneId) + '/publications', request);
+  }
+
+  /** Keep the global job ledger behind this adapter's configured scene boundary. */
+  private async checkPublicationScope(request: RustAssetPublication): Promise<void> {
+    if (request.source.kind === 'job') await this.assetJob(request.source.job_id);
   }
 
   /** Reject disabled writes and malformed revision preconditions before transport. */

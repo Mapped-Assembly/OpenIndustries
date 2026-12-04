@@ -128,7 +128,7 @@ For example, a robot tending a press needs supported grasp, carry, release, and 
 | Save and reopen | Export portable scene JSON, restore local drafts, or save named cloud scenes with revision history, comparison, and restore. |
 | Work with agents locally | Use optional Form/MCP workflows to author equipment, create or [atomically mutate saved scene objects](docs/scene-mutations.md) from an external agent, and return animation feedback to Form. |
 
-The public SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`, `sensors`, `runtime`, `openforma`, and `rust` entry points. Scene-only use does not require a Python runtime. Use the [Rust-backed SDK/MCP adapter](docs/sdk/rust-scene.md) to let agents edit the same authoritative scene as the Rust dashboard.
+The public SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`, `sensors`, `runtime`, `openforma`, and `rust` entry points. Scene-only use does not require a Python runtime. Use the [Rust-backed SDK/MCP adapter](docs/sdk/rust-scene.md) to let agents edit the same authoritative scene as the Rust dashboard, including declarative asset generation, pinned edits and explicit publication.
 
 <details>
 <summary><strong>Equipment authoring, project transfer and robot geometry</strong></summary>

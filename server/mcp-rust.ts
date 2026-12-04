@@ -1,5 +1,5 @@
 import Ajv from 'ajv';
-import { RustSceneSession, RustError } from '../src/sdk/rust';
+import { RustSceneSession, RustError, type RustAssetJobRequest, type RustAssetPublication, type RustAssetVersion } from '../src/sdk/rust';
 import { rustTools } from './mcp-rust-contract.mjs';
 import { oiEnv } from './oi-environment.mjs';
 
@@ -25,6 +25,13 @@ export async function callRustTool(name: string, args: Record<string, unknown> =
   if (!validate || !validate(args)) throw new RustError('Invalid Rust scene tool arguments.', 'INVALID_REQUEST');
   const client = configuredSession();
   switch (name) {
+    case 'astra.rust_asset_capabilities': return client.assetCapabilities();
+    case 'astra.rust_asset_job_submit': return client.submitAssetJob(args as RustAssetJobRequest);
+    case 'astra.rust_asset_job_read': return client.assetJob(args.job_id as string);
+    case 'astra.rust_asset_job_cancel': return client.cancelAssetJob(args.job_id as string);
+    case 'astra.rust_asset_specification': return client.assetSpecification(args as RustAssetVersion);
+    case 'astra.rust_asset_publication_check': return client.checkAssetPublication(args as RustAssetPublication);
+    case 'astra.rust_asset_publish': return client.publishAsset(args as RustAssetPublication);
     case 'astra.rust_scene_snapshot': return client.snapshot();
     case 'astra.rust_scene_capabilities': return client.capabilities();
     case 'astra.rust_scene_command': return client.command(args.command_id as string, args.expected_scene_revision as number, args.action as Record<string, unknown>);

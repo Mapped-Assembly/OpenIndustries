@@ -100,9 +100,9 @@ edit the connected Rust scene. Use the `rust_scene_*` tools for this workflow.
 - `UNAVAILABLE`: report failure. There is no local save or cached-scene fallback.
 - MCP returns `isError: true` plus structured error code, message, status and details.
 
-This slice covers scene observation, layout/dependency commands supported by Rust,
-and explicit save. It does not expose asset-job publication, scene creation,
-physical machine control or automatic planning. Those remain separate interfaces.
+The adapter covers scene observation, layout/dependency commands, explicit save,
+and the asset-job/publication workflow below. Scene creation, physical machine
+control and automatic planning remain separate interfaces.
 
 ## Verification
 
@@ -110,3 +110,139 @@ physical machine control or automatic planning. Those remain separate interfaces
 The test uses the built SDK and a real stdio MCP process against a real service:
 shared revisions, idempotent retries, conflicts, read-only policy, save/reopen,
 wrong-workspace rejection, restart rejection and absence of fallback files.
+
+## Agent asset authoring and publication
+
+Start FormaRust with its installed OpenForma worker, durable store and asset
+workspace (`--openforma-python`, `--data-dir`, `--asset-workspace`). Read
+`rust_asset_capabilities` first: `executor_available` means the worker is
+configured, not that all native dependencies are healthy. Without a worker,
+accepted jobs can remain queued. Polling is explicit and should be bounded by
+your application; the SDK never waits or generates a replacement automatically.
+
+| MCP tool | SDK method | Purpose |
+| --- | --- | --- |
+| `rust_asset_capabilities` | `assetCapabilities()` | Executor, supported declarations and publication capabilities |
+| `rust_asset_job_submit` | `submitAssetJob(request)` | Generate or edit using a full declaration |
+| `rust_asset_job_read` | `assetJob(jobId)` | Authoring status and separate application status |
+| `rust_asset_job_cancel` | `cancelAssetJob(jobId)` | Cancel queued/running work |
+| `rust_asset_specification` | `assetSpecification({asset_id, version})` | Verified exact-version declaration for editing |
+| `rust_asset_publication_check` | `checkAssetPublication(request)` | Advisory validation with no scene/job/receipt mutation |
+| `rust_asset_publish` | `publishAsset(request)` | Explicit insert, selected replacement, copy or revert |
+
+All MCP tool names use the `openindustries.` prefix. They share the configured
+workspace and scene with `rust_scene_*`. Reads/cancellation/publication of jobs
+belonging to another scene return `SCENE_SCOPE`. Submit accepts no scene override.
+Read-only configuration permits polling, specification reads and publication
+preflight; it rejects job submission, cancellation and actual publication.
+
+### Generate, then publish
+
+Submit this structure to `openindustries.rust_asset_job_submit` (replace the IDs
+and revision with your own reviewed values). The declaration below is a real
+OpenForma solid input, with source dimensions in millimeters and Z up:
+
+```json
+{
+  "job_id": "generate-block-001",
+  "expected_scene_revision": 0,
+  "scope": {"kind": "insert", "instance_id": "block-1"},
+  "request": {
+    "operation": "generate",
+    "input": {
+      "kind": "declarative",
+      "specification": {
+        "schema_id": "forma.solid-asset/1",
+        "operations": [{
+          "shape": "box", "operation": "add",
+          "size": {"x_mm": 300, "y_mm": 200, "z_mm": 100},
+          "center": {"x_mm": 0, "y_mm": 0, "z_mm": 50}
+        }]
+      }
+    }
+  }
+}
+```
+
+Poll `rust_asset_job_read` with `{"job_id":"generate-block-001"}`. Stop on
+`failed` or `cancelled` and report the service diagnostic. `succeeded` only means
+immutable files were authored. The scene is unchanged until publication succeeds.
+Read the returned `job.state.result.asset` to obtain the exact asset ID and version.
+
+Submit `rust_asset_publication_check`, then `rust_asset_publish`, with this shape:
+
+```json
+{
+  "command_id": "publish-block-001",
+  "expected_scene_revision": 0,
+  "source": {"kind": "job", "job_id": "generate-block-001"},
+  "placement": {
+    "kind": "insert",
+    "instance": {
+      "id": "block-1", "name": "Authored block",
+      "asset_id": "<asset_id returned by job>", "asset_version": 0,
+      "cloud_version_id": null, "parent_id": null, "visible": true,
+      "transform": {"translation_m": [1, 0, 1], "rotation_xyz_deg": [0, 0, 0]}
+    }
+  }
+}
+```
+
+Use the actual returned version instead of assuming zero. Preflight is advisory:
+publication rechecks current revision, scope, exact artifact bytes and dependency
+compatibility atomically. Publication automatically checkpoints the scene. The
+same scene snapshot then reaches the dashboard through its normal refresh path.
+
+### Edit a pinned version
+
+Read the selected instance from `rust_scene_snapshot`, then fetch its exact
+`asset_id`/`asset_version` through `rust_asset_specification`. Modify that full
+returned declaration and submit a **new** job ID with:
+
+```json
+{
+  "scope": {"kind": "replace", "instance_ids": ["block-1"]},
+  "request": {
+    "operation": "edit",
+    "base": {"asset_id": "<selected asset>", "version": 0},
+    "input": {"kind": "declarative", "specification": {"<full edited declaration>": "..."}}
+  }
+}
+```
+
+This fragment replaces scope/request in the job envelope; it is not a runnable
+specification. Publication uses `source: {kind: "job", job_id: ...}` and
+`placement: {kind: "replace", instance_ids: [...], base: {asset_id, version}}`.
+The scope/base must match the job. Placement is preserved and unselected instances
+retain their old version. There is no implicit replacement of all matching assets.
+
+A `registered` publication source with an exact asset pin supports copying an
+existing version or explicitly reverting to it. Runtime-bound or incompatible
+replacements remain blocked; expose `details.unresolved` to the agent/user and
+resolve the dependency instead of bypassing it.
+
+### Retry and recovery
+
+Retain job ID and full input together. Identical submission retries recover the
+existing job; changed payloads under that ID fail. Retain publication command ID
+and payload separately. A scene conflict does not discard the authored result:
+inspect the current scene, review the intended replacement, then explicitly issue
+a publication at that revision. Do not rerun CAD just because publication failed.
+
+Publication receipts are durable. After an explicit reconnect and reopening the
+saved scene, an identical publication can recover its original receipt. The
+response's current `scene_revision` may be newer than `receipt.scene_revision`;
+receipt recovery must not be mistaken for another application. No adapter call
+reconnects or replays automatically. Cancellation is a logical fence, not an undo
+or a guarantee every staged file has been removed.
+
+This interface accepts declarative specifications, not arbitrary Python, shell,
+file paths or a hidden natural-language generator. Agents must author valid
+OpenForma declarations. Physical machine execution remains a separate interface.
+
+`npm run test:rust-asset-mcp` uses the real installed author and actual stdio MCP.
+Set `FORMA_SERVICE_BIN` and `FORMA_OPENFORMA_PYTHON`; add `-- --browser` to verify
+generated v0 and selected v1 publication in the dashboard. Coverage includes
+preflight nonmutation, immutable old versions, exact retries, conflicts/reapply,
+read-only/scope rejection, missing files, dependency remediation, cancellation,
+authoring failure and restart recovery.
