@@ -88,3 +88,9 @@ server when the private repository's artifact is unavailable.
 Actual browser evidence (illustrative table geometry from the OI import fixture):
 
 ![Rust-backed OI editing session](evidence/rust-edit-mode.png)
+
+## Save and reopen
+
+With `forma-service serve --data-dir ./scene-data`, use **Save scene** after Apply. Saves require the displayed revision and are disabled for previews, uncertain commands and read-only sessions. After restarting the service, enter the same scene ID and choose **Open saved scene**. Opening does not replace an existing live scene; use Connect for one already loaded. Undo/redo history clears on reopen. Save failures are displayed; no autosave is implied.
+
+The FormaRust installed demo bundles a pinned build of this UI, the service, fixture and Python wheel. Its launcher reopens the saved demo automatically. Validate the extracted archive with `FORMA_DEMO_ARCHIVE=/absolute/demo.tar.gz node scripts/installed-demo-test.mjs` (Playwright browser required; optional `CHROME_PATH`). This test creates a fresh venv outside the repositories, installs offline, edits/saves through the built UI, restarts both servers and compares the entire scene using the installed Python client.
