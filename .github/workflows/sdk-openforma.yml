@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       # Install the actual packaged host; no source-only server import in the consumer.
-      - run: python -m pip install ".integration/openforma[control]"
+      - run: python -m pip install -c tests/sdk/control-constraints.txt ".integration/openforma[control]"
       - run: npm ci
       - run: npm run test:sdk:runtime
       - run: npx tsc --noEmit

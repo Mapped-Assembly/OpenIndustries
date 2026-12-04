@@ -1,0 +1,5 @@
+# Tested HTTP stack for the pinned OpenForma control host.
+# FastAPI 0.165.1 native telemetry crashes with the resolved OpenTelemetry API
+# before serving state/capabilities (get_logger signature mismatch).
+fastapi==0.141.1
+starlette==1.6.0
