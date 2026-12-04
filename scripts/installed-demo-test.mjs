@@ -47,7 +47,7 @@ try{
   await page.getByRole('button',{name:'Apply',exact:true}).click();
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision 3');
   await page.getByRole('button',{name:'Save scene',exact:true}).click();
-  await expect(page.getByRole('status')).toHaveText('Saved revision 3 to disk.');
+  await expect(page.locator('footer [role=status]')).toHaveText('Saved revision 3 to disk.');
   const before=pythonSnapshot();
   expect(before.instances[0].transform.translation_m[0]).toBe(3.25);
   expect(before.regions[0].size_xz_m).toEqual([2.5,1.75]);
