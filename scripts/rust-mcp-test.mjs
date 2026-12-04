@@ -1,5 +1,8 @@
 /** Built SDK and actual stdio MCP share a real Rust scene; no mocked authority. */
 import assert from 'node:assert/strict';
+import Ajv from 'ajv';
+import {rustTools} from '../server/mcp-rust-contract.mjs';
+const outputValidators=new Map(rustTools.map(tool=>[tool.name,new Ajv().compile(tool.outputSchema)]));
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
@@ -33,7 +36,7 @@ function mcp(settings){
   return async(method,params)=>{const key=++id;let timer;try{return await new Promise((resolve,reject)=>{timer=setTimeout(()=>{pending.delete(key);reject(new Error('MCP timeout '+logs));},20000);pending.set(key,{resolve,reject});child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:key,method,params})+'\n');});}finally{clearTimeout(timer);}};
 }
 /** Invoke the public namespaced tool and keep structured errors intact. */
-async function call(rpc,name,args={}){const reply=await rpc('tools/call',{name:'openindustries.rust_scene_'+name,arguments:args});assert.equal(reply.error,undefined);return reply.result;}
+async function call(rpc,name,args={}){const reply=await rpc('tools/call',{name:'openindustries.rust_scene_'+name,arguments:args});assert.equal(reply.error,undefined);if(!reply.result.isError){const validate=outputValidators.get('astra.rust_scene_'+name);assert(validate(reply.result.structuredContent),JSON.stringify(validate.errors));}return reply.result;}
 /** Assert a tool failure does not masquerade as a successful local operation. */
 function failure(result,code){assert.equal(result.isError,true,JSON.stringify(result));assert.equal(result.structuredContent.error.code,code,JSON.stringify(result));}
 try{
