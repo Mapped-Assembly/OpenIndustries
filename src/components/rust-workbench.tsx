@@ -9,17 +9,19 @@ import type { Asset } from '../lib/scene';
 import {bindingBodies} from '../sdk/rust-runtime';
 import {worldMatrix} from '../lib/rust-scene';
 import {observedJointScene,type RuntimeObservation} from '../lib/rust-runtime-view';
-import { RustRuntimePanel } from './rust-runtime-panel';
+import { RustRuntimePanel, type DemoObservation } from './rust-runtime-panel';
 import { RustAssetJobs } from './rust-asset-jobs';
 
 type Draft = {scene:RustScene;action:Record<string,unknown>;revision:number};
 /** Explicit Rust-owned session: legacy App, persistence hooks and mutation handlers never mount. */
 export function RustWorkbench() {
+  const demoEnabled=new URLSearchParams(location.search).get('demo')==='1';
+  const [demo,setDemo]=useState<DemoObservation|null>(null);
   const [endpoint,setEndpoint]=useState(new URLSearchParams(location.search).get('endpoint')??'http://127.0.0.1:');
   const [sceneId,setSceneId]=useState(new URLSearchParams(location.search).get('scene')??'room-table');
   const [scene,setScene]=useState<RustScene|null>(null),[caps,setCaps]=useState<RustCapabilities|null>(null);
   const [draft,setDraft]=useState<Draft|null>(null),[selection,setSelection]=useState<Target|null>(null);
-  const [mode,setMode]=useState<'3d'|'plan'>('3d'),[edit,setEdit]=useState(false),[readOnly,setReadOnly]=useState(false);
+  const [mode,setMode]=useState<'3d'|'plan'>('3d'),[edit,setEdit]=useState(false),[readOnly,setReadOnly]=useState(demoEnabled);
   const [durable,setDurable]=useState(false);
   const geometry=useRef(new Map<string,Asset>());
   const [geometryError,setGeometryError]=useState(''),[headRevision,setHeadRevision]=useState<number|null>(null);
@@ -88,6 +90,21 @@ export function RustWorkbench() {
     }catch(e){if(token===sequence.current)setError((e as Error).message);}
     finally{locked.current=false;setBusy(false);}
   }
+  useEffect(()=>{
+    if(!demoEnabled)return;
+    let stopped=false;
+    const poll=async()=>{try{
+      const response=await fetch('/api/demo',{cache:'no-store'});
+      if(!response.ok)return;
+      const value=await response.json() as DemoObservation;
+      if(value.version===1&&!stopped)setDemo(value);
+    }catch{/* Existing runtime freshness remains authoritative on disconnect. */}};
+    void poll();const timer=setInterval(()=>void poll(),500);
+    return()=>{stopped=true;clearInterval(timer);};
+  },[]);
+  useEffect(()=>{
+    if(demoEnabled&&demo?.endpoint===endpoint&&!session.current&&!locked.current)void connect();
+  },[demo?.endpoint]);
   async function save() {
     if(!session.current||!scene||locked.current||draft||pending||readOnly)return;
     locked.current=true;setBusy(true);setError('');
@@ -174,7 +191,7 @@ export function RustWorkbench() {
       <button disabled={!writable||!caps?.operations.includes('create_region')||!!draft} onClick={createRegion}>New work zone</button>
       <button disabled={!writable||!!draft||!caps?.operations.includes('undo')} onClick={()=>void submit({operation:'undo'},scene!.revision)}>Undo</button>
       <button disabled={!writable||!!draft||!caps?.operations.includes('redo')} onClick={()=>void submit({operation:'redo'},scene!.revision)}>Redo</button>
-      <span data-testid="rust-revision">Revision {scene?.revision??'—'}</span><span data-testid="rust-service-revision">Service revision {headRevision??'—'}</span><span>{connected?'Connected':'Disconnected'}</span>
+      <span data-testid="demo-phase">{demoEnabled?`Demo: ${demo?.phase??'starting'}`:null}</span><span data-testid="rust-revision">Revision {scene?.revision??'—'}</span><span data-testid="rust-service-revision">Service revision {headRevision??'—'}</span><span>{connected?'Connected':'Disconnected'}</span>
     </div>
     {geometryError&&<div role="alert" className="rust-alert">{geometryError}<button disabled={busy} onClick={()=>void refresh(true)}>Retry geometry loading</button></div>}
     {error&&<div role="alert" className="rust-alert">{error}</div>}
@@ -196,7 +213,7 @@ export function RustWorkbench() {
         <h2>{node?.name??'Inspector'}</h2>
         {selection?.kind==='instance'&&<p data-testid="selected-asset-version">{scene?.instances.find(i=>i.id===selection.id)?.asset_id} · {scene?.instances.find(i=>i.id===selection.id)?.asset_version!==undefined?'v'+scene.instances.find(i=>i.id===selection.id)!.asset_version:'Imported version'}</p>}
         {session.current&&scene&&<RustAssetJobs key={'assets/'+session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
-        {scene&&<RustRuntimePanel key={'runtime/'+session.current?.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError} onObservation={setObservation}/> }
+        {scene&&<RustRuntimePanel demo={demo} key={'runtime/'+session.current?.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError} onObservation={setObservation}/> }
         {node&&<><p>{selection?.kind==='region'?'Planning zone; not physical geometry.':'Asset instance · parent-relative pose'}</p>
           {(['translation_m','rotation_xyz_deg'] as const).map(kind=><fieldset key={kind} disabled={!writable||!caps?.operations.includes(selection?.kind==='instance'?'set_instance_transform':scene?.regions.some(r=>r.id===selection?.id)?'set_region_bounds':'create_region')}>
             <legend>{kind==='translation_m'?'Position (m)':'Rotation (degrees)'}</legend>

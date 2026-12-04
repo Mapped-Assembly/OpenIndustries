@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "scene_id": "articulated",
+  "machine_id": "arm",
+  "room": [
+    1.2,
+    1.2,
+    1
+  ],
+  "bodies": [
+    {
+      "id": "upper",
+      "parent_id": null,
+      "translation_m": [
+        -0.15,
+        0.15,
+        0
+      ],
+      "axis_id": "shoulder",
+      "specification": {
+        "schema_id": "forma.solid-asset/1",
+        "operations": [
+          {
+            "shape": "box",
+            "operation": "add",
+            "size": {
+              "x_mm": 250,
+              "y_mm": 70,
+              "z_mm": 40
+            },
+            "center": {
+              "x_mm": 125.0,
+              "y_mm": 0,
+              "z_mm": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "forearm",
+      "parent_id": "upper",
+      "translation_m": [
+        0.25,
+        0,
+        0
+      ],
+      "axis_id": "elbow",
+      "specification": {
+        "schema_id": "forma.solid-asset/1",
+        "operations": [
+          {
+            "shape": "box",
+            "operation": "add",
+            "size": {
+              "x_mm": 200,
+              "y_mm": 45,
+              "z_mm": 40
+            },
+            "center": {
+              "x_mm": 100.0,
+              "y_mm": 0,
+              "z_mm": 0
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "action_id": "position",
+  "first_parameters": {
+    "shoulder": 60,
+    "elbow": -30
+  },
+  "edit": {
+    "instance_id": "forearm",
+    "specification": {
+      "schema_id": "forma.solid-asset/1",
+      "operations": [
+        {
+          "shape": "box",
+          "operation": "add",
+          "size": {
+            "x_mm": 280,
+            "y_mm": 60,
+            "z_mm": 40
+          },
+          "center": {
+            "x_mm": 140.0,
+            "y_mm": 0,
+            "z_mm": 0
+          }
+        }
+      ]
+    }
+  },
+  "second_parameters": {
+    "shoulder": -30,
+    "elbow": 60
+  }
+}
