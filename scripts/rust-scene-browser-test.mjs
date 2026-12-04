@@ -89,7 +89,7 @@ print(json.load(opener.open(r))['scene_revision'])
   await page.getByRole('checkbox',{name:'Read-only session'}).check();
   await expect(page.getByLabel('Region width')).toBeDisabled();
   await expect(page.getByRole('button',{name:'New work zone'})).toBeDisabled();
-  await expect(page.getByRole('button',{name:'Edit CAD / physical surface'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Edit selected asset'})).toBeDisabled();
   await page.getByRole('checkbox',{name:'Read-only session'}).uncheck();
   await page.getByRole('button',{name:'Edit mode',exact:true}).click();
   // Force a real revision conflict immediately before the UI POST reaches Rust.

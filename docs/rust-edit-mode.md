@@ -1,5 +1,7 @@
 # Rust-backed scene editing
 
+For generated asset versions, design edits, job status and automatic geometry refresh, see [Generate/edit assets](rust-asset-authoring.md).
+
 Implements the OI consumer portion of [FormaRust #5](https://github.com/Mapped-Assembly/FormaRust/issues/5).
 Use `/?runtime=rust` or the **Rust edit mode** link in the ordinary workspace header.
 This mode mounts a separate session component: the legacy App, cloud initialization,
