@@ -6,6 +6,8 @@ import { RustClient, RustError, renderScene, loadSceneGeometry, moveInPlan, resi
   type Command, type Pose, type RustScene, type RustCapabilities, type Target } from '../lib/rust-scene';
 import './rust-workbench.css';
 import type { Asset } from '../lib/scene';
+import {bindingBodies} from '../sdk/rust-runtime';
+import {worldMatrix} from '../lib/rust-scene';
 import {observedJointScene,type RuntimeObservation} from '../lib/rust-runtime-view';
 import { RustRuntimePanel } from './rust-runtime-panel';
 import { RustAssetJobs } from './rust-asset-jobs';
@@ -184,7 +186,7 @@ export function RustWorkbench() {
           <PlanViewer workspace={projection.workspace} selected={selected} time={null} readOnly={!writable} onSelect={i=>select(i)} onMove={move}
             onRotate={(i,angle)=>{const target=projection.targets[i];const item=[...shown!.instances,...shown!.regions].find(n=>n.id===target.id)!;stageTarget(target,{...item.transform,rotation_xyz_deg:[item.transform.rotation_xyz_deg[0],item.transform.rotation_xyz_deg[1]+angle,item.transform.rotation_xyz_deg[2]]});}}
             onCancelGesture={()=>setDraft(null)} resizeHandle={handle&&selection?{point:handle,onResize:(x,z)=>stageTarget(selection,node!.transform,resizeInPlan(shown!,selection.id,x,z))}:undefined}/>):<p>Connect to a scene or load an OI scene file. Allow this UI origin when starting forma-service: <code>--allow-origin {location.origin}</code></p>}
-        {observation?.binding.joint&&<div data-testid="runtime-motion" data-position={JSON.stringify(visual?.instances.find(i=>i.id===observation.binding.instance_id)?.transform.translation_m)}>{motionError||(!observation.fresh||!connected||geometryError?'Last observation is stale — no live motion':'CAD driven by observed '+observation.binding.joint.axis_id+' feedback')}</div>}
+        {observation&&bindingBodies(observation.binding).some(b=>b.joint)&&<div data-testid="runtime-motion" data-position={JSON.stringify(visual?.instances.find(i=>i.id===bindingBodies(observation.binding)[0].instance_id)?.transform.translation_m)} data-world-positions={JSON.stringify(visual&&Object.fromEntries(bindingBodies(observation.binding).map(b=>[b.instance_id,worldMatrix(visual,b.instance_id).elements.slice(12,15)])))}>{motionError||(!observation.fresh||!connected||geometryError?'Last observation is stale — no live motion':'CAD driven by one observed joint snapshot')}</div>}
         <div className="rust-preview">{draft?'Preview only — Apply to commit, Cancel or Escape to discard.':'Select in the viewport or hierarchy. Use 2D Plan to drag or resize.'}</div>
       </div>
       <aside className="rust-hierarchy" aria-label="Assets and work zones"><div className="eyebrow">ASSETS / WORK ZONES</div>

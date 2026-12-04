@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { OpenFormaClient } from '../sdk/openforma';
-import { validateMachineBinding, validateJoint, type SceneMachineBinding } from '../sdk/rust-runtime';
+import { validateMachineBinding, validateBindingJoints, bindingBodies, type MachineBinding } from '../sdk/rust-runtime';
 import { RuntimeSynchronizer, type RuntimeFrame, type ActionReceipt } from '../sdk/runtime';
 import type {RuntimeObservation} from '../lib/rust-runtime-view';
 import type {Capabilities} from '../sdk/runtime';
@@ -11,7 +11,7 @@ export function RustRuntimePanel({scene, connected, onObservation}: {scene: Rust
   const [capabilities,setCapabilities]=useState<Capabilities|null>(null);
   const [endpoint,setEndpoint]=useState(location.origin+'/api/runtime-observer');
   const [declaration,setDeclaration]=useState('');
-  const [config,setConfig]=useState<{endpoint:string;binding:SceneMachineBinding}|null>(null);
+  const [config,setConfig]=useState<{endpoint:string;binding:MachineBinding}|null>(null);
   const [frame,setFrame]=useState<RuntimeFrame|null>(null),[receipt,setReceipt]=useState<ActionReceipt|null>(null);
   const [limits,setLimits]=useState<Record<string,{minimum:number;maximum:number}>>({});
   const [error,setError]=useState(''),[fresh,setFresh]=useState(false),[runId,setRunId]=useState('');
@@ -27,7 +27,7 @@ export function RustRuntimePanel({scene, connected, onObservation}: {scene: Rust
       async connect(signal){
         const caps=await client.connect(signal);
         if(caps.state_sync?.epoch!==config.binding.runtime_epoch)throw new Error('Runtime restarted or changed. Review and reconnect explicitly.');
-        if(config.binding.joint)validateJoint(config.binding.joint,caps);
+        validateBindingJoints(scene,config.binding,caps);
         if(!stopped)setCapabilities(caps);
         if(!stopped)setLimits(Object.fromEntries(caps.definition.axes.map(a=>[a.axis_id,{minimum:a.minimum,maximum:a.maximum}])));
         return {epoch:config.binding.runtime_epoch};
@@ -53,7 +53,7 @@ export function RustRuntimePanel({scene, connected, onObservation}: {scene: Rust
     })();
     return()=>{stopped=true;observer.dispose();};
   },[config,valid,runId]);
-  function observe(){try{const binding=JSON.parse(declaration) as SceneMachineBinding;validateMachineBinding(scene,binding);const url=new URL(endpoint);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw new Error('Use the explicit OpenForma endpoint.');setConfig({endpoint:url.href,binding});setError('');}catch(e){setError((e as Error).message);}}
+  function observe(){try{const binding=JSON.parse(declaration) as MachineBinding;validateMachineBinding(scene,binding);const url=new URL(endpoint);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw new Error('Use the explicit OpenForma endpoint.');setConfig({endpoint:url.href,binding});setError('');}catch(e){setError((e as Error).message);}}
   const live=valid&&fresh;
   useEffect(()=>{onObservation(config&&frame&&capabilities&&valid?{binding:config.binding,frame,capabilities,fresh:live}:null);},[config,frame,capabilities,valid,live,onObservation]);
   return <section aria-label="Machine runtime" className="rust-runtime-panel">
@@ -65,13 +65,13 @@ export function RustRuntimePanel({scene, connected, onObservation}: {scene: Rust
     <label>Action receipt ID<input aria-label="Runtime run ID" value={runId} onChange={e=>setRunId(e.target.value)}/></label>
     <p data-testid="runtime-freshness">{live?'Live observation':'Not live — do not infer completion'}</p>
     {(error||bindingError)&&<p role="alert">{bindingError||error}</p>}
-    {config&&<p>Instance {config.binding.instance_id} · asset v{config.binding.asset_version} · epoch {config.binding.runtime_epoch}</p>}
+    {config&&<p>{bindingBodies(config.binding).map(b=>b.instance_id+' v'+b.asset_version).join(', ')} · epoch {config.binding.runtime_epoch}</p>}
     {frame&&<><p data-testid="runtime-state">{frame.telemetry.machine_id}: {frame.telemetry.state} · {frame.telemetry.backend} · observation {frame.revision}</p>
       <table><thead><tr><th>Axis</th><th>Commanded</th><th>Simulated</th><th>Measured</th></tr></thead><tbody>
         {Object.entries(frame.telemetry.axes).map(([axis,value])=><tr key={axis}><th>{axis} ({value.unit})</th>{(['commanded','simulated','measured'] as const).map(source=><td key={source} data-testid={'runtime-'+axis+'-'+source}>{value[source]??'unknown'}</td>)}</tr>)}
       </tbody></table>
       {Object.entries(frame.telemetry.axes).map(([axis,value])=>{const source=frame.telemetry.backend==='virtual'?'simulated':'measured';const observed=value[source],limit=limits[axis];return observed!==null&&limit?<label key={axis}>{axis}: {observed} {value.unit} ({source}) <meter aria-label={axis+' observed travel'} min={limit.minimum} max={limit.maximum} value={observed}/></label>:null;})}
-      <p>{config?.binding.joint?'CAD motion uses observed '+config.binding.joint.axis_id+' feedback; saved layout stays unchanged.':'No joint mapping declared; CAD stays at its authored pose.'}</p>
+      <p>{config&&bindingBodies(config.binding).some(b=>b.joint)?'CAD motion uses observed joint feedback; saved layout stays unchanged.':'No joint mapping declared; CAD stays at its authored pose.'}</p>
       <details><summary>Runtime events</summary><pre>{JSON.stringify(frame.events,null,2)}</pre></details>
     </>}
     {receipt&&<p data-testid="runtime-receipt">{receipt.action_id}: {receipt.status} · {receipt.feedback_source} · {receipt.reason??'no failure reported'}{!live?' (last observation; stale)':''}</p>}
