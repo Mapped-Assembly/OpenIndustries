@@ -88,6 +88,8 @@ export function RustWorkbench() {
     }catch(e){if(token===sequence.current)setError((e as Error).message);}
     finally{locked.current=false;setBusy(false);}
   }
+  // Explicit launcher URL opt-in; observation/connection never claims a machine.
+  useEffect(()=>{if(new URLSearchParams(location.search).get('connect')==='1')void connect();},[]);
   async function save() {
     if(!session.current||!scene||locked.current||draft||pending||readOnly)return;
     locked.current=true;setBusy(true);setError('');
