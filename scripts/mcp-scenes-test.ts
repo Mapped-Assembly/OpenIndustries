@@ -1,3 +1,4 @@
+import { sceneTools } from '../server/mcp-scene-contract.mjs';
 import { oiEnv } from '../server/oi-environment.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -54,8 +55,9 @@ const counts = async () => (await service.sql('select (select count(*) from scen
 try {
   assert.equal((await mcp.rpc('initialize')).protocolVersion, '2025-06-18');
   const tools = (await mcp.rpc('tools/list')).tools; const ajv = new Ajv({ strict: false });
-  for (const tool of tools.filter((tool: any) => tool.name.includes('scene'))) validators.set(tool.name.replace('openindustries.', ''), ajv.compile(tool.outputSchema));
-  assert.equal(validators.size, 6);
+  const standaloneNames = sceneTools.map(tool => tool.name.replace('astra.', 'openindustries.'));
+  for (const tool of tools.filter((tool: any) => standaloneNames.includes(tool.name))) validators.set(tool.name.replace('openindustries.', ''), ajv.compile(tool.outputSchema));
+  assert.deepEqual([...validators.keys()].sort(), standaloneNames.map(name => name.replace('openindustries.', '')).sort());
   const disabled = connection({ ASTRA_SCENE_TOOLS_ENABLED: 'false' });
   await bad('list_scene_assets', { version: 1 }, 'DISABLED', disabled);
   assert(!(await disabled.call('create_room', { name: 'Offline', width: 6, depth: 5, height: 3 })).isError);
