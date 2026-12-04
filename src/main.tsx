@@ -21,6 +21,7 @@ import { AttachedCameraControls } from './components/attached-camera-controls';
 import type { PovCameraPreset } from './lib/pov-capture';
 import type { CameraSession } from './lib/pov-camera';
 import { PlanViewer } from './components/plan-viewer';
+import { RustWorkbench } from './components/rust-workbench';
 import { EmbodiedWorkbench } from './components/embodied-workbench';
 import { Timeline } from './components/timeline';
 import { localBinding } from './lib/local-scene-session';
@@ -331,7 +332,7 @@ function App(){
     <Timeline workspace={workspace} selected={selected} selectedPart={selectedPart} setPart={setSelectedPart} change={change} time={time} setTime={setTime} playing={playing} setPlaying={setPlaying} disabled={busy}/>
     {!localScene&&<SceneControls ref={sceneControls} workspace={workspace} owner={owner} roomId={roomId} current={currentScene} replace={installRoom} flushDraft={flushDraft} getScope={getScope} roomOperation={roomOperation.current} busy={busy} setBusy={setBusy} onExport={exportScene}/>}
   </aside>;
-  return <><header className="app-header"><div className="brand"><span className="logo">O</span> OPENINDUSTRIES</div><span className="tag">SPATIAL WORKBENCH</span><a href="/?run=so101">Robot Run</a><AuthControls returnTo={linkMode?location.origin+location.pathname+location.search:undefined} beforeSignIn={()=>linkMode?Promise.resolve():preserveAuthWorkspace(assets,workspace.room,selected,workspace.items.map(i=>i.position),workspace)}/><button disabled={busy} onClick={()=>openFilePicker()}>+ Import project</button></header>
+  return <><header className="app-header"><div className="brand"><span className="logo">O</span> OPENINDUSTRIES</div><span className="tag">SPATIAL WORKBENCH</span><a href="/?run=so101">Robot Run</a><a href="/?runtime=rust">Rust edit mode</a><AuthControls returnTo={linkMode?location.origin+location.pathname+location.search:undefined} beforeSignIn={()=>linkMode?Promise.resolve():preserveAuthWorkspace(assets,workspace.room,selected,workspace.items.map(i=>i.position),workspace)}/><button disabled={busy} onClick={()=>openFilePicker()}>+ Import project</button></header>
     <main onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void load(Array.from(e.dataTransfer.files));}}>
       <div ref={workspaceSlot} style={{display:'contents'}}/>{createPortal(side,workspaceHost)}
       <div ref={stage} className={`stage${expanded?' stage-expanded':''}`}>
@@ -370,4 +371,5 @@ function App(){
     {error&&(isFullscreen&&stage.current?createPortal(<div className="error" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>,stage.current):<div className="error" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>)}
   </>;
 }
-void initializeSupabase().then(() => { createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('run')==='so101'?<EmbodiedWorkbench/>:<App/>); });
+if(new URLSearchParams(location.search).get('runtime')==='rust'){createRoot(document.getElementById('root')!).render(<RustWorkbench/>);}
+else void initializeSupabase().then(() => { createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('run')==='so101'?<EmbodiedWorkbench/>:<App/>); });
