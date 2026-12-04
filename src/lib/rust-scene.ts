@@ -32,7 +32,7 @@ export class RustClient {
       throw new Error('Enter the loopback endpoint printed by forma-service, including its port.');
     this.endpoint=url.origin;
   }
-  async request<T>(path:string, body?:unknown):Promise<T> {
+  private async response(path:string, body?:unknown, timeout=8000):Promise<Response> {
     if(path!=='/health'&&!this.identity) {
       this.handshake??=this.request('/health').finally(()=>{this.handshake=null;});
       await this.handshake;
@@ -42,10 +42,18 @@ export class RustClient {
     let response:Response;
     try {response=await fetch(this.endpoint+path,{method:body===undefined?'GET':'POST',
       headers,body:body===undefined?undefined:JSON.stringify(body),
-      signal:AbortSignal.timeout(8000),cache:'no-store',credentials:'omit'});}
+      signal:AbortSignal.timeout(timeout),cache:'no-store',credentials:'omit'});}
     catch {throw new RustError('Service unavailable. Check the endpoint and its --allow-origin setting. A submitted command may have committed.','UNAVAILABLE');}
-    let value;try{value=await response.json();}catch{throw new RustError("Invalid service response. Retry the exact request; its outcome may be uncertain.","PROTOCOL");}
-    if(!response.ok)throw new RustError(value.error?.message??'Service request failed',value.error?.code??'HTTP',response.status,value.error?.details);
+    if(!response.ok){
+      let value;try{value=await response.json();}catch{throw new RustError('Invalid service error response; outcome may be uncertain.','PROTOCOL');}
+      throw new RustError(value.error?.message??'Service request failed',value.error?.code??'HTTP',response.status,value.error?.details);
+    }
+    return response;
+  }
+  /** JSON and binary requests share the same identity, timeout and error boundary. */
+  async request<T>(path:string, body?:unknown):Promise<T> {
+    const response=await this.response(path,body);
+    let value;try{value=await response.json();}catch{throw new RustError('Invalid service response; outcome may be uncertain.','PROTOCOL');}
     if(path==='/health') {
       const id=value.identity;
       if(id?.version!=='1'||typeof id.workspace_id!=='string'||!id.workspace_id||typeof id.session_id!=='string'||!id.session_id)
@@ -55,6 +63,10 @@ export class RustClient {
       this.identity=id;
     }
     return value as T;
+  }
+  /** Read registered geometry from the same pinned authority as the scene snapshot. */
+  async binary(path:string):Promise<ArrayBuffer> {
+    return (await this.response(path,undefined,15000)).arrayBuffer();
   }
   snapshot(id:string) {return this.request<{scene:RustScene}>('/v1/scenes/'+encodeURIComponent(id));}
   capabilities(id:string) {return this.request<{capabilities:RustCapabilities}>('/v1/scenes/'+encodeURIComponent(id)+'/capabilities');}
@@ -172,8 +184,6 @@ export async function loadSceneGeometry(client:RustClient,scene:RustScene,cache:
   const needed=scene.assets.filter(a=>a.filesystem_version!==undefined&&scene.instances.some(i=>i.asset_id===a.id&&i.asset_version===a.filesystem_version));
   await Promise.all(needed.map(async asset=>{
     const key=assetKey(asset);if(cache.has(key))return;
-    const response=await fetch(client.endpoint+artifactPath(scene.id,asset,'preview'),{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});
-    if(!response.ok){const value=await response.json();throw new RustError(value.error?.message??'Geometry loading failed',value.error?.code??'GEOMETRY',response.status,value.error?.details);}
-    cache.set(key,authoredMesh(asset,await response.arrayBuffer()));
+    cache.set(key,authoredMesh(asset,await client.binary(artifactPath(scene.id,asset,'preview'))));
   }));
 }

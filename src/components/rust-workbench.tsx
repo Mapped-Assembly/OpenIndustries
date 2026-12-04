@@ -90,7 +90,7 @@ export function RustWorkbench() {
     finally{locked.current=false;setBusy(false);}
   }
   async function submit(action:Record<string,unknown>,revision:number,retry?:Command) {
-    if(!session.current||locked.current)return;
+    if(!session.current||locked.current||readOnly||!caps?.edits_enabled||!caps.operations.includes(String(action.operation)))return;
     if(!retry&&(!writable||!caps?.operations.includes(String(action.operation))))return;
     const command=retry??{schema_version:'0.1.0' as const,command_id:crypto.randomUUID(),scene_id:session.current.id,expected_scene_revision:revision,action};
     locked.current=true;setBusy(true);setError('');
@@ -170,7 +170,7 @@ export function RustWorkbench() {
     </div>
     {geometryError&&<div role="alert" className="rust-alert">{geometryError}<button disabled={busy} onClick={()=>void refresh(true)}>Retry geometry loading</button></div>}
     {error&&<div role="alert" className="rust-alert">{error}</div>}
-    {pending&&<div className="rust-alert"><button disabled={busy} onClick={()=>void submit(pending.action,pending.expected_scene_revision,pending)}>Retry exact command</button></div>}
+    {pending&&<div className="rust-alert"><button disabled={busy||readOnly||!caps?.edits_enabled||!caps.operations.includes(String(pending.action.operation))} onClick={()=>void submit(pending.action,pending.expected_scene_revision,pending)}>Retry exact command</button></div>}
     <main className="rust-layout">
       <div className="rust-stage">
         {projection?(mode==='3d'?<WorkspaceViewer workspace={projection.workspace} selected={selected} selectedPart={selectedPart} time={null} focus={0} focusSelection={false} region={null}
