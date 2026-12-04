@@ -11,3 +11,45 @@
 .switch-confirm::backdrop { background: rgb(0 0 0 / 65%); }
 
 .local-scene-sync code { overflow-wrap: anywhere; }
+
+/* Keep the scene and its assets together, with inspection data alongside. */
+.workbench-layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-rows: minmax(300px, 2fr) minmax(200px, 1fr);
+  grid-template-areas: "viewport inspector" "workspace inspector";
+}
+.workbench-layout > .stage { grid-area: viewport; }
+.workbench-layout > .inspector { grid-area: inspector; display: block; min-height: 0; }
+.workspace-panel {
+  grid-area: workspace;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 22px;
+  border-right: 0;
+  border-top: 1px solid #2e3b33;
+  overscroll-behavior: contain;
+}
+.asset-collection { border: 0; margin: 0 0 24px; padding: 0; }
+.workspace-panel .asset-collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.workspace-panel .asset-collection > .eyebrow,
+.workspace-panel .asset-collection > p { grid-column: 1 / -1; }
+.workspace-panel .asset { margin: 0; }
+.workbench-layout ~ .error { left: 20px; right: 320px; }
+@media (min-width: 651px) {
+  .workbench-layout { min-height: 500px; }
+}
+@media (max-width: 1050px) and (min-width: 651px) {
+  .workbench-layout { grid-template-columns: minmax(0, 1fr) 260px; }
+  .workbench-layout ~ .error { right: 280px; }
+}
+@media (max-width: 650px) {
+  .workbench-layout { display: flex; height: auto; }
+  .workbench-layout > .stage { flex: none; height: max(360px, 55dvh); }
+  .workspace-panel { max-height: 45dvh; flex: none; }
+  .workbench-layout > .inspector { border-left: 0; border-top: 1px solid #2e3b33; }
+  .workbench-layout ~ .error { left: 15px; right: 15px; }
+}
