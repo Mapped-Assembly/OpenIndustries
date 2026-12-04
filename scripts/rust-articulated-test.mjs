@@ -110,7 +110,7 @@ try{
  const rebound=await bindSceneAssembly(scene,machine,{commandId:'rebind',expectedRevision:5,jointFrame:'parent_zero',bodies:declarations});
  assert.notEqual(rebound.runtime_epoch,binding.runtime_epoch);assert.equal(rebound.bodies[1].asset_version,editedPin.version);
  bound=new BoundMachineSession(scene,machine,rebound);await bound.connect();assert.equal((await bound.stateFrame()).telemetry.state,'DISARMED');
- if(page){const {expect}=await import('@playwright/test');await page.getByLabel('Runtime binding',{exact:true}).fill(JSON.stringify(rebound));await page.getByRole('button',{name:'Observe machine',exact:true}).click();await expect(page.getByTestId('runtime-freshness')).toHaveText('Live observation',{timeout:15000});}
+ if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('rust-revision')).toHaveText('Revision 6',{timeout:10000});await page.getByLabel('Runtime binding',{exact:true}).fill(JSON.stringify(rebound));await page.getByRole('button',{name:'Observe machine',exact:true}).click();await expect(page.getByTestId('runtime-freshness')).toHaveText('Live observation',{timeout:15000});}
  const second=await execute({shoulder:-30,elbow:60},6,'04-edited-rebound-executed.png');
  await bound.release();snapshot=(await scene.snapshot()).scene;
  if(page){assert(observed.length>0);assert(observed.every(r=>r.method==='GET'));}
