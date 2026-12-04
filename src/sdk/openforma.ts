@@ -130,6 +130,16 @@ export class OpenFormaClient {
       return { accepted: true, ack_seq: seq, telemetry, ...(reply.run_id ? { run_id: reply.run_id } : {}) };
     });
   }
+  /** Explicitly retire this owned runtime and ask its configured Rust adapter to detach. No retry. */
+  async detachScene(request: Record<string, unknown>): Promise<unknown> {
+    return this.exclusive(async () => {
+      this.negotiated(); requireRuntime(this.session, 'claim_first');
+      const reply = await this.request('/scene-detach', {...request, session_id:this.session});
+      requireRuntime(object(reply).detached === true, 'detach_unconfirmed');
+      this.session = undefined;
+      return reply;
+    });
+  }
   /** Read the upstream execution receipt, independently of the acknowledgement. */
   async actionStatus(runId: string, signal?: AbortSignal): Promise<ActionReceipt> {
     const caps = this.negotiated(); requireRuntime(typeof runId === 'string' && runId.length > 0, 'invalid_run_id');

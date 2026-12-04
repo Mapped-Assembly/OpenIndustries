@@ -3,7 +3,7 @@ import type { Vec3 } from '../lib/scene';
 export type Pose = { translation_m: Vec3; rotation_xyz_deg: Vec3 };
 export type RustInstance = { id: string; name: string; asset_id: string; asset_version?: number; cloud_version_id: string|null; parent_id: string|null; transform: Pose; visible: boolean };
 export type RustRegion = { id: string; name: string; parent_id: string|null; transform: Pose; size_xz_m: [number, number] };
-export type RustDependency = {id:string;entity_id:string;instance_id:string;kind:string;reference_id:string|null};
+export type RustDependency = {id:string;entity_id:string;instance_id:string;kind:string;reference_id:string|null;runtime_owner?:{machine_id:string;epoch:string}};
 export type RustScene = {
   dependencies?: RustDependency[];
   schema_version: string; id: string; revision: number;
@@ -128,6 +128,13 @@ export class RustSceneSession {
 
   /** Read the service snapshot; it is never reconstructed from a client cache. */
   snapshot(): Promise<{scene: RustScene}> { return this.client.snapshot(this.sceneId); }
+
+  /** Check write scope and expose non-secret service identity for a trusted owner operation. */
+  async ownerContext(expectedRevision: number): Promise<{workspace_id:string;scene_session_id:string;scene_id:string}> {
+    this.checkWrite(expectedRevision);
+    const {identity} = await this.client.request<{identity:{workspace_id:string;session_id:string}}>('/health');
+    return {workspace_id:identity.workspace_id,scene_session_id:identity.session_id,scene_id:this.sceneId};
+  }
 
   /** Discover current edit permissions and supported operations. */
   capabilities(): Promise<{capabilities: RustCapabilities}> { return this.client.capabilities(this.sceneId); }

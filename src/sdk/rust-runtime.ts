@@ -12,6 +12,8 @@ export type SceneMachineBinding = {
   asset_version: number;
   machine_id: string;
   runtime_epoch: string;
+  /** Explicit scalar joint for this exact whole-instance CAD body, in local Y-up coordinates. */
+  joint?: {axis_id:string;body_id:string;source_up_axis:'Y'|'Z'};
 };
 
 /** Check the stored scene guard and immutable asset pin without deriving runtime state. */
@@ -21,13 +23,22 @@ export function validateMachineBinding(scene: RustScene, binding: SceneMachineBi
   if (binding.version !== 1 || scene.id !== binding.scene_id || !binding.runtime_epoch
     || instance?.asset_id !== binding.asset_id || instance?.asset_version !== binding.asset_version
     || !dependency || dependency.kind !== 'runtime' || dependency.instance_id !== binding.instance_id
-    || dependency.entity_id !== binding.instance_id || dependency.reference_id !== null)
+    || dependency.entity_id !== binding.instance_id || dependency.reference_id !== null
+    || (dependency.runtime_owner && (dependency.runtime_owner.machine_id !== binding.machine_id || dependency.runtime_owner.epoch !== binding.runtime_epoch)))
     throw new RustError('Runtime binding or pinned scene asset changed; review the association.', 'RUNTIME_BINDING');
+}
+
+/** Reject ambiguous frames/units and mappings to undeclared machine axes. */
+export function validateJoint(joint: NonNullable<SceneMachineBinding['joint']>, caps: Capabilities): void {
+  const axis = caps.definition.axes.find(a=>a.axis_id===joint.axis_id);
+  if (!axis?.joint || !axis.joint.body_ids.includes(joint.body_id) || axis.joint.parent_axis!==null
+      || !['Y','Z'].includes(joint.source_up_axis))
+    throw new RustError('Map one declared root joint/body with an explicit source up-axis.', 'JOINT_BINDING');
 }
 
 /** Persist the Rust replacement guard before returning a usable machine association. */
 export async function bindSceneMachine(scene: RustSceneSession, machine: OpenFormaOptions,
-  request: {instanceId: string; dependencyId: string; commandId: string; expectedRevision: number}): Promise<SceneMachineBinding> {
+  request: {instanceId: string; dependencyId: string; commandId: string; expectedRevision: number; joint?:SceneMachineBinding['joint']}): Promise<SceneMachineBinding> {
   const control = new OpenFormaClient(machine);
   try {
     const caps = await control.connect();
@@ -38,9 +49,10 @@ export async function bindSceneMachine(scene: RustSceneSession, machine: OpenFor
       throw new RustError('Bind an explicit registered asset version.', 'RUNTIME_BINDING');
     const binding: SceneMachineBinding = {version: 1, scene_id: before.id, dependency_id: request.dependencyId,
       instance_id: instance.id, asset_id: instance.asset_id, asset_version: instance.asset_version!,
-      machine_id: machine.machineId, runtime_epoch: caps.state_sync.epoch};
+      machine_id: machine.machineId, runtime_epoch: caps.state_sync.epoch, ...(request.joint?{joint:structuredClone(request.joint)}:{})};
+    if(binding.joint)validateJoint(binding.joint, caps);
     await scene.command(request.commandId, request.expectedRevision, {operation: 'set_dependency',
-      dependency: {id: binding.dependency_id, entity_id: instance.id, instance_id: instance.id, kind: 'runtime', reference_id: null}});
+      dependency: {id: binding.dependency_id, entity_id: instance.id, instance_id: instance.id, kind: 'runtime', reference_id: null, runtime_owner:{machine_id:binding.machine_id,epoch:binding.runtime_epoch}}});
     const guarded = (await scene.snapshot()).scene;
     validateMachineBinding(guarded, binding);
     await scene.save(guarded.revision);
@@ -88,6 +100,14 @@ export class BoundMachineSession {
   async cancel(): Promise<CommandReply> { return this.control.cancel(); }
   /** Release the runtime lease. The persistent Rust guard deliberately remains in place. */
   async release(): Promise<void> { await this.control.release(); }
+  /** Fence the owned runtime before durable guard removal; failure requires explicit reconciliation. */
+  async detach(expectedRevision:number): Promise<unknown> {
+    await this.checkScene(); await this.stateFrame();
+    const context=await this.scene.ownerContext(expectedRevision);
+    return this.control.detachScene({...context,expected_scene_revision:expectedRevision,
+      dependency_id:this.binding.dependency_id,instance_id:this.binding.instance_id,
+      asset_id:this.binding.asset_id,asset_version:this.binding.asset_version,runtime_epoch:this.binding.runtime_epoch});
+  }
   /** Dispose local I/O only; explicitly release before disposal. */
   dispose(): void { this.control.dispose(); }
   /** Fail closed on scene disconnect, replacement, or changed immutable pin. */

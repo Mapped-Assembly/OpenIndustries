@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { OpenFormaClient } from '../sdk/openforma';
-import { validateMachineBinding, type SceneMachineBinding } from '../sdk/rust-runtime';
+import { validateMachineBinding, validateJoint, type SceneMachineBinding } from '../sdk/rust-runtime';
 import { RuntimeSynchronizer, type RuntimeFrame, type ActionReceipt } from '../sdk/runtime';
+import type {RuntimeObservation} from '../lib/rust-runtime-view';
+import type {Capabilities} from '../sdk/runtime';
 import type { RustScene } from '../sdk/rust';
 
 /** Passive runtime view. Never claims ownership, sends commands or advances a scene. */
-export function RustRuntimePanel({scene, connected}: {scene: RustScene; connected: boolean}) {
+export function RustRuntimePanel({scene, connected, onObservation}: {scene: RustScene; connected: boolean; onObservation:(value:RuntimeObservation|null)=>void}) {
+  const [capabilities,setCapabilities]=useState<Capabilities|null>(null);
   const [endpoint,setEndpoint]=useState(location.origin+'/api/runtime-observer');
   const [declaration,setDeclaration]=useState('');
   const [config,setConfig]=useState<{endpoint:string;binding:SceneMachineBinding}|null>(null);
@@ -24,6 +27,8 @@ export function RustRuntimePanel({scene, connected}: {scene: RustScene; connecte
       async connect(signal){
         const caps=await client.connect(signal);
         if(caps.state_sync?.epoch!==config.binding.runtime_epoch)throw new Error('Runtime restarted or changed. Review and reconnect explicitly.');
+        if(config.binding.joint)validateJoint(config.binding.joint,caps);
+        if(!stopped)setCapabilities(caps);
         if(!stopped)setLimits(Object.fromEntries(caps.definition.axes.map(a=>[a.axis_id,{minimum:a.minimum,maximum:a.maximum}])));
         return {epoch:config.binding.runtime_epoch};
       },
@@ -50,6 +55,7 @@ export function RustRuntimePanel({scene, connected}: {scene: RustScene; connecte
   },[config,valid,runId]);
   function observe(){try{const binding=JSON.parse(declaration) as SceneMachineBinding;validateMachineBinding(scene,binding);const url=new URL(endpoint);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw new Error('Use the explicit OpenForma endpoint.');setConfig({endpoint:url.href,binding});setError('');}catch(e){setError((e as Error).message);}}
   const live=valid&&fresh;
+  useEffect(()=>{onObservation(config&&frame&&capabilities&&valid?{binding:config.binding,frame,capabilities,fresh:live}:null);},[config,frame,capabilities,valid,live,onObservation]);
   return <section aria-label="Machine runtime" className="rust-runtime-panel">
     <h2>Machine runtime</h2><p>OpenForma owns execution. This panel only observes.</p>
     <label>OpenForma endpoint<input aria-label="Runtime endpoint" value={endpoint} onChange={e=>setEndpoint(e.target.value)}/></label>
@@ -65,7 +71,7 @@ export function RustRuntimePanel({scene, connected}: {scene: RustScene; connecte
         {Object.entries(frame.telemetry.axes).map(([axis,value])=><tr key={axis}><th>{axis} ({value.unit})</th>{(['commanded','simulated','measured'] as const).map(source=><td key={source} data-testid={'runtime-'+axis+'-'+source}>{value[source]??'unknown'}</td>)}</tr>)}
       </tbody></table>
       {Object.entries(frame.telemetry.axes).map(([axis,value])=>{const source=frame.telemetry.backend==='virtual'?'simulated':'measured';const observed=value[source],limit=limits[axis];return observed!==null&&limit?<label key={axis}>{axis}: {observed} {value.unit} ({source}) <meter aria-label={axis+' observed travel'} min={limit.minimum} max={limit.maximum} value={observed}/></label>:null;})}
-      <p>Telemetry does not change the scene pose. No CAD-to-joint mapping is inferred.</p>
+      <p>{config?.binding.joint?'CAD motion uses observed '+config.binding.joint.axis_id+' feedback; saved layout stays unchanged.':'No joint mapping declared; CAD stays at its authored pose.'}</p>
       <details><summary>Runtime events</summary><pre>{JSON.stringify(frame.events,null,2)}</pre></details>
     </>}
     {receipt&&<p data-testid="runtime-receipt">{receipt.action_id}: {receipt.status} · {receipt.feedback_source} · {receipt.reason??'no failure reported'}{!live?' (last observation; stale)':''}</p>}

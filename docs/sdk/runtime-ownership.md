@@ -1,141 +1,112 @@
 # Scene and machine runtime ownership
 
-The shared scene and the live machine have different authorities. The OI adapter
-checks their association; it does not create a second machine-state store.
+| Concern | Authority |
+| --- | --- |
+| Scene revision, placement, immutable asset pin and saved layout | FormaRust |
+| CAD construction and immutable asset versions | OpenForma authoring |
+| Leases, watchdogs, feedback, action completion | OpenForma MachineRuntime |
+| Process topology, materials and step evidence | OpenForma ProcessRuntime |
+| Dashboard freshness | OI RuntimeSynchronizer |
 
-| Concern | Owner | OI behavior |
-| --- | --- | --- |
-| Scene revision, placement, asset pin, saved layout | FormaRust | Submit explicit commands, render snapshots |
-| CAD construction and immutable asset versions | OpenForma authoring | Submit jobs, explicitly publish through Rust |
-| Machine ownership, leases, watchdog, axis feedback, action receipts | OpenForma MachineRuntime | Route control explicitly, consume observations |
-| Multi-step process topology, materials and step evidence | OpenForma ProcessRuntime | Remains separate; not reimplemented here |
-| Runtime/scene association | Operator-reviewed binding declaration | Validate exact scene/instance/version and runtime epoch |
-| Dashboard freshness and presentation | Existing OI RuntimeSynchronizer | Retain stale readings as stale; never infer completion |
-
-## Bind before executing
-
-The new `open-industries/rust-runtime` SDK entry point exports
-`bindSceneMachine`, `BoundMachineSession` and `SceneMachineBinding`.
+## Explicit binding and control
 
 ```ts
-import { RustSceneSession } from 'open-industries/rust';
-import { bindSceneMachine, BoundMachineSession } from 'open-industries/rust-runtime';
+import {RustSceneSession} from 'open-industries/rust';
+import {bindSceneMachine, BoundMachineSession} from 'open-industries/rust-runtime';
 
-const scene = new RustSceneSession({
-  endpoint: 'http://127.0.0.1:8788',
-  workspaceId: process.env.FORMA_WORKSPACE_ID!,
-  sceneId: 'runtime', readOnly: false,
+const scene = new RustSceneSession({endpoint:'http://127.0.0.1:8788',
+  workspaceId:process.env.FORMA_WORKSPACE_ID!, sceneId:'runtime',readOnly:false});
+const machine = {endpoint:'http://127.0.0.1:8001',machineId:'slide'};
+const before = (await scene.snapshot()).scene;
+const binding = await bindSceneMachine(scene,machine,{
+  instanceId:'stage',dependencyId:'runtime-stage',commandId:crypto.randomUUID(),
+  expectedRevision:before.revision,
+  joint:{axis_id:'x',body_id:'x-body',source_up_axis:'Y'},
 });
-const machine = { endpoint: 'http://127.0.0.1:8001', machineId: 'slide' };
-const { scene: before } = await scene.snapshot();
-const binding = await bindSceneMachine(scene, machine, {
-  instanceId: 'stage', dependencyId: 'runtime-stage',
-  commandId: crypto.randomUUID(), expectedRevision: before.revision,
-});
-// Store/review this declaration; paste it into the dashboard's Runtime binding field.
-console.log(JSON.stringify(binding, null, 2));
-const control = new BoundMachineSession(scene, machine, binding);
-await control.connect(); // Observation only; no ownership or motion.
+const control = new BoundMachineSession(scene,machine,binding);
+const capabilities = await control.connect(); // Observation only.
 await control.claim('my-agent');
-await control.command({ op: 'arm' });
-// Discover actions via connect() capabilities and provide their declared parameters.
-const acknowledgement = await control.command({
-  op: 'action', action_id: 'position', parameters: { x: 60 },
-});
-console.log(acknowledgement.run_id);
-// The application must supply heartbeats at the machine's advertised cadence,
-// poll actionStatus(run_id), and handle terminal failure/interruption explicitly.
-// An acknowledgement is not completion. Never infer measured evidence from a command.
+await control.command({op:'arm'});
+const ack = await control.command({op:'action',action_id:'position',parameters:{x:60}});
+// Supply heartbeats at the declared cadence and poll actionStatus(ack.run_id).
+// An acknowledgement is not completion. This is not an unattended controller.
 ```
 
-This snippet illustrates explicit dispatch, not a complete unattended controller.
-Call `cancel()` to hold the machine and inspect the resulting action receipt;
-call `release()` to release ownership/disarm. `dispose()` only aborts local I/O.
-There are no automatic claims, arm calls, heartbeat timers, takeovers or retries.
-No action is replayed after an outage or runtime epoch change.
+Binding validates an explicit registered asset version, records its runtime owner
+and saves the guard before returning. Arm/action recheck that association through
+the identity-pinned Rust client. `cancel()` holds the machine; `release()` disarms
+and releases its lease; `dispose()` aborts local I/O. None detaches the guard.
+There are no implicit claims, arm calls, heartbeat timers, takeovers or retries.
 
-Binding validates an explicit registered instance version, records a Rust
-`runtime` dependency, validates the result and saves it **before** returning a
-usable declaration. Failed persistence must be resolved before controlling.
-Arm/action calls recheck that binding through the identity-pinned Rust client.
-OpenForma still enforces lease ownership and action execution. Cancellation and
-release remain available when scene reads fail.
+## Observed CAD motion
 
-The declaration is an operator-reviewed association. It is not proof that the
-CAD matches the machine package, that joint bodies are mapped, or that physical
-hardware is ready. The current acceptance fixture is a declared virtual linear
-stage with ideal kinematics, not a physical actuator/contact simulation.
+The optional `joint` maps one exact CAD instance to a named body of a registered
+root joint. Direction, pivot, sign and units come from the existing machine
+package and `mapJointObservations`. The operator explicitly supplies the source
+up-axis. The viewer composes observed motion with the authored local placement,
+without changing Rust's saved transform or revision. It never uses commanded
+targets as feedback or infers completion from animation.
 
-## What the dashboard shows
+Unknown/out-of-range feedback and invalid mappings block projection. Last stale
+observations are labeled stale and do not advance. This mapping supports one
+whole-instance prismatic or revolute root body. Nested runtime joints and multipart
+CAD selections are explicitly unsupported. The declaration is an operator-reviewed
+association, not proof that CAD matches the physical machine or is ready to operate.
+The acceptance fixture uses declared virtual ideal kinematics, not contact physics.
 
-The Rust workbench now has a **Machine runtime** panel:
+## Passive dashboard
 
-1. Configure the same-origin observer bridge below.
-2. Connect to the Rust scene and paste the reviewed binding declaration.
-3. Click **Observe machine**.
-4. Enter the action's returned run ID to inspect its authoritative receipt.
+Configure `OI_RUNTIME_OBSERVER_ENDPOINT=http://127.0.0.1:8001` on OI, connect the Rust
+scene, paste the binding into Machine runtime and click Observe machine. Enter an
+action run ID for its upstream receipt. The panel separates commanded, simulated
+and measured values; missing measurements stay unknown. Stop observing does not
+stop a machine. A changed epoch requires an explicitly reviewed new binding.
 
-The panel shows live/not-live status, machine state, runtime epoch/revision,
-commanded/simulated/measured axis values separately, observed-travel meters,
-events and action completion/interruption. Missing measured feedback stays
-`unknown`. It never sends control commands or heartbeats. Stop observing does
-not stop a machine. It uses the existing bounded RuntimeSynchronizer and stops
-on failure; reconnect explicitly. A restarted runtime's new epoch requires a
-reviewed new binding; the old declaration remains rejected.
+The same-origin `/api/runtime-observer` bridge is available in Vite and the OI
+backend. It only forwards allowlisted GET capabilities/state/action reads to one
+operator-selected loopback host. It rejects claim, command and detach requests,
+forwards no browser credentials and uses bounded, uncached responses and timeouts.
 
-The 3D asset retains Rust's scene pose. This slice does not invent a CAD-to-joint
-mapping or animate mesh parts from commanded values. Live observed travel is
-shown in the panel, and execution evidence comes from OpenForma receipts.
+## Owner-authorized detach
 
-## Same-origin read-only bridge
+Rust blocks incompatible asset replacement and generic guard removal. Configure
+one trusted OpenForma control host per Rust service: generate a random 32+ character
+`FORMA_RUNTIME_ADAPTER_TOKEN` and pass it privately to both server processes. Give
+only the control host `FORMA_SCENE_ENDPOINT=http://127.0.0.1:<rust-port>`. Never expose
+the token to the frontend, an agent prompt or browser. The target is loopback-only,
+operator-selected and redirect-free.
 
-OpenForma's control host rejects cross-origin browser access. Keep that policy:
-configure OI with the explicit loopback host instead of enabling broad CORS.
+While owning the machine, explicitly call `await control.detach(expectedRevision)`.
+OpenForma validates the exact scene pin, stops/disarms and permanently retires that
+runtime object, then asks Rust to remove its exact guard. Retirement rejects claims,
+takeovers and old leases. Rust saves removal before acknowledging and clears
+undo/redo across the detach. A new CAD version can then be published. Start a new
+runtime and explicitly rebind before further execution.
 
-```sh
-OI_RUNTIME_OBSERVER_ENDPOINT=http://127.0.0.1:8001 npm run dev
-```
+Partial failure is conservative: a failed Rust commit leaves the runtime retired
+and guard retained. The original owner may explicitly retry the same association
+after reviewing the current revision. Lost responses are uncertain outcomes: read
+the saved scene. Disk-write ambiguity requires Rust restart/recovery. No retry,
+rearming, automatic migration or old-epoch detach is provided. Legacy guards
+without runtime-owner metadata cannot use this endpoint.
 
-The panel defaults to `<OI origin>/api/runtime-observer`. Both the Vite dev server
-and OI's backend mount this bridge. Production deployments must route that prefix
-to the OI backend. It only allows GET capabilities, state and individual action
-receipts; claim/lease/command/release are rejected. Browser-provided headers,
-credentials and target hosts are not forwarded. Upstream responses are bounded,
-uncached and timed out; the bridge stores no machine state.
-
-## Edit policy and current limits
-
-Rust's existing dependency reconciliation blocks incompatible asset replacement
-while the runtime dependency is attached, including replacement of one selected
-instance. The normal layout dependency command cannot remove or overwrite a
-runtime guard. Conflict/blocked errors include remediation; no bypass flag was
-added. Same-version no-op publications may remain valid.
-
-The guard deliberately remains after release, disconnection or restart. There is
-not yet an owner-authenticated detach/refresh protocol, so this PR does **not**
-unlock geometry edits automatically when a machine stops. That next slice needs
-an explicit runtime-owner handoff and revalidation. A long-lived guard is safer
-than treating a lost connection as evidence that a machine stopped.
-
-Root scene placement and runtime axis observations remain separate. This adapter
-does not drive physics from scene transforms, implement a cross-host transaction,
-or prevent an independent client from using OpenForma directly. It establishes a
-checked route for participating clients and preserves Rust's replacement guard.
+Physical hardware detach fails with `detach_physical_stop_unverified`: disabling
+outputs alone does not prove a real machine has stopped. A physical stop-confirmation
+contract remains necessary. This bridge does not supply a distributed transaction
+or prevent independent direct use of OpenForma.
 
 ## Evidence
 
-Build the SDK, then set `FORMA_SERVICE_BIN`, `FORMA_OPENFORMA_PYTHON` (installed
-OpenForma native author) and `OPENFORMA_CONTROL` (installed control CLI):
+Build the SDK and set `FORMA_SERVICE_BIN`, `FORMA_OPENFORMA_PYTHON` (installed native
+author) and `OPENFORMA_CONTROL` (installed control CLI), then run:
 
 ```sh
 npm run build:sdk
 npm run test:rust-runtime -- --browser
 ```
 
-The test creates real CAD through the asset author, persists the binding, runs a
-declared action through MachineRuntime, checks simulated feedback and completion,
-blocks an incompatible CAD replacement, interrupts another action, releases,
-restarts the actual control host and verifies stale-epoch rejection. It asserts
-that dashboard traffic is GET-only and the scene revision does not advance with
-machine motion. Screenshots, the binding and sampled execution evidence are
-written to `test-results/rust-runtime/` and uploaded by CI.
+The real-service test authors CAD, binds and executes, observes 60 mm feedback and
+3D projection, blocks replacement, interrupts/releases, explicitly retires/detaches,
+publishes v1 and checks restart rejection. Browser traffic stays GET-only and motion
+never increments the scene revision. Screenshots and sampled evidence are uploaded
+from `test-results/rust-runtime/`.
