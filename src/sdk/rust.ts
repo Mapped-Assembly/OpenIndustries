@@ -15,7 +15,8 @@ export type RustScene = {
   assets: RustAsset[];
   instances: RustInstance[]; regions: RustRegion[]; source_oi: unknown;
 };
-export type RustAsset = {id:string;source_digest:string;project_revision:string|null;dimensions_xyz_m:Vec3;filesystem_version?:number;manifest_path?:string};
+/** Optional linear RGB appearance; omitted color leaves uncolored geometry white. */
+export type RustAsset = {color_rgb?:Vec3;id:string;source_digest:string;project_revision:string|null;dimensions_xyz_m:Vec3;filesystem_version?:number;manifest_path?:string};
 export type Command = {schema_version:'0.1.0';command_id:string;scene_id:string;expected_scene_revision:number;action:Record<string,unknown>};
 export type RustCapabilities = {edits_enabled:boolean;operations:string[];region_frames:string[]};
 
