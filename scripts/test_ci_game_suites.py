@@ -21,7 +21,6 @@ UBUNTU_SUITES = {
 }
 WINDOWS_SUITES = {"materials", "simulation", "mcp-game", "mcp", "manufacturing"}
 BROWSER_COMMANDS = [
-    "npm --prefix .integration/tower-defense run test:browser:full",
     "npm --prefix .integration/tower-defense run test:browser:results",
     "npm --prefix .integration/tower-defense run test:integration",
 ]
@@ -50,7 +49,7 @@ class GameSuiteTests(unittest.TestCase):
         self.assertEqual(UBUNTU_SUITES - WINDOWS_SUITES, {"units", "combat", "victory"})
 
     def test_browser_inventory_preserves_pinned_entrypoints(self) -> None:
-        """Start the full match first while retaining results, integration and its gesture prefix."""
+        """Keep results and integration automatic; reserve the full match for manual runs."""
         _, commands = suite_command("browser")
         self.assertEqual(commands, BROWSER_COMMANDS)
 
@@ -76,6 +75,20 @@ class GameSuiteTests(unittest.TestCase):
             self.assertIsNotNone(match, f"Missing coverage-owning job {name}")
             assert match is not None
             return match.group(1)
+
+        manual = (ROOT / ".github/workflows/game-runtime-browser-full.yml").read_text(encoding="utf-8")
+        triggers = manual.split("on:\n", 1)[1].split("\npermissions:", 1)[0]
+        self.assertEqual(triggers.strip(), "workflow_dispatch:")
+        self.assertNotIn("test:browser:full", runtime)
+        manual_browser = job_block(manual, "browser-full")
+        self.assertIn("        run: npm --prefix .integration/tower-defense run test:browser:full", manual_browser.splitlines())
+        for setup in (
+            "          ref: 344b547ad3a5f923444358bb3bb6c2bb80ba301b",
+            "      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
+            "      - uses: actions/upload-artifact@v4",
+            "        if: always()",
+        ):
+            self.assertIn(setup, manual_browser.splitlines())
 
         browser = job_block(runtime, "downstream-browser")
         condition = (

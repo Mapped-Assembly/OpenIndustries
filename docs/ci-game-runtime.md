@@ -19,7 +19,8 @@ One baseline cannot establish runner-cost causality: four pre-consolidation runs
 | `Browser change detection` | Stdlib classifier/accounting regressions; complete Git history; conservative classification |
 | `Ubuntu suite` | Material build and committed-output verification, CI orchestration regressions, **all eight original suites**, at most two top-level suite processes |
 | `Windows compatibility` | Material build/output verification, orchestration regressions, materials, all simulation, game/robot MCP, MCP rooms, and full manufacturing chain; at most two top-level suite processes |
-| `downstream-browser` | Pinned integration, results and full-match entrypoints in a two-process pool; full match starts first and retains its gesture prefix. Same desktop/mobile coverage and evidence upload; runs unless successful classification explicitly says docs-only |
+| `downstream-browser` | Pinned integration and results entrypoints in a two-process pool, with desktop/mobile results evidence; runs unless successful classification explicitly says docs-only |
+| `Game runtime browser full` (separate workflow) | Full desktop/mobile match including its gesture precheck and evidence upload; manual only via **Actions → Game runtime browser full → Run workflow** |
 | `Windows full regression` (separate workflow) | All eight suites on Windows, every Monday at 07:23 UTC and via **Actions → Game runtime Windows full → Run workflow** |
 
 `concurrently` was already a locked development dependency. The three npm CI profiles use its bounded process pool, explicit `--success all`, suite-name prefixes and `--timings`. A failed suite fails the check; the remaining suites continue so one failure does not hide another. No npm/Python dependency or orchestration framework was added. Regression tests execute the actual installed CLI with short fixtures to verify failure propagation, completion, labels and the concurrency bound, as well as protecting the suite inventory.
@@ -27,6 +28,21 @@ One baseline cannot establish runner-cost causality: four pre-consolidation runs
 Independent scripts own unique temporary directories/databases; services use ephemeral ports or stdio. Material output builds before the pool starts. Only simulation builds the local viewer output. Concurrency is capped at two because these scenarios consume CPU; the simulation command also uses Node's existing file-level test concurrency. Within-job concurrency avoids duplicate checkout/install and extra required-check names, but provides less CPU isolation than separate runner jobs. Actual Actions results, rather than local CPU count, decide whether this is sufficient.
 
 npm download caching remains enabled. Superseded PR runs cancel; main pushes retain validation. Job timeouts are reduced from 65/80 to 35 minutes, not raised to mask slow/failing tests. Full Windows has a separate 45-minute guard.
+
+## Manual full browser match
+
+The full real-time two-browser match no longer runs on pull requests or main pushes.
+Run **Actions → Game runtime browser full → Run workflow**, select the branch, and
+start the workflow when full recovery-through-victory browser coverage is needed.
+The workflow becomes available in the Actions menu after merge to the default branch.
+It uses the same pinned downstream commit, Playwright image, package version check,
+35-minute timeout and evidence upload as the automatic browser job. The downstream
+`test:browser:full` command is unchanged, including its gesture precheck.
+
+Routine browser checks retain `test:browser:results` and `test:integration`.
+Ubuntu and Windows backend suite coverage is unchanged. Full-match browser failures
+can now remain undetected until a manual run; the shorter checks do not replace that
+scenario. Historical measurements below describe the former automatic full-match setup.
 
 ## Windows coverage ownership
 
