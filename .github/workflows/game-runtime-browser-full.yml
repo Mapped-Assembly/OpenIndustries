@@ -1,0 +1,49 @@
+name: Game runtime browser full
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # Match the pinned client's Playwright 1.63.0. This includes browsers, OS
+    # libraries and fonts, avoiding the measured eight-minute apt mirror stall.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+      options: --ipc=host --init
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: isayahc/tower-defense
+          ref: 344b547ad3a5f923444358bb3bb6c2bb80ba301b
+          path: .integration/tower-defense
+      - name: Use the workspace path inside the container
+        run: printf 'OI_CHECKOUT=%s\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            .integration/tower-defense/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: .integration/tower-defense
+      - run: npm run check:materials
+        working-directory: .integration/tower-defense
+      - name: Verify Playwright package matches the pinned browser image
+        run: node -e "const v = require('playwright/package.json').version; if (v !== '1.63.0') throw new Error('Update the pinned Playwright image for package version ' + v)"
+        working-directory: .integration/tower-defense
+      - name: Full desktop and mobile match (including gesture precheck)
+        run: npm --prefix .integration/tower-defense run test:browser:full
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-match-desktop-mobile-evidence
+          path: .integration/tower-defense/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

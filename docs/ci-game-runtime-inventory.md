@@ -4,6 +4,8 @@ Audited main commit `25c1f95c7769a7c9ef953b9e7343b8bb636ab9ae`, all `.github/wor
 
 See [CI architecture and measurements](ci-game-runtime.md) for the implemented OS selection and performance evidence.
 
+Current browser ownership: results and integration run automatically; the full desktop/mobile match (including gestures) runs only through **Game runtime browser full → Run workflow**. The timings below are historical, before that split.
+
 ## Command inventory
 
 | Command | Ubuntu / Windows seconds | Executed coverage | Dependencies / OS relevance |

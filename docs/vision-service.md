@@ -172,6 +172,10 @@ This change does not provision cloud infrastructure or publish a service.
 
 ## Verification
 
+Camera/OpenCV checks run manually through **Actions → Camera and OpenCV observations → Run workflow**.
+They no longer run automatically on pull requests or main pushes. The manual workflow
+retains both Python versions and the sample-farm model/control-gate checks.
+
 With the service environment active and Node dependencies installed:
 
 ```bash

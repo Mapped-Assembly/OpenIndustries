@@ -108,8 +108,8 @@ jobs:
       - name: Verify Playwright package matches the pinned browser image
         run: node -e "const v = require('playwright/package.json').version; if (v !== '1.63.0') throw new Error('Update the pinned Playwright image for package version ' + v)"
         working-directory: .integration/tower-defense
-      # Each command owns its DB, service ports and screenshot names. The full
-      # match retains its internal gesture -> real-time two-client sequence.
+      # Short results and integration checks run automatically. The full match
+      # is available through the manual Game runtime browser full workflow.
       - name: Downstream suites (two isolated processes, named output and timings)
         run: npm run ci:game:browser
       - uses: actions/upload-artifact@v4
