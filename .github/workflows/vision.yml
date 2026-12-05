@@ -1,32 +1,6 @@
 name: Camera and OpenCV observations
 on:
-  pull_request:
-    paths:
-      - 'services/vision/**'
-      - 'deploy/inspection/**'
-      - 'deploy/farm/**'
-      - 'server/mcp-farm.mjs'
-      - 'server/*vision*'
-      - 'server/mcp-agent.mjs'
-      - 'server/openindustries-mcp.mjs'
-      - 'server/astra-mcp.mjs'
-      - 'server/oi-environment.*'
-      - 'package*.json'
-      - '.github/workflows/vision.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'services/vision/**'
-      - 'deploy/inspection/**'
-      - 'deploy/farm/**'
-      - 'server/mcp-farm.mjs'
-      - 'server/*vision*'
-      - 'server/mcp-agent.mjs'
-      - 'server/openindustries-mcp.mjs'
-      - 'server/astra-mcp.mjs'
-      - 'server/oi-environment.*'
-      - 'package*.json'
-      - '.github/workflows/vision.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
