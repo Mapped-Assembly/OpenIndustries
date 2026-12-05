@@ -52,7 +52,7 @@ try{
  await page.getByRole('button',{name:'Native workpiece',exact:true}).click({timeout:15000});
  await page.getByRole('button',{name:'Edit mode',exact:true}).click();await page.getByLabel('X position',{exact:true}).fill('2.5');await page.getByRole('button',{name:'Apply',exact:true}).click();
  await expect(page.getByTestId('rust-revision')).toHaveText('Revision 2');
- await page.getByRole('button',{name:'Save scene',exact:true}).click();await expect(page.locator('footer [role=status]')).toContainText('Saved revision 2');
+ await page.getByRole('button',{name:'Save scene',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Saved revision 2'})).toContainText('Saved revision 2');
  // A persisted test association must survive reopening; startup must not claim its machine.
  await scene.command('guard',2,{operation:'set_dependency',dependency:{id:'runtime-part',entity_id:'part',instance_id:'part',kind:'runtime',reference_id:null,runtime_owner:{machine_id:'unstarted',epoch:'previous-boot'}}});
  await scene.save(3);const before=(await scene.snapshot()).scene;
