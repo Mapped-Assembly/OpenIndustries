@@ -19,6 +19,15 @@ function configuredSession(): RustSceneSession {
   return session;
 }
 
+/** Installed launcher supplies packaged guidance; direct SDK/MCP users get an honest fallback. */
+function motionGuide(): Record<string,unknown> {
+  const raw=oiEnv('RUST_MOTION_GUIDE');
+  if(raw)return JSON.parse(raw) as Record<string,unknown>;
+  return {native_motion:{owner:'OpenForma MachineRuntime',supported:true,workspace_attachment:'unknown'},
+    example:{status:'unknown',next_step:'Run forma motion-guide --workspace PATH in the installed distribution to inspect its available components.'},
+    instructions:'Use declarative machine packages, explicit CAD joint bindings and observed runtime feedback. set_instance_transform edits layout, not articulated animation. Missing attachment is not evidence that native motion is unsupported. Virtual kinematics is not contact physics.'};
+}
+
 /** Validate MCP inputs and forward them to the same transport used by the editor. */
 export async function callRustTool(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
   const validate = validators.get(name);
@@ -33,7 +42,8 @@ export async function callRustTool(name: string, args: Record<string, unknown> =
     case 'astra.rust_asset_publication_check': return client.checkAssetPublication(args as RustAssetPublication);
     case 'astra.rust_asset_publish': return client.publishAsset(args as RustAssetPublication);
     case 'astra.rust_scene_snapshot': return client.snapshot();
-    case 'astra.rust_scene_capabilities': return client.capabilities();
+    case 'astra.rust_scene_capabilities': return {...await client.capabilities(),motion_setup:motionGuide()};
+    case 'astra.rust_motion_discover': return {scene:await client.capabilities(),...motionGuide()};
     case 'astra.rust_scene_command': return client.command(args.command_id as string, args.expected_scene_revision as number, args.action as Record<string, unknown>);
     case 'astra.rust_scene_save': return client.save(args.expected_scene_revision as number);
     default: throw new RustError('Unknown Rust scene tool.', 'INVALID_REQUEST');
