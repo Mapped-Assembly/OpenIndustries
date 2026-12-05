@@ -84,7 +84,7 @@ export function RustWorkbench() {
       await loadSceneGeometry(client,snapshot.scene,geometry.current);
       if(token!==sequence.current)return;setHeadRevision(snapshot.scene.revision);
       install(snapshot.scene,true);setCaps(capabilities.capabilities);session.current={client,id:sceneId};
-      setConnected(true);setStatus('Connected · Rust owns revision '+snapshot.scene.revision);
+      setConnected(true);setStatus('');
     }catch(e){if(token===sequence.current)setError((e as Error).message);}
     finally{locked.current=false;setBusy(false);}
   }
@@ -183,6 +183,10 @@ export function RustWorkbench() {
     {pending&&<div className="rust-alert"><button disabled={busy||readOnly||!caps?.edits_enabled||!caps.operations.includes(String(pending.action.operation))} onClick={()=>void submit(pending.action,pending.expected_scene_revision,pending)}>Retry exact command</button></div>}
     <main className="rust-layout">
       <div className="rust-stage">
+        <div className="rust-viewport-status" role="status" aria-live="polite" aria-atomic="true">
+          <span>{geometryError?`Connection interrupted · showing revision ${scene?.revision??'—'}`:connected?`Connected · Rust owns revision ${scene?.revision??'—'}`:'Disconnected'}</span>
+          {status&&<span>{status}</span>}
+        </div>
         {projection?(mode==='3d'?<WorkspaceViewer workspace={visualProjection!.workspace} selected={selected} selectedPart={selectedPart} time={null} focus={0} focusSelection={false} region={null}
           onSelect={select} profile="lite" cameraDamping={false} overview={{position:[shown!.room_width_depth_height_m[0]*.9,Math.max(...shown!.room_width_depth_height_m)*.75,shown!.room_width_depth_height_m[1]*.9],target:[0,0,0]}} sessionKey={scene!.id} sceneRevision={scene!.revision}/>:
           <PlanViewer workspace={projection.workspace} selected={selected} time={null} readOnly={!writable} onSelect={i=>select(i)} onMove={move}
@@ -214,6 +218,5 @@ export function RustWorkbench() {
 
       </aside>
     </main>
-    <footer><span role="status">{status}</span><span>{durable?'Explicit saves · reopening clears undo history':'In-memory session · start service with --data-dir for saves'}</span></footer>
   </div>;
 }
