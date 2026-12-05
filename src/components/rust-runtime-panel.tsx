@@ -6,8 +6,10 @@ import type {RuntimeObservation} from '../lib/rust-runtime-view';
 import type {Capabilities} from '../sdk/runtime';
 import type { RustScene } from '../sdk/rust';
 
+export type DemoObservation = {version:1;phase:string;scene_revision:number;binding:MachineBinding|null;run_id:string;endpoint?:string;error?:string};
+
 /** Passive runtime view. Never claims ownership, sends commands or advances a scene. */
-export function RustRuntimePanel({scene, connected, onObservation}: {scene: RustScene; connected: boolean; onObservation:(value:RuntimeObservation|null)=>void}) {
+export function RustRuntimePanel({scene, connected, onObservation, demo}: {scene: RustScene; connected: boolean; onObservation:(value:RuntimeObservation|null)=>void;demo?:DemoObservation|null}) {
   const [capabilities,setCapabilities]=useState<Capabilities|null>(null);
   const [endpoint,setEndpoint]=useState(location.origin+'/api/runtime-observer');
   const [declaration,setDeclaration]=useState('');
@@ -54,6 +56,20 @@ export function RustRuntimePanel({scene, connected, onObservation}: {scene: Rust
     return()=>{stopped=true;observer.dispose();};
   },[config,valid,runId]);
   function observe(){try{const binding=JSON.parse(declaration) as MachineBinding;validateMachineBinding(scene,binding);const url=new URL(endpoint);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw new Error('Use the explicit OpenForma endpoint.');setConfig({endpoint:url.href,binding});setError('');}catch(e){setError((e as Error).message);}}
+  // Only the explicitly selected installed-demo page consumes local launcher metadata.
+  // It subscribes to feedback; all execution remains in the separate SDK agent.
+  const demoBinding=demo?.binding?JSON.stringify(demo.binding):'';
+  useEffect(()=>{
+    if(!demo)return;
+    if(!demo.binding){setConfig(null);setRunId('');return;}
+    if(!connected||scene.revision<demo.scene_revision)return;
+    try{
+      validateMachineBinding(scene,demo.binding);
+      setDeclaration(JSON.stringify(demo.binding));setEndpoint(location.origin+'/api/runtime-observer');
+      setConfig({endpoint:location.origin+'/api/runtime-observer',binding:demo.binding});
+      setRunId(demo.run_id);setError('');
+    }catch(e){setError((e as Error).message);}
+  },[demoBinding,demo?.run_id,connected,scene.revision]);
   const live=valid&&fresh;
   useEffect(()=>{onObservation(config&&frame&&capabilities&&valid?{binding:config.binding,frame,capabilities,fresh:live}:null);},[config,frame,capabilities,valid,live,onObservation]);
   return <section aria-label="Machine runtime" className="rust-runtime-panel">

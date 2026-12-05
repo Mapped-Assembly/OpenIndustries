@@ -1,0 +1,117 @@
+{
+  "format": "forma.machine-package",
+  "version": 1,
+  "model_source": "external",
+  "definition": {
+    "machine_id": "arm",
+    "name": "Two-link articulated arm",
+    "backend": "virtual",
+    "axes": [
+      {
+        "axis_id": "shoulder",
+        "label": "shoulder",
+        "unit": "degree",
+        "minimum": -90,
+        "maximum": 90,
+        "neutral": 0.0,
+        "max_rate": 60,
+        "joint": {
+          "joint_id": "shoulder-joint",
+          "kind": "revolute",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "origin_mm": [
+            -150,
+            150,
+            0
+          ],
+          "sign": 1,
+          "parent_axis": null,
+          "body_ids": [
+            "upper"
+          ]
+        }
+      },
+      {
+        "axis_id": "elbow",
+        "label": "elbow",
+        "unit": "degree",
+        "minimum": -90,
+        "maximum": 90,
+        "neutral": 0.0,
+        "max_rate": 60,
+        "joint": {
+          "joint_id": "elbow-joint",
+          "kind": "revolute",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "origin_mm": [
+            250,
+            0,
+            0
+          ],
+          "sign": 1,
+          "parent_axis": "shoulder",
+          "body_ids": [
+            "forearm"
+          ]
+        }
+      }
+    ]
+  },
+  "adapter": {
+    "adapter_id": "forma.ideal",
+    "mode": "virtual",
+    "evidence": "ideal-kinematics",
+    "actuators": {
+      "shoulder": "shoulder",
+      "elbow": "elbow"
+    },
+    "handlers": [
+      "move"
+    ]
+  },
+  "actions": [
+    {
+      "action_id": "position",
+      "label": "Position declared axes",
+      "handler": "move",
+      "axes": [
+        "shoulder",
+        "elbow"
+      ],
+      "rates": {
+        "shoulder": 60,
+        "elbow": 60
+      },
+      "parameters": {
+        "shoulder": {
+          "unit": "degree",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "elbow": {
+          "unit": "degree",
+          "minimum": -90,
+          "maximum": 90
+        }
+      },
+      "parameter_axes": {
+        "shoulder": "shoulder",
+        "elbow": "elbow"
+      },
+      "completion": {
+        "source": "simulated",
+        "tolerance": 0.01,
+        "dwell_s": 0.04,
+        "timeout_s": 5
+      }
+    }
+  ]
+}

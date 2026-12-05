@@ -63,6 +63,10 @@ try{
   const listed=await agent('tools/list');assert(listed.result.tools.some(t=>t.name==='openindustries.rust_scene_command'));
   assert.equal((await call(agent,'snapshot')).structuredContent.scene.revision,0);
   assert.equal((await call(agent,'capabilities')).structuredContent.capabilities.edits_enabled,true);
+  assert(listed.result.tools.some(t=>t.name==='openindustries.rust_motion_discover'));
+  const motion=await reader('tools/call',{name:'openindustries.rust_motion_discover',arguments:{}});
+  assert.equal(motion.result.structuredContent.native_motion.owner,'OpenForma MachineRuntime');
+  assert.equal((await call(agent,'snapshot')).structuredContent.scene.revision,0);
   const action={operation:'set_instance_transform',instance_id:'table-01',transform:{translation_m:[4,0,1],rotation_xyz_deg:[0,30,0]}};
   const command={command_id:'agent-move',expected_scene_revision:0,action};
   failure(await call(reader,'command',command),'READ_ONLY');

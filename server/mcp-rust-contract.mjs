@@ -3,8 +3,8 @@ const revision={type:'integer',minimum:0,description:'Exact revision read from r
 const schema=(properties={},required=[])=>({type:'object',additionalProperties:false,properties,required});
 export const rustTools=[
   {name:'astra.rust_scene_snapshot',description:'Read the configured live Rust scene shared with the dashboard. No local fallback.',inputSchema:schema()},
-  {name:'astra.rust_scene_capabilities',description:'Read supported operations and edit permissions for the configured Rust scene.',inputSchema:schema()},
-  {name:'astra.rust_scene_command',description:'Submit one revision-checked command to the configured Rust scene. Retain command_id and the exact payload for an uncertain-response retry. On conflict read and review; on identity mismatch stop and reconnect explicitly. Commands do not automatically save.',inputSchema:schema({command_id:{type:'string',minLength:1},expected_scene_revision:revision,action:{type:'object',properties:{operation:{type:'string'}},required:['operation']}},['command_id','expected_scene_revision','action'])},
+  {name:'astra.rust_scene_capabilities',description:'Read scene editing permissions plus native motion setup guidance. An unattached runtime is not an unsupported platform feature.',inputSchema:schema()},
+  {name:'astra.rust_scene_command',description:'Submit one revision-checked command to the configured Rust scene. Retain command_id and the exact payload for an uncertain-response retry. On conflict read and review; on identity mismatch stop and reconnect explicitly. Commands do not automatically save. set_instance_transform edits authored layout; do not use per-link transform loops for articulated animation. Discover rust_motion_discover first.',inputSchema:schema({command_id:{type:'string',minLength:1},expected_scene_revision:revision,action:{type:'object',properties:{operation:{type:'string'}},required:['operation']}},['command_id','expected_scene_revision','action'])},
   {name:'astra.rust_scene_save',description:'Persist the reviewed revision of the configured Rust scene. Requires operator-enabled writes.',inputSchema:schema({expected_scene_revision:revision},['expected_scene_revision'])},
 ];
 
@@ -41,3 +41,6 @@ rustTools.push(
   {name:'astra.rust_asset_publication_check',description:'Check proposed publication without changing scene, job application state or receipts. Advisory only: publish rechecks revision, scope, artifacts and dependencies.',inputSchema:publication,outputSchema:{type:'object'}},
   {name:'astra.rust_asset_publish',description:'Explicitly publish a completed job or registered version into this scene. Requires writes enabled. Preserve command_id and exact payload for uncertain-response retries. On conflict inspect/review before a new attempt; never rerun authoring automatically. Replacement affects only listed instance IDs and preserves placement.',inputSchema:publication,outputSchema:{type:'object'}},
 );
+
+// Read-only discovery is available alongside scene/asset tools, including passive workspaces.
+rustTools.push({name:'astra.rust_motion_discover',description:'Discover native articulated motion before animating a machine. Explains OpenForma MachineRuntime ownership, configured versus missing/unsupported components, the installed example command, declarative joint bindings and feedback requirements. Does not start a runtime or claim a lease.',inputSchema:schema(),outputSchema:{type:'object'}});
