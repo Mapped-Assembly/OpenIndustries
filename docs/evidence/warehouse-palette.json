@@ -1,0 +1,81 @@
+{
+  "source": "warehouse-preview.xml used to render the original warehouse GIF",
+  "source_sha256": "ff25c3bfbdbd5a40a8a779adbbce25b6e68f306dce47cfdd4fa863d13337f36f",
+  "color_conversion": "display RGB to linear RGB for the OI color_rgb contract; renderer lighting still differs",
+  "palette": {
+    "floor-tile": {
+      "source_rgb": [
+        0.37,
+        0.42,
+        0.46
+      ],
+      "scene_linear_rgb": [
+        0.11280478678675158,
+        0.147318999244498,
+        0.1788675039555289
+      ]
+    },
+    "wall-panel": {
+      "source_rgb": [
+        0.76,
+        0.8,
+        0.82
+      ],
+      "scene_linear_rgb": [
+        0.5382355236010181,
+        0.6038273388553378,
+        0.6382832153523972
+      ]
+    },
+    "steel-column": {
+      "source_rgb": [
+        0.18,
+        0.26,
+        0.31
+      ],
+      "scene_linear_rgb": [
+        0.027211780951381357,
+        0.0549717326875717,
+        0.07828831963873101
+      ]
+    },
+    "wood-pallet-standard": {
+      "source_rgb": [
+        0.65,
+        0.43,
+        0.22
+      ],
+      "scene_linear_rgb": [
+        0.38005633644979925,
+        0.15487248594976835,
+        0.039681909478526005
+      ]
+    },
+    "carton": {
+      "source_rgb": [
+        0.7,
+        0.51,
+        0.31
+      ],
+      "scene_linear_rgb": [
+        0.44798841244188325,
+        0.22341399352485986,
+        0.07828831963873101
+      ]
+    },
+    "lane-marking": {
+      "source_rgb": [
+        0.98,
+        0.73,
+        0.12
+      ],
+      "scene_linear_rgb": [
+        0.9551045992337789,
+        0.49190504085677866,
+        0.01341174889765847
+      ]
+    }
+  },
+  "verified_visible_instances": 1043,
+  "instance_transforms_and_visibility_unchanged": true
+}

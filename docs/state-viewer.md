@@ -25,3 +25,9 @@ are preserved unless the scene supplies an override. The scene owns this appeara
 separate from immutable CAD geometry. Save/reopen retains it, and replacement CAD
 versions inherit the selected base appearance. OI uses the same colors for viewport
 geometry and thumbnails.
+
+The warehouse example preserves the original GIF palette. See
+[evidence/warehouse-palette.json](evidence/warehouse-palette.json) for the source
+RGB values, converted linear scene colors, and source preview digest. Explicit
+warehouse colors take precedence over the white fallback. The screenshot shows
+the native service rendering that palette; camera and lighting differ from the GIF.
