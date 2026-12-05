@@ -172,3 +172,7 @@ Live hosted cloud testing remains separate from these fixture/local checks.
 For independent installed-browser coverage and the expanded branch regression
 results, see [E2E evidence v1](e2e-v1.md). Run `npm run test:sdk:e2e` after installing
 Playwright Chromium to exercise the complete packed SDK browser flow.
+
+## Scene colors
+
+Rust asset references may provide `color_rgb: [r, g, b]` in linear RGB (finite channels from 0 to 1). This overrides imported part colors for that reference. Missing colors preserve imported part colors, or use white for uncolored geometry. Appearance changes invalidate mesh and thumbnail display caches. Native services must support the optional field (FormaRust PR #45).

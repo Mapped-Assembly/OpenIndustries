@@ -43,7 +43,7 @@ export function createWorld(assets: Asset[], room: number[], selected = -1, sele
     const group = new THREE.Group();
     asset.parts.forEach(part => {
       const geometry = geometryFor(asset, part);
-      const color = part.color ? new THREE.Color(...part.color) : index === selected && assets[index].parts.indexOf(part) === selectedPart ? '#e8ffb5' : index === selected ? '#c8ef82' : '#b9c9c5';
+      const color = part.color ? new THREE.Color(...part.color) : new THREE.Color(1,1,1);
       const material = profile === 'lite'
         ? new THREE.MeshLambertMaterial({color})
         : new THREE.MeshStandardMaterial({color,metalness:.2,roughness:.55});

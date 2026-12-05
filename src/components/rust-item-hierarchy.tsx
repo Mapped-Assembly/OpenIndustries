@@ -14,7 +14,7 @@ export function RustItemHierarchy(props:Props) {
   const cards=sceneItemCards(props.scene);
   const [images,setImages]=useState<Record<string,string>>({});
   const current=useRef(props);current.current=props;
-  const key=JSON.stringify([cards,props.workspace.items.map(i=>[i.id,i.asset.source.digest,i.position,i.rotation,i.visible])]);
+  const key=JSON.stringify([cards,props.workspace.items.map(i=>[i.id,i.asset.source.digest,i.asset.parts.map(p=>p.color??null),i.position,i.rotation,i.visible])]);
   useEffect(()=>{
     const {workspace,scene}=current.current;
     let renderer:THREE.WebGLRenderer|undefined;
