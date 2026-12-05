@@ -49,7 +49,7 @@ try{
  let job;for(let n=0;n<600;n++){job=(await scene.assetJob('workspace-native')).job;if(!['queued','running'].includes(job.state.status))break;await pause(200);}assert.equal(job.state.status,'succeeded',JSON.stringify(job));
  const pin=job.state.result.asset;
  await scene.publishAsset({command_id:'insert',expected_scene_revision:0,source:{kind:'job',job_id:'workspace-native'},placement:{kind:'insert',instance:{id:'part',name:'Native workpiece',asset_id:pin.asset_id,asset_version:pin.version,cloud_version_id:null,parent_id:null,transform:{translation_m:[0,0,0],rotation_xyz_deg:[0,0,0]},visible:true}}});
- await page.getByRole('button',{name:'Native workpiece · v0',exact:true}).click({timeout:15000});
+ await page.getByRole('button',{name:'Native workpiece',exact:true}).click({timeout:15000});
  await page.getByRole('button',{name:'Edit mode',exact:true}).click();await page.getByLabel('X position',{exact:true}).fill('2.5');await page.getByRole('button',{name:'Apply',exact:true}).click();
  await expect(page.getByTestId('rust-revision')).toHaveText('Revision 2');
  await page.getByRole('button',{name:'Save scene',exact:true}).click();await expect(page.locator('footer [role=status]')).toContainText('Saved revision 2');
@@ -62,7 +62,7 @@ try{
  const reopened=new RustSceneSession({endpoint:info.endpoint,workspaceId:info.identity.workspace_id,sceneId:info.scene_id,readOnly:false});
  assert.deepEqual((await reopened.snapshot()).scene,before);
  await page.goto(info.url);await expect(page.getByTestId('rust-revision')).toHaveText('Revision 3',{timeout:15000});
- await page.getByRole('button',{name:'Native workpiece · v0',exact:true}).click();await expect(page.getByLabel('X position',{exact:true})).toHaveValue('2.5');
+ await page.getByRole('button',{name:'Native workpiece',exact:true}).click();await expect(page.getByLabel('X position',{exact:true})).toHaveValue('2.5');
  await expect(page.getByTestId('runtime-freshness')).toContainText('Not live');
  await page.screenshot({path:path.join(evidence,'02-reopened.png'),fullPage:true});
  assert.deepEqual(errors,[]);await stop();
