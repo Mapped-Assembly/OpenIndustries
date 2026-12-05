@@ -31,7 +31,7 @@ async function start(first=false){
 /** Stop the launcher without separately managing any service. */
 async function stop(){if(child?.exitCode===null){const done=once(child,'exit');execFileSync(executable,['stop','--workspace',project],{cwd:work,env,timeout:60000});const [code]=await done;assert.equal(code,0);}}
 try{
- execFileSync('tar',['xzf',path.resolve(archive),'-C',work]);
+ execFileSync(process.env.FORMA_PYTHON||'python',['-c',"import sys,tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2],filter='data')",path.resolve(archive),work]);
  await start(true);
  const first=info,raw=new RustClient(info.endpoint);
  const scene=new RustSceneSession({endpoint:info.endpoint,workspaceId:info.identity.workspace_id,sceneId:info.scene_id,readOnly:false});
