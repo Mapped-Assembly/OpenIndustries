@@ -6,6 +6,7 @@ import './plan-viewer.css';
 type PlanProps = {
   workspace: Workspace;
   selected: number;
+  selectedInstances?: number[];
   time: number | null;
   readOnly: boolean;
   onSelect: (index: number) => void;
@@ -30,7 +31,7 @@ function defaultView(room: Workspace['room'], ratio: number): View {
 }
 
 /** A native metric SVG plan of the active workspace; it creates no second scene model. */
-export function PlanViewer({ workspace, selected, time, readOnly, onSelect, onMove, onRotate, resizeHandle, onCancelGesture }: PlanProps) {
+export function PlanViewer({ workspace, selected, selectedInstances, time, readOnly, onSelect, onMove, onRotate, resizeHandle, onCancelGesture }: PlanProps) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const pointer = useRef<Gesture | null>(null);
@@ -159,7 +160,7 @@ export function PlanViewer({ workspace, selected, time, readOnly, onSelect, onMo
         const area = (p: typeof a) => { const xs = p.points.map(q => q[0]), zs = p.points.map(q => q[1]); return (Math.max(...xs)-Math.min(...xs))*(Math.max(...zs)-Math.min(...zs)); };
         return area(b) - area(a) || a.instanceIndex - b.instanceIndex;
       }).map(footprint => {
-        const isSelected = footprint.instanceIndex === selected;
+        const isSelected = footprint.instanceIndex === selected || !!selectedInstances?.includes(footprint.instanceIndex);
         const shift = preview?.index === footprint.instanceIndex ? preview : null;
         const centerX = footprint.points.reduce((sum, p) => sum + p[0], 0) / footprint.points.length;
         const centerZ = footprint.points.reduce((sum, p) => sum + p[1], 0) / footprint.points.length;

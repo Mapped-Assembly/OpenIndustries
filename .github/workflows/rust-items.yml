@@ -1,0 +1,46 @@
+name: Logical item hierarchy
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/components/**'
+      - 'src/lib/rust*'
+      - 'src/sdk/rust*'
+      - 'scripts/rust-items-browser-test.mjs'
+      - 'scripts/fixtures/rust-scene/logical-items.mjs'
+      - '.github/workflows/rust-items.yml'
+permissions:
+  contents: read
+jobs:
+  items:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Mapped-Assembly/FormaRust
+          ref: 05b73658481610e4c4ed5f120c53586aa489652f
+          path: forma
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: cargo build --manifest-path forma/Cargo.toml --locked -p forma-service
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Verify whole-item thumbnails and component selection
+        env:
+          FORMA_SERVICE_BIN: ${{ github.workspace }}/forma/target/debug/forma-service
+        run: node scripts/rust-items-browser-test.mjs
+      - name: Verify existing scene editing behavior
+        env:
+          FORMA_SERVICE_BIN: ${{ github.workspace }}/forma/target/debug/forma-service
+        run: npm run test:rust-scene-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logical-item-hierarchy-evidence
+          path: test-results/logical-items/
+          if-no-files-found: warn

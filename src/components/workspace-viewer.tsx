@@ -15,6 +15,8 @@ import {
 } from '../lib/pov-camera';
 
 type Props = {
+  /** Additional explicitly selected assembly components; does not change poses. */
+  selectedInstances?: number[];
   workspace: Workspace; selected: number; selectedPart: number; time: number | null; focus: number;
   overview?: { position: [number, number, number]; target: [number, number, number] }; focusSelection?: boolean;
   region: FloorRegion | null; onSelect: (instance: number, part: number) => void;
@@ -268,7 +270,7 @@ export function WorkspaceViewer(props: Props) {
       applyWorldPoses(world.groups, evaluateWorkspace(workspace.items, workspace.animation, time));
       world.groups.forEach((group, i) => group.children.forEach((object, j) => {
         ((object as THREE.Mesh).material as THREE.MeshStandardMaterial).emissive.setHex(
-          i === selected ? (j === selectedPart ? 0x516525 : 0x203012) : 0,
+          (i === selected || latest.current.selectedInstances?.includes(i)) ? (j === selectedPart ? 0x516525 : 0x203012) : 0,
         );
       }));
       const focusKey = `${selected}:${selectedPart}:${focus}`;
@@ -431,7 +433,7 @@ export function WorkspaceViewer(props: Props) {
   }, [key, roomKey, props.sessionKey]);
   // Renderer and world stay mounted across profile, pose, view and selection edits.
   useEffect(()=>requestRender.current(),[
-    props.workspace,props.selected,props.selectedPart,props.time,props.focus,props.region,
+    props.workspace,props.selected,props.selectedInstances,props.selectedPart,props.time,props.focus,props.region,
     props.mode,props.mountedCamera,props.rigStale,props.profile,
   ]);
 

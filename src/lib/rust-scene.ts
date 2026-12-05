@@ -28,7 +28,7 @@ function poseFromMatrix(matrix:Matrix4) {
 }
 /** Project the authoritative snapshot into existing OI rendering types; never replay source placements. */
 export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=new Map()):{workspace:Workspace;targets:Target[]} {
-  if(!['0.1.0','0.2.0','0.3.0'].includes(scene.schema_version)||scene.coordinates.units!=='m'||scene.coordinates.up_axis!=='Y'||scene.coordinates.handedness!=='right'
+  if(!['0.1.0','0.2.0','0.3.0','0.4.0'].includes(scene.schema_version)||scene.coordinates.units!=='m'||scene.coordinates.up_axis!=='Y'||scene.coordinates.handedness!=='right'
     ||!Number.isSafeInteger(scene.revision)||scene.revision<0)throw new Error('Unsupported Rust snapshot version or coordinates');
   if(scene.instances.length+scene.regions.length>128)throw new Error('Scene exceeds supported editor size');
   const ids=new Set<string>();

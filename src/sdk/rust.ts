@@ -4,7 +4,10 @@ export type Pose = { translation_m: Vec3; rotation_xyz_deg: Vec3 };
 export type RustInstance = { id: string; name: string; asset_id: string; asset_version?: number; cloud_version_id: string|null; parent_id: string|null; transform: Pose; visible: boolean };
 export type RustRegion = { id: string; name: string; parent_id: string|null; transform: Pose; size_xz_m: [number, number] };
 export type RustDependency = {id:string;entity_id:string;instance_id:string;kind:string;reference_id:string|null;runtime_owner?:{machine_id:string;epoch:string}};
+/** Logical membership is independent of transform parenting and runtime ownership. */
+export type RustSceneItem = {id:string;name:string;instance_ids:string[]};
 export type RustScene = {
+  items?: RustSceneItem[];
   dependencies?: RustDependency[];
   schema_version: string; id: string; revision: number;
   coordinates: {units: string; up_axis: string; handedness: string};
