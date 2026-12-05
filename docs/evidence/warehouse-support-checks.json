@@ -1,0 +1,13 @@
+{
+  "cartons": 900,
+  "loaded_pallets": 60,
+  "total_pallets": 90,
+  "floor_top_m": 0,
+  "pallet_deck_top_m": 0.144,
+  "minimum_carton_bottom_m": 0.144,
+  "cartons_touching_floor": 0,
+  "layout": "Four cartons per full layer, rotated 90 degrees; partial top layer stays aligned to cartons below",
+  "minimum_pallet_edge_margin_m": 0.115,
+  "maximum_load_top_m": 1.844,
+  "checks": "All carton footprints inside pallet deck; every upper carton has aligned full-footprint support below. Static geometric verification, not load-rating or physics simulation."
+}

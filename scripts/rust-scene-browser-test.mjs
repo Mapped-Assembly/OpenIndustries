@@ -33,7 +33,7 @@ try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});
   const legacyRequests=[];page.on('request',r=>{if(r.url().includes('/api/'))legacyRequests.push(r.url());});
-  await page.goto(origin+'/?runtime=rust&endpoint='+encodeURIComponent(endpoint)+'&scene=room-table');
+  await page.goto(origin+'/?endpoint='+encodeURIComponent(endpoint)+'&scene=room-table');
   await page.getByRole('button',{name:'Connect',exact:true}).click();
   await page.getByRole('button',{name:'Lab workbench',exact:true}).click();
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision 0');
@@ -175,13 +175,14 @@ print(json.load(opener.open(r))['scene_revision'])
   await expect(page.getByRole('button',{name:'Lab workbench',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
   expect(legacyRequests).toEqual([]);
-  // Legacy route still mounts its own workspace and accepts a portable scene import.
-  const legacy=await browser.newPage();
-  await legacy.goto(origin+'/');
-  await expect(legacy.getByRole('button',{name:'Import OI project',exact:true})).toBeEnabled();
-  await legacy.getByLabel('Import OI project file',{exact:true}).setInputFiles(path.resolve('scripts/fixtures/rust-scene/room-table.oi.json'));
-  await expect(legacy.locator('#workspace-panel')).toContainText('Lab workbench');
-  await legacy.close();
+  await expect(page.getByText('Stale · last known state',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Save scene',exact:true})).toBeDisabled();
+  // The default route is the Rust viewer, with no legacy editor or API fallback.
+  const defaultPage=await browser.newPage();
+  await defaultPage.goto(origin+'/');
+  await expect(defaultPage.getByText('Forma state viewer',{exact:true})).toBeVisible();
+  await expect(defaultPage.getByRole('button',{name:'Import OI project',exact:true})).toHaveCount(0);
+  await defaultPage.close();
   console.log('PASS real Rust/browser/Python edits, plan drag/cancel, region resize, undo/redo, conflicts, read-only and disconnect isolation.');
 }finally{
   await browser?.close();

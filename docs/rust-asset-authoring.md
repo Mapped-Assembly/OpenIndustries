@@ -26,7 +26,7 @@ Placement and work-zone controls continue to issue normal Rust layout commands. 
 
 ## Versions, rendering and failures
 
-OI accepts Rust snapshots 0.1.0–0.3.0. Legacy bundled assets use the existing OI hydration path. Authored versions are cached separately by asset ID, filesystem version and manifest digest, so two instances can show different versions of one asset.
+OI accepts Rust snapshots 0.1.0–0.4.0. Legacy bundled assets use the existing OI hydration path. Authored versions are cached separately by asset ID, filesystem version and manifest digest, so two instances can show different versions of one asset.
 
 `GET /v1/scenes/{scene}/assets/{asset}/versions/{version}/preview` returns verified binary STL. `/specification` returns the verified declaration. Rust exposes only versions registered in that scene, verifies all manifest/artifact hashes, and returns the bytes it actually verified. The endpoints share the existing loopback Host/Origin policy. There is no arbitrary filesystem fetch or implicit latest version.
 

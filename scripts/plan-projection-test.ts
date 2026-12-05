@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { BoxGeometry } from 'three';
 import { finalizeAsset } from '../src/lib/scene';
 import { planContains, planHull, projectWorkspacePlan, snapPlan } from '../src/lib/plan-projection';
-import { evaluateWorkspace, makeManifest, readManifest, hydrateManifest, writeKeyframe, type Workspace } from '../src/lib/workspace';
+import { evaluateWorkspace, makeManifest, readManifest, hydrateManifest, type Workspace } from '../src/lib/workspace';
 
 const box = new BoxGeometry(1, 2, 3);
 const asset = finalizeAsset({
@@ -39,19 +39,6 @@ assert(planContains([2, -1], result.footprints[0].points));
 assert(!planContains([9, 9], result.footprints[0].points));
 assert.equal(JSON.stringify(base), original, 'Projection must not mutate authoritative scene data.');
 
-const animated: Workspace = {
-  ...base, animation: writeKeyframe(writeKeyframe(base.animation, 'test-1', undefined, {
-    id: 'start', time: 0, position: [2, 0, -1], rotation: [0, 0, 0],
-  }), 'test-1', undefined, {
-    id: 'end', time: 2, position: [4, 0, 1], rotation: [0, 90, 0],
-  }),
-};
-const pose = evaluateWorkspace(animated.items, animated.animation, 2);
-const projected = projectWorkspacePlan(animated, 2);
-assert(Math.abs(width(projected.footprints[0].points) - 3) < 1e-8);
-assert(planContains([pose[0].position[0], pose[0].position[2]], projected.footprints[0].points));
-assert.equal(animated.items[0].position[0], 2, 'Animated time must not rewrite the base transform.');
-
 const missing: Workspace = { ...base, items: [{ ...base.items[0], missing: true }] };
 assert.equal(projectWorkspacePlan(missing).footprints[0].missing, true);
 assert.equal(projectWorkspacePlan(missing).footprints[0].points.length, 4);
@@ -69,4 +56,4 @@ assert.deepEqual(planHull([[0, 0], [1, 0], [1, 1], [0, 1], [.5, .5], [0, 0]]),
 assert.equal(snapPlan(.26), .3);
 assert.equal(snapPlan(-.26), -.3);
 assert.throws(() => snapPlan(1, 0), /Invalid plan snap/);
-console.log('PASS native 2D plan metric projection, selection geometry, animation, missing assets, and round trip');
+console.log('PASS native 2D plan metric projection, selection geometry, static poses, missing assets, and round trip');

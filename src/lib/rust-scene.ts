@@ -30,7 +30,6 @@ function poseFromMatrix(matrix:Matrix4) {
 export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=new Map()):{workspace:Workspace;targets:Target[]} {
   if(!['0.1.0','0.2.0','0.3.0','0.4.0'].includes(scene.schema_version)||scene.coordinates.units!=='m'||scene.coordinates.up_axis!=='Y'||scene.coordinates.handedness!=='right'
     ||!Number.isSafeInteger(scene.revision)||scene.revision<0)throw new Error('Unsupported Rust snapshot version or coordinates');
-  if(scene.instances.length+scene.regions.length>128)throw new Error('Scene exceeds supported editor size');
   const ids=new Set<string>();
   for(const node of [...scene.instances,...scene.regions]) {if(ids.has(node.id))throw new Error('Duplicate scene target');ids.add(node.id);}
   const original=readManifest(scene.source_oi??{format:'astra.scene',version:1,units:'m',upAxis:'Y',room:scene.room_width_depth_height_m,assets:[],instances:[],animation:{duration:3,loop:false,tracks:[]}});
@@ -51,6 +50,12 @@ export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=
     return {id:i.id,name:i.name,visible:i.visible,asset,...poseFromMatrix(worldMatrix(scene,i.id))};
   })};
   if(workspace.items.some(i=>i.missing))throw new Error('Exact asset geometry is unavailable. Load a scene with matching bundled assets.');
+  // A scene appearance overrides imported part colors without mutating cached geometry.
+  for(const item of workspace.items) {
+    const instance=scene.instances.find(i=>i.id===item.id)!;
+    const reference=scene.assets.find(a=>a.id===instance.asset_id&&a.filesystem_version===instance.asset_version);
+    if(reference?.color_rgb) item.asset={...item.asset,parts:item.asset.parts.map(part=>({...part,color:[...reference.color_rgb!] as Vec3}))};
+  }
   const targets:Target[]=scene.instances.map(i=>({kind:'instance',id:i.id}));
   for(const r of scene.regions) {
     const [x,z]=r.size_xz_m;
@@ -90,13 +95,14 @@ export function resizeInPlan(scene:RustScene,id:string,x:number,z:number):[numbe
 }
 
 /** Immutable cache identity includes both version and manifest content. */
-export function assetKey(asset:RustAsset):string {return JSON.stringify([asset.id,asset.filesystem_version,asset.source_digest]);}
+export function assetKey(asset:RustAsset):string {return JSON.stringify([asset.id,asset.filesystem_version,asset.source_digest,asset.color_rgb??null]);}
 /** A registered artifact route; no browser filesystem paths or implicit latest versions. */
 export function artifactPath(sceneId:string,asset:RustAsset,kind:'preview'|'specification'):string {
   return '/v1/scenes/'+encodeURIComponent(sceneId)+'/assets/'+encodeURIComponent(asset.id)+'/versions/'+asset.filesystem_version+'/'+kind;
 }
 /** Decode supported binary STL without recentering or inventing geometry. */
 export function authoredMesh(asset:RustAsset,buffer:ArrayBuffer):Asset {
+  if(asset.color_rgb!==undefined && (asset.color_rgb.length!==3 || !asset.color_rgb.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))throw new Error("Invalid asset color");
   const data=new DataView(buffer);
   if(buffer.byteLength<84)throw new Error('Truncated STL');
   const count=data.getUint32(80,true);
@@ -111,7 +117,7 @@ export function authoredMesh(asset:RustAsset,buffer:ArrayBuffer):Asset {
   const id=assetKey(asset),part=id+'/mesh';
   return {id,name:asset.id+' v'+asset.filesystem_version,schemaVersion:1,units:'m',upAxis:'Y',originOffset:[0,0,0],dimensions:asset.dimensions_xyz_m,
     source:{kind:'step',filename:'model.step (STL preview)',digest:asset.source_digest},
-    parts:[{id:part,name:'Authored geometry',vertices,indices,color:[.72,.79,.65],metadata:{asset_id:asset.id,filesystem_version:String(asset.filesystem_version),manifest_digest:asset.source_digest}}],
+    parts:[{id:part,name:'Authored geometry',vertices,indices,color:asset.color_rgb?[...asset.color_rgb]:[1,1,1],metadata:{asset_id:asset.id,filesystem_version:String(asset.filesystem_version),manifest_digest:asset.source_digest}}],
     hierarchy:{id:id+'/root',name:'Authored asset',partIds:[part],children:[]},warnings:[]};
 }
 /** Load all required versions before swapping a displayed snapshot. */

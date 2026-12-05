@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { parseAsset } from '../../src/sdk/assets';
-import { loadScene, parseScene, serializeScene, editScene, makeManifest } from '../../src/sdk/scene';
+import { loadScene, parseScene, serializeScene, makeManifest } from '../../src/sdk/scene';
 import { compileSpaceIR, validateSpaceIR } from '../../src/sdk/space-ir';
 
 const fixture = JSON.parse(await readFile(new URL('../../packages/space-ir/fixtures/SPACE-001.json', import.meta.url), 'utf8'));
@@ -17,9 +17,7 @@ test('deterministic SpaceIR compilation and complete portable scene roundtrip', 
   const restored = await loadScene(encoded);
   assert.equal(serializeScene(restored), encoded);
   assert.deepEqual(restored.items.map(i => i.asset.parts), a.workspace.items.map(i => i.asset.parts));
-  const edited = editScene(encoded, draft => { draft.instances[0].position[0] += 1; });
-  assert.notEqual(edited.instances[0].position[0], parseScene(encoded).instances[0].position[0]);
-  assert.throws(() => editScene(encoded, draft => { draft.units = 'mm' as 'm'; }));
+  assert.throws(() => parseScene({...JSON.parse(encoded), units:'mm'}));
   const invalid = structuredClone(fixture); invalid.frames[0].units = 'px';
   assert.equal(validateSpaceIR(invalid).valid, false);
   await assert.rejects(compileSpaceIR(invalid));

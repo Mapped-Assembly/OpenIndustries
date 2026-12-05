@@ -18,12 +18,13 @@ function run(command, args, cwd = consumer) {
 }
 try {
   const packed = JSON.parse(run(npm, ['pack', '--ignore-scripts', '--json', '--pack-destination', consumer], root))[0];
-  assert.ok(packed.bundled.includes('@openindustries/material-science'));
-  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors', 'runtime', 'openforma', 'rust', 'rust-runtime']) {
+  assert.ok(packed.bundled.includes('@forma/runtime'));
+  assert.ok(!packed.files.some(file => /server\/(simulation|game-|local-scene)|services\/embodied/.test(file.path)));
+  for (const entry of ['scene', 'assets', 'space-ir', 'renderer', 'sensors', 'runtime', 'rust']) {
     assert.ok(packed.files.some(file => file.path === `dist-sdk/${entry}.js`));
     assert.ok(packed.files.some(file => file.path === `dist-sdk/types/src/sdk/${entry}.d.ts`));
   }
-  assert.ok(packed.files.some(file => file.path === 'node_modules/@openindustries/material-science/dist/engine.js'));
+  assert.ok(packed.files.some(file => file.path === 'node_modules/@forma/runtime/index.js'));
   await writeFile(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
   console.log('Installing packed artifact in', consumer);
   run(npm, ['install', '--no-audit', '--no-fund', join(consumer, packed.filename), 'typescript@5.9.3', '@types/node@22']);
@@ -32,19 +33,15 @@ try {
   await writeFile(join(consumer, 'consumer.mjs'), `
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseScene, loadScene, serializeScene, editScene } from 'open-industries/scene';
+import { parseScene, loadScene, serializeScene } from 'open-industries/scene';
 import { parseAsset } from 'open-industries/assets';
 import { compileSpaceIR } from 'open-industries/space-ir';
 import { createViewport } from 'open-industries/renderer';
-import { OpenFormaClient, observeOpenForma } from 'open-industries/openforma';
-import { mapJointObservations } from 'open-industries/runtime';
 import { RustSceneSession } from 'open-industries/rust';
-import { BoundMachineSession, bindSceneMachine } from 'open-industries/rust-runtime';
-assert.equal(typeof BoundMachineSession, 'function');assert.equal(typeof bindSceneMachine, 'function');
 assert.equal(typeof RustSceneSession, 'function');
-assert.equal(typeof OpenFormaClient, 'function');
-assert.equal(typeof observeOpenForma, 'function');
-assert.equal(typeof mapJointObservations, 'function');
+import { openRuntime, openWorkerRuntime } from 'open-industries/runtime';
+assert.equal(typeof openRuntime, 'function');
+assert.equal(typeof openWorkerRuntime, 'function');
 import { validateImageSize } from 'open-industries/sensors';
 assert.equal(typeof document, 'undefined');
 const compiled = await compileSpaceIR(JSON.parse(await readFile('space.json', 'utf8')));
@@ -54,35 +51,19 @@ assert.ok(parseScene(serialized).instances.length > 0);
 assert.ok(parseAsset(compiled.workspace.items[0].asset).parts.length > 0);
 assert.equal(typeof createViewport, 'function');
 assert.throws(() => validateImageSize(0, 10));
-assert.throws(() => editScene(serialized, draft => { draft.room = [0,0,0]; }));
+assert.throws(() => parseScene({...JSON.parse(serialized), room:[0,0,0]}));
 `);
   run(process.execPath, ['consumer.mjs']);
-  if (process.env.OPENFORMA_CHECKOUT) {
-    const previous = process.env.OI_OPENFORMA_ENTRY;
-    process.env.OI_OPENFORMA_ENTRY = join(consumer, 'node_modules/open-industries/dist-sdk/openforma.js');
-    try { console.log(run(process.execPath, [join(root, 'scripts/sdk-openforma-integration.mjs')])); }
-    finally { if (previous === undefined) delete process.env.OI_OPENFORMA_ENTRY; else process.env.OI_OPENFORMA_ENTRY = previous; }
-  }
-  if (process.env.OPENFORMA_CONTROL) {
-    await copyFile(join(root, 'scripts/sdk-sync-integration.mjs'), join(consumer, 'sync-integration.mjs'));
-    await copyFile(join(root, 'tests/sdk/fixtures/openforma-machines.json'), join(consumer, 'sync-machines.json'));
-    console.log(run(process.execPath, ['sync-integration.mjs']));
-  }
   // Verify the bundled private dependency is physically complete and resolvable.
-  run(process.execPath, ['--input-type=module', '-e', `import {createRequire} from 'node:module'; import {pathToFileURL} from 'node:url'; const r=createRequire(import.meta.resolve('open-industries/package.json')); await import(pathToFileURL(r.resolve('@openindustries/material-science/engine')).href);`]);
   run(process.execPath, ['node_modules/open-industries/cli/openindustries.mjs', '--help']);
   assert.ok((await readFile(join(consumer, 'node_modules/open-industries/public/vendor/occt-import-js.wasm'))).length > 1000);
-  // The default persistent backend and CLI remain usable without the optional peer.
+  // Packaged forwarding fails closed without a configured Rust authority.
   await writeFile(join(consumer, 'local.mjs'), `
 import assert from 'node:assert/strict';
 import { tsImport } from 'tsx/esm/api';
-import { loadSupabase } from './node_modules/open-industries/src/lib/optional-supabase.mjs';
-await assert.rejects(loadSupabase(), /Install @supabase/);
-process.env.OI_SCENE_TOOLS_ENABLED = 'true';
-delete process.env.OI_SCENE_BACKEND; delete process.env.ASTRA_SCENE_BACKEND;
-const { callSceneTool } = await tsImport('./node_modules/open-industries/server/mcp-scenes.ts', import.meta.url);
-const result = await callSceneTool(process.cwd(), 'astra.list_scene_assets', { version: 1 });
-assert.ok(result.assets.length > 0);
+for (const key of Object.keys(process.env)) if (key.startsWith('OI_') || key.startsWith('ASTRA_')) delete process.env[key];
+const { callRustTool } = await tsImport('./node_modules/open-industries/server/mcp-rust.ts', import.meta.url);
+await assert.rejects(callRustTool('astra.rust_scene_snapshot', {}), error => error.code === 'NOT_CONFIGURED');
 `);
   run(process.execPath, ['local.mjs']);
 
@@ -91,15 +72,9 @@ import { loadScene, serializeScene, type Workspace } from 'open-industries/scene
 import { parseAsset, type Asset } from 'open-industries/assets';
 import { compileSpaceIR, type SpaceIR } from 'open-industries/space-ir';
 import { createViewport, type ViewportFrame } from 'open-industries/renderer';
-import { OpenFormaClient, observeOpenForma, type RuntimeTransport } from 'open-industries/openforma';
 import { RustSceneSession, type RustAssetJobRequest, type RustAssetPublication } from 'open-industries/rust';
 export const submitAsset = (session: RustSceneSession, job: RustAssetJobRequest) => session.submitAssetJob(job);
 export const publishAsset = (session: RustSceneSession, request: RustAssetPublication) => session.publishAsset(request);
-import { BoundMachineSession, type SceneMachineBinding } from 'open-industries/rust-runtime';
-export const bound = (scene: RustSceneSession, binding: SceneMachineBinding) => new BoundMachineSession(scene, {endpoint:'http://localhost:8001',machineId:binding.machine_id}, binding);
-import type { Telemetry, RuntimeView, RuntimeSynchronizer } from 'open-industries/runtime';
-export const observe = (): RuntimeSynchronizer => observeOpenForma({endpoint:'http://localhost:1234',machineId:'fixture'});
-export const connect = (transport: RuntimeTransport) => new OpenFormaClient({endpoint: 'http://localhost:1234', machineId: 'fixture', transport});
 import type { SyntheticCameraObservation } from 'open-industries/sensors';
 export async function consume(input: SpaceIR, host: HTMLElement): Promise<SyntheticCameraObservation> {
   const compiled = await compileSpaceIR(input);
@@ -118,14 +93,16 @@ export * from 'open-industries/space-ir';
 export * from 'open-industries/renderer';
 export * from 'open-industries/sensors';
 export * from 'open-industries/runtime';
-export * from 'open-industries/openforma';
 `);
   await build({ configFile: false, root: consumer, logLevel: 'warn', build: { write: false, lib: { entry: resolve(consumer, 'browser.ts'), formats: ['es'] } }, plugins: [{
     name: 'assert-portable-graph',
     generateBundle() {
       for (const id of this.getModuleIds()) {
         assert.ok(!id.includes(root), `Consumer reached checkout: ${id}`);
-        assert.doesNotMatch(id, /supabase|cloud-storage|react-dom|express|__vite-browser-external|node:/);
+        // Emscripten's Node-only loader branches are replaced with an empty Vite shim.
+        // Actual browser execution is covered by wasm-runtime-test.mjs.
+        if (id === '__vite-browser-external') continue;
+        assert.doesNotMatch(id, /supabase|cloud-storage|react-dom|express|node:/);
       }
     },
   }] });
@@ -133,15 +110,5 @@ export * from 'open-industries/openforma';
     const { testBrowserConsumer } = await import('./sdk-browser-consumer.mjs');
     await testBrowserConsumer(consumer);
   }
-  // Explicit installation restores cloud client creation without contacting a service.
-  run(npm, ['install', '--no-audit', '--no-fund', '@supabase/supabase-js@^2.116.0']);
-  run(process.execPath, ['--input-type=module', '-e', `
-import assert from 'node:assert/strict';
-import { client } from './node_modules/open-industries/cli/session.mjs';
-process.env.VITE_SUPABASE_URL = 'http://127.0.0.1:9';
-process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'fixture-public-key';
-const cloud = await client();
-assert.equal(typeof cloud.storage.from, 'function');
-`]);
   console.log(JSON.stringify({ passed: true, packedBytes: packed.size, unpackedBytes: packed.unpackedSize, files: packed.files.length, bundled: packed.bundled }));
 } finally { await rm(consumer, { recursive: true, force: true }); }

@@ -1,8 +1,0 @@
-node_modules/
-dist/
-public/
-results/
-.venv/
-__pycache__/
-wheels/
-install-report.json
