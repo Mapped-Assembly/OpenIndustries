@@ -12,14 +12,15 @@ const archive=process.env.FORMA_WORKSPACE_ARCHIVE;
 if(!archive)throw new Error('Set FORMA_WORKSPACE_ARCHIVE');
 const work=await mkdtemp(path.join(tmpdir(),'forma-installed-workspace-'));
 const project=path.join(work,'project with spaces'),bundle=path.join(work,'forma-demo');
-const executable=path.join(bundle,'.forma-venv/bin/forma');
+const windows=process.platform==='win32';
+const executable=path.join(bundle,windows?'.forma-venv/Scripts/forma.exe':'.forma-venv/bin/forma');
 const evidence=path.resolve('test-results/installed-workspace');await mkdir(evidence,{recursive:true});
 const env={...process.env,PYTHONPATH:'',PIP_NO_INDEX:'1'};
 let child,browser,page,info;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 /** Invoke the public bootstrap once; subsequent starts use the installed forma command. */
 async function start(first=false){
- child=spawn(first?'python3':executable,first?[path.join(bundle,'run-forma.py'),'start','--workspace',project,'--no-browser']:['start','--workspace',project,'--no-browser'],{cwd:work,env,stdio:['ignore','pipe','pipe']});
+ child=spawn(first?(process.env.FORMA_PYTHON||'python'):executable,first?[path.join(bundle,'run-forma.py'),'start','--workspace',project,'--no-browser']:['start','--workspace',project,'--no-browser'],{cwd:work,env,stdio:['ignore','pipe','pipe']});
  let logs='',timer;child.stderr.on('data',s=>logs=(logs+s).slice(-12000));
  const lines=createInterface({input:child.stdout});
  try{
@@ -28,9 +29,9 @@ async function start(first=false){
  }finally{clearTimeout(timer);lines.close();}
 }
 /** Stop the launcher without separately managing any service. */
-async function stop(){if(child?.exitCode===null){const done=once(child,'exit');child.kill('SIGTERM');const [code]=await done;assert.equal(code,0);}}
+async function stop(){if(child?.exitCode===null){const done=once(child,'exit');execFileSync(executable,['stop','--workspace',project],{cwd:work,env,timeout:60000});const [code]=await done;assert.equal(code,0);}}
 try{
- execFileSync('tar',['xzf',path.resolve(archive),'-C',work]);
+ execFileSync(process.env.FORMA_PYTHON||'python',['-c',"import sys,tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2],filter='data')",path.resolve(archive),work]);
  await start(true);
  const first=info,raw=new RustClient(info.endpoint);
  const scene=new RustSceneSession({endpoint:info.endpoint,workspaceId:info.identity.workspace_id,sceneId:info.scene_id,readOnly:false});
