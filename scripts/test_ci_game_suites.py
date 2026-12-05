@@ -90,7 +90,7 @@ class GameSuiteTests(unittest.TestCase):
         self.assertIn("if (v !== '1.63.0')", browser)
         self.assertIn('"$GITHUB_WORKSPACE" >> "$GITHUB_ENV"', browser)
         self.assertNotIn("playwright install", browser)
-        self.assertIn("          ref: 831085fec8a2638ef8a668b5d8de195bb1462bfb", browser.splitlines())
+        self.assertIn("          ref: 344b547ad3a5f923444358bb3bb6c2bb80ba301b", browser.splitlines())
         self.assertNotIn("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH", browser)
         self.assertRegex(runtime, r"(?m)^  pull_request:\s*$")
         self.assertNotRegex(runtime, r"(?m)^    paths(?:-ignore)?:")

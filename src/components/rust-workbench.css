@@ -22,3 +22,5 @@ main.rust-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-tem
 
 .rust-viewport-status{position:absolute;top:12px;left:12px;right:12px;z-index:3;width:fit-content;max-width:calc(100% - 24px);display:flex;flex-direction:column;gap:4px;padding:8px 12px;border:1px solid #506755;border-radius:6px;background:#14201bf2;color:#ebf3e8;font-size:12px;line-height:1.5;overflow-wrap:anywhere;pointer-events:none}
 .rust-viewport-status span+span{font-size:11px;color:#c8d5c6}
+
+.rust-item{width:160px;min-width:0}.rust-hierarchy .rust-item-card{width:100%;min-width:0;padding:0;overflow:hidden}.rust-item-card img,.rust-item-placeholder{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:#192322}.rust-item-card>span:last-child{padding:8px;overflow-wrap:anywhere}.rust-item-placeholder{padding:20px 8px;font-size:11px}.rust-item details{margin:6px 0}.rust-item details button{display:block;width:100%;text-align:left;font-size:11px;margin-top:5px;overflow-wrap:anywhere}.rust-item details button[aria-pressed=true]{border-color:#c8ef82}.rust-item summary{font-size:11px}@media(max-width:450px){.rust-item{width:calc(50% - 5px)}}

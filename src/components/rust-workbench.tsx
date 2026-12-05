@@ -10,6 +10,7 @@ import {bindingBodies} from '../sdk/rust-runtime';
 import {worldMatrix} from '../lib/rust-scene';
 import {observedJointScene,type RuntimeObservation} from '../lib/rust-runtime-view';
 import { RustRuntimePanel } from './rust-runtime-panel';
+import { RustItemHierarchy } from './rust-item-hierarchy';
 import { RustAssetJobs } from './rust-asset-jobs';
 
 type Draft = {scene:RustScene;action:Record<string,unknown>;revision:number};
@@ -19,6 +20,7 @@ export function RustWorkbench() {
   const [sceneId,setSceneId]=useState(new URLSearchParams(location.search).get('scene')??'room-table');
   const [scene,setScene]=useState<RustScene|null>(null),[caps,setCaps]=useState<RustCapabilities|null>(null);
   const [draft,setDraft]=useState<Draft|null>(null),[selection,setSelection]=useState<Target|null>(null);
+  const [selectedItem,setSelectedItem]=useState<string|null>(null);
   const [mode,setMode]=useState<'3d'|'plan'>('3d'),[edit,setEdit]=useState(false),[readOnly,setReadOnly]=useState(false);
   const [durable,setDurable]=useState(false);
   const geometry=useRef(new Map<string,Asset>());
@@ -36,6 +38,8 @@ export function RustWorkbench() {
   if(shown&&observation&&connected&&!geometryError&&!draft){try{visual=observedJointScene(shown,observation);}catch(e){motionError=(e as Error).message;}}
   const visualProjection=visual?renderScene(visual,geometry.current):null;
   const projection=shown?renderScene(shown,geometry.current):null;
+  const item=shown?.items?.find(item=>item.id===selectedItem);
+  const selectedInstances=item?.instance_ids.map(id=>projection?.targets.findIndex(t=>t.kind==='instance'&&t.id===id)??-1);
   const selected=projection?.targets.findIndex(t=>t.kind===selection?.kind&&t.id===selection.id)??-1;
   const node=shown&&selection?[...shown.instances,...shown.regions].find(n=>n.id===selection.id):undefined;
   const writable=connected&&!!caps?.edits_enabled&&edit&&!readOnly&&!busy&&!pending&&!geometryError;
@@ -48,6 +52,7 @@ export function RustWorkbench() {
     const previous=latest.current;
     if(previous&&next.instances.some(i=>{const old=previous.instances.find(n=>n.id===i.id);return old&&old.asset_version!==i.asset_version;}))setSelectedPart(-1);
     latest.current=next;setScene(next);
+    setSelectedItem(old=>next.items?.some(item=>item.id===old)?old:null);
     const selectionScene=draftRef.current?.revision===next.revision?draftRef.current.scene:next;
     setSelection(old=>old&&[...selectionScene.instances,...selectionScene.regions].some(n=>n.id===old.id)?old:null);
     return true;
@@ -70,7 +75,7 @@ export function RustWorkbench() {
   useEffect(()=>{const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'){setDraft(null);draftRef.current=null;}};window.addEventListener('keydown',cancel);return()=>window.removeEventListener('keydown',cancel);},[]);
   async function connect(file?:File,openSaved=false,newScene=false) {
     if(locked.current)return;locked.current=true;setBusy(true);setError('');setDraft(null);setPending(null);
-    const token=++sequence.current;session.current=null;setConnected(false);geometry.current=new Map();setScene(null);latest.current=null;setGeometryError('');setHeadRevision(null);
+    const token=++sequence.current;setSelectedItem(null);session.current=null;setConnected(false);geometry.current=new Map();setScene(null);latest.current=null;setGeometryError('');setHeadRevision(null);
     try {
       const client=new RustClient(endpoint);
       const health=await client.request<{protocol_version:string;schema_version:string;durable:boolean}>('/health');
@@ -123,6 +128,7 @@ export function RustWorkbench() {
     }finally{locked.current=false;setBusy(false);}
   }
   function select(index:number,part=-1) {
+    setSelectedItem(null);
     if(!projection)return;
     const target=projection.targets[index];
     if(target?.id!==selection?.id){setDraft(null);draftRef.current=null;}
@@ -147,6 +153,7 @@ export function RustWorkbench() {
   }
   function createRegion() {
     if(!writable||!scene||!caps?.operations.includes('create_region'))return;
+    setSelectedItem(null);
     const next=structuredClone(scene),id=crypto.randomUUID();
     // Scene-relative initially; parent-relative regions received from Rust remain supported.
     const region={id,name:'Work zone',parent_id:null,transform:{translation_m:[0,.01,0] as [number,number,number],rotation_xyz_deg:[0,0,0] as [number,number,number]},size_xz_m:[1,1] as [number,number]};
@@ -188,18 +195,19 @@ export function RustWorkbench() {
           {status&&<span>{status}</span>}
         </div>
         {projection?(mode==='3d'?<WorkspaceViewer workspace={visualProjection!.workspace} selected={selected} selectedPart={selectedPart} time={null} focus={0} focusSelection={false} region={null}
-          onSelect={select} profile="lite" cameraDamping={false} overview={{position:[shown!.room_width_depth_height_m[0]*.9,Math.max(...shown!.room_width_depth_height_m)*.75,shown!.room_width_depth_height_m[1]*.9],target:[0,0,0]}} sessionKey={scene!.id} sceneRevision={scene!.revision}/>:
-          <PlanViewer workspace={projection.workspace} selected={selected} time={null} readOnly={!writable} onSelect={i=>select(i)} onMove={move}
+          onSelect={select} selectedInstances={selectedInstances} profile="lite" cameraDamping={false} overview={{position:[shown!.room_width_depth_height_m[0]*.9,Math.max(...shown!.room_width_depth_height_m)*.75,shown!.room_width_depth_height_m[1]*.9],target:[0,0,0]}} sessionKey={scene!.id} sceneRevision={scene!.revision}/>:
+          <PlanViewer workspace={projection.workspace} selected={selected} selectedInstances={selectedInstances} time={null} readOnly={!writable||!!item} onSelect={i=>select(i)} onMove={move}
             onRotate={(i,angle)=>{const target=projection.targets[i];const item=[...shown!.instances,...shown!.regions].find(n=>n.id===target.id)!;stageTarget(target,{...item.transform,rotation_xyz_deg:[item.transform.rotation_xyz_deg[0],item.transform.rotation_xyz_deg[1]+angle,item.transform.rotation_xyz_deg[2]]});}}
             onCancelGesture={()=>setDraft(null)} resizeHandle={handle&&selection?{point:handle,onResize:(x,z)=>stageTarget(selection,node!.transform,resizeInPlan(shown!,selection.id,x,z))}:undefined}/>):<p>Connect to a scene or load an OI scene file. Allow this UI origin when starting forma-service: <code>--allow-origin {location.origin}</code></p>}
         {observation&&bindingBodies(observation.binding).some(b=>b.joint)&&<div data-testid="runtime-motion" data-position={JSON.stringify(visual?.instances.find(i=>i.id===bindingBodies(observation.binding)[0].instance_id)?.transform.translation_m)} data-world-positions={JSON.stringify(visual&&Object.fromEntries(bindingBodies(observation.binding).map(b=>[b.instance_id,worldMatrix(visual,b.instance_id).elements.slice(12,15)])))}>{motionError||(!observation.fresh||!connected||geometryError?'Last observation is stale — no live motion':'CAD driven by one observed joint snapshot')}</div>}
         <div className="rust-preview">{draft?'Preview only — Apply to commit, Cancel or Escape to discard.':'Select in the viewport or hierarchy. Use 2D Plan to drag or resize.'}</div>
       </div>
-      <aside className="rust-hierarchy" aria-label="Assets and work zones"><div className="eyebrow">ASSETS / WORK ZONES</div>
-        {projection?.workspace.items.map((item,i)=><button className={'asset '+(selected===i?'active':'')} key={item.id} aria-pressed={selected===i} onClick={()=>select(i)}>{item.name}{shown?.instances.find(n=>n.id===item.id)?.asset_version!==undefined&&<small> · v{shown.instances.find(n=>n.id===item.id)!.asset_version}</small>}</button>)}
-      </aside>
+      {shown&&projection&&<RustItemHierarchy scene={shown} workspace={projection.workspace} selection={selection} selectedItem={selectedItem}
+        onItem={id=>{setSelectedItem(id);setSelection(null);setSelectedPart(-1);setDraft(null);draftRef.current=null;}}
+        onComponent={target=>{setSelectedItem(null);select(projection.targets.findIndex(t=>t.kind===target.kind&&t.id===target.id));}}/>}
       <aside className="rust-inspector" aria-label="Rust inspector">
-        <h2>{node?.name??'Inspector'}</h2>
+        <h2>{item?.name??node?.name??'Inspector'}</h2>
+        {item&&<p>{item.instance_ids.length} components selected. Expand Components to inspect or edit an individual part.</p>}
         {selection?.kind==='instance'&&<p data-testid="selected-asset-version">{scene?.instances.find(i=>i.id===selection.id)?.asset_id} · {scene?.instances.find(i=>i.id===selection.id)?.asset_version!==undefined?'v'+scene.instances.find(i=>i.id===selection.id)!.asset_version:'Imported version'}</p>}
         {session.current&&scene&&<RustAssetJobs key={'assets/'+session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
         {scene&&<RustRuntimePanel key={'runtime/'+session.current?.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError} onObservation={setObservation}/> }
