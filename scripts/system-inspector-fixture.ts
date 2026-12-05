@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { finalizeAsset, type Part, type Vec3 } from '../src/lib/scene.ts';
 import { meshFingerprint, readSystemInspection } from '../src/lib/system-inspection.ts';
 import { emptyWorkspace } from '../src/lib/workspace.ts';
-import { oiProjectJSON } from '../src/lib/project-files.ts';
+import { serializeScene as oiProjectJSON } from '../src/sdk/scene.ts';
 
 /** Reproducible, explicitly illustrative pump–tank–irrigation scene; no performance predictions. */
 export async function inspectorFixture() {

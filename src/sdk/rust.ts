@@ -28,7 +28,9 @@ export class RustClient {
   readonly endpoint: string;
   private identity: {version:string;workspace_id:string;session_id:string}|null=null;
   private handshake: Promise<unknown>|null=null;
+  private local: any=null;
   constructor(endpoint:string, private expectedWorkspaceId?:string) {
+    if(endpoint==='wasm'){this.endpoint='wasm';return;}
     const url=new URL(endpoint);
     if(url.protocol!=='http:'||!['localhost','127.0.0.1'].includes(url.hostname)||!url.port||url.username||url.password||url.search||url.hash||url.pathname!=='/')
       throw new Error('Enter the loopback endpoint printed by forma-service, including its port.');
@@ -54,6 +56,23 @@ export class RustClient {
   }
   /** JSON and binary requests share the same identity, timeout and error boundary. */
   async request<T>(path:string, body?:unknown):Promise<T> {
+    if(this.endpoint==='wasm') {
+      const request=body as any;
+      if(path==='/health')return {protocol_version:'1',schema_version:'0.1.0',durable:false} as T;
+      try {
+        if(path==='/v1/scenes') {
+          const {openScene}=await import('@forma/runtime');
+          const next=await openScene(request.document,request.scene_id??request.document.id);
+          this.local?.free();this.local=next;return {scene:JSON.parse(next.snapshot())} as T;
+        }
+        if(!this.local)throw new Error('Import an OI project or create a scene first.');
+        const scene=JSON.parse(this.local.snapshot()),prefix='/v1/scenes/'+encodeURIComponent(scene.id);
+        if(path===prefix)return {scene} as T;
+        if(path===prefix+'/capabilities')return {capabilities:JSON.parse(this.local.capabilities())} as T;
+        if(path===prefix+'/commands')return {receipt:JSON.parse(this.local.apply(JSON.stringify(body)))} as T;
+        throw new Error('This operation requires the native authoring service.');
+      }catch(e){throw new RustError(String(e),'WASM',400);}
+    }
     const response=await this.response(path,body);
     let value;try{value=await response.json();}catch{throw new RustError('Invalid service response; outcome may be uncertain.','PROTOCOL');}
     if(path==='/health') {
@@ -70,6 +89,8 @@ export class RustClient {
   async binary(path:string):Promise<ArrayBuffer> {
     return (await this.response(path,undefined,15000)).arrayBuffer();
   }
+  /** Release the browser-owned Rust scene. */
+  dispose(){this.local?.free();this.local=null;}
   snapshot(id:string) {return this.request<{scene:RustScene}>('/v1/scenes/'+encodeURIComponent(id));}
   capabilities(id:string) {return this.request<{capabilities:RustCapabilities}>('/v1/scenes/'+encodeURIComponent(id)+'/capabilities');}
   submit(command:Command) {return this.request('/v1/scenes/'+encodeURIComponent(command.scene_id)+'/commands',command);}

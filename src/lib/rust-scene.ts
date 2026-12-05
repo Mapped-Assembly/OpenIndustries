@@ -30,7 +30,6 @@ function poseFromMatrix(matrix:Matrix4) {
 export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=new Map()):{workspace:Workspace;targets:Target[]} {
   if(!['0.1.0','0.2.0','0.3.0','0.4.0'].includes(scene.schema_version)||scene.coordinates.units!=='m'||scene.coordinates.up_axis!=='Y'||scene.coordinates.handedness!=='right'
     ||!Number.isSafeInteger(scene.revision)||scene.revision<0)throw new Error('Unsupported Rust snapshot version or coordinates');
-  if(scene.instances.length+scene.regions.length>128)throw new Error('Scene exceeds supported editor size');
   const ids=new Set<string>();
   for(const node of [...scene.instances,...scene.regions]) {if(ids.has(node.id))throw new Error('Duplicate scene target');ids.add(node.id);}
   const original=readManifest(scene.source_oi??{format:'astra.scene',version:1,units:'m',upAxis:'Y',room:scene.room_width_depth_height_m,assets:[],instances:[],animation:{duration:3,loop:false,tracks:[]}});

@@ -1,8 +1,0 @@
-{
-  "name": "oi-independent-consumer-benchmark",
-  "private": true,
-  "type": "module",
-  "scripts": {"build": "vite build", "test": "node e2e.mjs"},
-  "dependencies": {"open-industries": "0.2.0", "three": "0.180.0"},
-  "devDependencies": {"vite": "6.4.1", "playwright": "1.55.0"}
-}

@@ -5,11 +5,7 @@
     "checkJs": false
   },
   "include": [
-    "server/mcp-scenes.ts",
-    "server/local-scene-api.ts",
-    "server/mcp-game.ts",
-    "server/mcp-simulation.ts",
-    "src/**/*.d.ts",
-    "server/mcp-rust.ts"
+    "server/mcp-rust.ts",
+    "src/**/*.d.ts"
   ]
 }

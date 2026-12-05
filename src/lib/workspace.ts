@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, Euler, Matrix4, Quaternion, MathUtils, Vector3 } from 'three';
+import { BoxGeometry } from 'three';
 import type { Asset, Vec3 } from './scene';
 import { parseAsset } from './portable-asset';
 import { scrubPortableData } from './portable-data.mjs';
@@ -26,63 +26,10 @@ export function canonicalJSON(value: unknown): string {
   const order=(v:unknown):unknown=>Array.isArray(v)?v.map(order):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([,item])=>item!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,order(item)])):v;
   return JSON.stringify(order(value));
 }
-export function appendAssets(workspace: Workspace, assets: Asset[], cloudVersionId?: string): Workspace {
-  let items = [...workspace.items];
-  for (const asset of assets) {
-    const canRepair = (item: SceneItem) => item.missing && item.asset.id === asset.id && (!item.cloudVersionId || item.cloudVersionId === cloudVersionId);
-    const missing = items.some(canRepair);
-    if (missing) {
-      for (const item of items.filter(canRepair)) assertSourceMatches({ ...item.asset, projectRevision: item.asset.formProject?.revision }, asset);
-      items = items.map(item => canRepair(item) ? { ...item, asset, missing: false, cloudVersionId } : item);
-      continue;
-    }
-    const right = items.length ? Math.max(...items.map(item => {
-      const [x,y,z]=item.asset.dimensions;
-      const box=new Box3(new Vector3(-x/2,0,-z/2),new Vector3(x/2,y,z/2));
-      const matrix=new Matrix4().compose(new Vector3(...item.position),new Quaternion().setFromEuler(new Euler(...item.rotation.map(MathUtils.degToRad) as Vec3)),new Vector3(1,1,1));
-      return box.applyMatrix4(matrix).max.x;
-    })) : -asset.dimensions[0] / 2 - .25;
-    items.push({ id: crypto.randomUUID(), asset, name: asset.name, position: [right + .25 + asset.dimensions[0] / 2, 0, 0], rotation: [0, 0, 0], visible: true, cloudVersionId });
-  }
-  return { ...workspace, items };
-}
-
-function sample(track: Track, time: number): Pose {
-  const keys = [...track.keys].sort((a, b) => a.time - b.time);
-  if (time <= keys[0].time) return keys[0];
-  if (time >= keys[keys.length - 1].time) return keys[keys.length - 1];
-  const right = keys.findIndex(key => key.time > time); const a = keys[right - 1]; const b = keys[right];
-  const t = (time - a.time) / (b.time - a.time);
-  const qa = new Quaternion().setFromEuler(new Euler(...a.rotation.map(MathUtils.degToRad) as Vec3));
-  const qb = new Quaternion().setFromEuler(new Euler(...b.rotation.map(MathUtils.degToRad) as Vec3));
-  const euler = new Euler().setFromQuaternion(qa.slerp(qb, t));
-  return { position: a.position.map((n, i) => n + (b.position[i] - n) * t) as Vec3,
-    rotation: [euler.x, euler.y, euler.z].map(MathUtils.radToDeg) as Vec3 };
-}
-/** Visibility is a held value: omitted keys inherit the last explicit key or base layout. */
-function sampleVisibility(track: Track, time: number, base: boolean): boolean {
-  let latest: Keyframe | undefined;
-  for (const key of track.keys) {
-    if (key.visible !== undefined && key.time <= time && (!latest || key.time > latest.time)) latest = key;
-  }
-  return latest?.visible ?? base;
-}
-export function evaluateWorkspace(items: SceneItem[], animation: Animation, time: number | null): EvaluatedPose[] {
-  return items.map(item => {
-    let pose: Pose = item; let visible = item.visible; const parts: Record<string, Pose> = {};
-    if (time !== null) for (const track of animation.tracks) {
-      if (track.instanceId !== item.id || !track.keys.length) continue;
-      if (track.partId) parts[track.partId] = sample(track, time);
-      else { pose = sample(track, time); visible = sampleVisibility(track, time, item.visible); }
-    }
-    return { position: [...pose.position], rotation: [...pose.rotation], visible, parts };
-  });
-}
-export function writeKeyframe(animation: Animation, instanceId: string, partId: string | undefined, key: Keyframe): Animation {
-  const id = `${instanceId}:${partId ?? 'instance'}`;
-  const track = animation.tracks.find(t => t.id === id) ?? { id, instanceId, partId, keys: [] };
-  const keys = [...track.keys.filter(k => k.id !== key.id && Math.abs(k.time - key.time) > .0001), key].sort((a, b) => a.time - b.time);
-  return { ...animation, tracks: [...animation.tracks.filter(t => t.id !== id), { ...track, keys }] };
+/** Project already committed poses. OI never evaluates motion or completion. */
+export function evaluateWorkspace(items: SceneItem[], animation: Animation, _time: number | null): EvaluatedPose[] {
+  if (animation.tracks.length) throw new Error('Authored motion requires a FormaRust runtime; pass observed frames to the viewport.');
+  return items.map(item => ({position: [...item.position], rotation: [...item.rotation], visible: item.visible, parts: {}}));
 }
 
 export function makeManifest(workspace: Workspace, bundle = false): SceneManifest {
@@ -103,7 +50,7 @@ const validString = (v: unknown): v is string => typeof v === 'string' && v.leng
 export function readManifest(value: unknown): SceneManifest {
   const m = scrubPortableData(value) as SceneManifest;
   if (!m || m.format !== 'astra.scene' || m.version !== 1 || m.units !== 'm' || m.upAxis !== 'Y' || !validVector(m.room) || !m.room.every(n => n >= 1 && n <= 100)
-      || !Array.isArray(m.assets) || m.assets.length > 1000 || !Array.isArray(m.instances) || m.instances.length > 1000) throw new Error('Unsupported or invalid OpenIndustries scene manifest.');
+      || !Array.isArray(m.assets) || m.assets.length > 1000 || !Array.isArray(m.instances)) throw new Error('Unsupported or invalid OpenIndustries scene manifest.');
   const assetIds = new Set<string>();
   for (const asset of m.assets) {
     if (!validString(asset.id) || assetIds.has(asset.id) || !validString(asset.name) || !validVector(asset.dimensions) || asset.dimensions.some(n => n < 0)

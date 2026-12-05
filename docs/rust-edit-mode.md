@@ -4,9 +4,7 @@ For generated asset versions, design edits, job status and automatic geometry re
 
 Implements the OI consumer portion of [FormaRust #5](https://github.com/Mapped-Assembly/FormaRust/issues/5).
 Use `/?runtime=rust` or the **Rust edit mode** link in the ordinary workspace header.
-This mode mounts a separate session component: the legacy App, cloud initialization,
-autosave, local-scene synchronization and legacy mutation handlers do not mount.
-The existing WorkspaceViewer, PlanViewer, picking and ProjectInspector are reused.
+This is the default viewer. The legacy App, cloud autosave, local-scene synchronization and local mutation handlers have been deleted.
 
 ## Start and connect
 
@@ -58,9 +56,7 @@ Exact bundled geometry is required: the source archive supplies geometry only,
 while current Rust transforms/regions are authoritative. No source placement replay
 or silent missing-geometry substitution occurs.
 
-State is in memory. No legacy autosave or export controls are presented here; durable
-Rust persistence is tracked separately in FormaRust #6. Switching back to the legacy
-workspace returns to its independent scene and storage lifecycle.
+Browser WASM state is transient. Native scenes are saved by the Rust service when its durable capability is enabled. No OI persistence fallback exists.
 
 ## Verification
 

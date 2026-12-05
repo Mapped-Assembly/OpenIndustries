@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PlanViewer } from './plan-viewer';
 import { WorkspaceViewer } from './workspace-viewer';
 import { ProjectInspector } from './project-inspector';
@@ -6,40 +6,30 @@ import { RustClient, RustError, renderScene, loadSceneGeometry, moveInPlan, resi
   type Command, type Pose, type RustScene, type RustCapabilities, type Target } from '../lib/rust-scene';
 import './rust-workbench.css';
 import type { Asset } from '../lib/scene';
-import {bindingBodies} from '../sdk/rust-runtime';
-import {worldMatrix} from '../lib/rust-scene';
-import {observedJointScene,type RuntimeObservation} from '../lib/rust-runtime-view';
-import { RustRuntimePanel, type DemoObservation } from './rust-runtime-panel';
 import { RustItemHierarchy } from './rust-item-hierarchy';
 import { RustAssetJobs } from './rust-asset-jobs';
 
 type Draft = {scene:RustScene;action:Record<string,unknown>;revision:number};
-/** Explicit Rust-owned session: legacy App, persistence hooks and mutation handlers never mount. */
+/** Render authoritative Rust snapshots and submit explicit commands; retain only UI drafts locally. */
 export function RustWorkbench() {
-  const demoEnabled=new URLSearchParams(location.search).get('demo')==='1';
-  const [demo,setDemo]=useState<DemoObservation|null>(null);
-  const [endpoint,setEndpoint]=useState(new URLSearchParams(location.search).get('endpoint')??'http://127.0.0.1:');
+  const [endpoint,setEndpoint]=useState(new URLSearchParams(location.search).get('endpoint')??'wasm');
   const [sceneId,setSceneId]=useState(new URLSearchParams(location.search).get('scene')??'room-table');
   const [scene,setScene]=useState<RustScene|null>(null),[caps,setCaps]=useState<RustCapabilities|null>(null);
   const [draft,setDraft]=useState<Draft|null>(null),[selection,setSelection]=useState<Target|null>(null);
   const [selectedItem,setSelectedItem]=useState<string|null>(null);
-  const [mode,setMode]=useState<'3d'|'plan'>('3d'),[edit,setEdit]=useState(false),[readOnly,setReadOnly]=useState(demoEnabled);
+  const [mode,setMode]=useState<'3d'|'plan'>('3d'),[edit,setEdit]=useState(false),[readOnly,setReadOnly]=useState(false);
   const [durable,setDurable]=useState(false);
   const geometry=useRef(new Map<string,Asset>());
   const [geometryError,setGeometryError]=useState(''),[headRevision,setHeadRevision]=useState<number|null>(null);
   const refreshTicket=useRef(0);
   const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false);
-  const [error,setError]=useState(''),[status,setStatus]=useState('Connect to a running FormaRust scene.');
+  const [error,setError]=useState(''),[status,setStatus]=useState('Import an OI project into FormaRust WASM, or connect to a native authoring service.');
   const [pending,setPending]=useState<Command|null>(null),[selectedPart,setSelectedPart]=useState(-1);
   const session=useRef<{client:RustClient;id:string}|null>(null);
   const sequence=useRef(0),locked=useRef(false),latest=useRef(scene),draftRef=useRef(draft);
   latest.current=scene;draftRef.current=draft;
-  const [observation,setObservation]=useState<RuntimeObservation|null>(null);
   const shown=draft?.scene??scene;
-  let visual=shown, motionError='';
-  if(shown&&observation&&connected&&!geometryError&&!draft){try{visual=observedJointScene(shown,observation);}catch(e){motionError=(e as Error).message;}}
-  const visualProjection=visual?renderScene(visual,geometry.current):null;
-  const projection=shown?renderScene(shown,geometry.current):null;
+  const projection=useMemo(()=>shown?renderScene(shown,geometry.current):null,[shown]);
   const item=shown?.items?.find(item=>item.id===selectedItem);
   const selectedInstances=item?.instance_ids.map(id=>projection?.targets.findIndex(t=>t.kind==='instance'&&t.id===id)??-1);
   const selected=projection?.targets.findIndex(t=>t.kind===selection?.kind&&t.id===selection.id)??-1;
@@ -71,13 +61,13 @@ export function RustWorkbench() {
       if(!install(snapshot.scene))return;
       setGeometryError('');setCaps(capabilities.capabilities);setConnected(true);
       if(report)setStatus('Refreshed revision '+snapshot.scene.revision);
-    }catch(e){if(token===sequence.current&&ticket===refreshTicket.current){setGeometryError('Display is behind the service. Last good geometry retained. '+(e as Error).message);}}
+    }catch(e){if(token===sequence.current&&ticket===refreshTicket.current){setConnected(false);setDraft(null);draftRef.current=null;setGeometryError('Display is behind the service. Last good geometry retained. '+(e as Error).message);}}
   }
-  useEffect(()=>{const timer=setInterval(()=>void refresh(),1500);return()=>{clearInterval(timer);sequence.current++;};},[]);
+  useEffect(()=>{const timer=setInterval(()=>{if(session.current?.client.endpoint!=='wasm')void refresh();},1500);return()=>{clearInterval(timer);sequence.current++;session.current?.client.dispose();};},[]);
   useEffect(()=>{const cancel=(e:KeyboardEvent)=>{if(e.key==='Escape'){setDraft(null);draftRef.current=null;}};window.addEventListener('keydown',cancel);return()=>window.removeEventListener('keydown',cancel);},[]);
   async function connect(file?:File,openSaved=false,newScene=false) {
     if(locked.current)return;locked.current=true;setBusy(true);setError('');setDraft(null);setPending(null);
-    const token=++sequence.current;setSelectedItem(null);session.current=null;setConnected(false);geometry.current=new Map();setScene(null);latest.current=null;setGeometryError('');setHeadRevision(null);
+    const token=++sequence.current;setSelectedItem(null);session.current?.client.dispose();session.current=null;setConnected(false);geometry.current=new Map();setScene(null);latest.current=null;setGeometryError('');setHeadRevision(null);
     try {
       const client=new RustClient(endpoint);
       const health=await client.request<{protocol_version:string;schema_version:string;durable:boolean}>('/health');
@@ -85,7 +75,7 @@ export function RustWorkbench() {
       setDurable(health.durable);
       if(newScene)await client.request('/v1/scenes',{format:'native',document:{schema_version:'0.1.0',id:sceneId,revision:0,coordinates:{units:'m',up_axis:'Y',handedness:'right'},room_width_depth_height_m:[6,5,3],assets:[],instances:[],regions:[],source_oi:null}});
       if(openSaved)await client.request('/v1/saved-scenes/'+encodeURIComponent(sceneId)+'/open',{});
-      if(file)await client.request('/v1/scenes',{format:'oi',scene_id:sceneId,document:JSON.parse(await file.text())});
+      if(file){const document=JSON.parse(await file.text());await client.request('/v1/scenes',document.format==='astra.scene'?{format:'oi',scene_id:sceneId,document}:{format:'native',document:{...document,id:sceneId}});}
       const [snapshot,capabilities]=await Promise.all([client.snapshot(sceneId),client.capabilities(sceneId)]);
       if(token!==sequence.current)return;
       await loadSceneGeometry(client,snapshot.scene,geometry.current);
@@ -97,23 +87,8 @@ export function RustWorkbench() {
   }
   // Explicit launcher URL opt-in; observation/connection never claims a machine.
   useEffect(()=>{if(new URLSearchParams(location.search).get('connect')==='1')void connect();},[]);
-  useEffect(()=>{
-    if(!demoEnabled)return;
-    let stopped=false;
-    const poll=async()=>{try{
-      const response=await fetch('/api/demo',{cache:'no-store'});
-      if(!response.ok)return;
-      const value=await response.json() as DemoObservation;
-      if(value.version===1&&!stopped)setDemo(value);
-    }catch{/* Existing runtime freshness remains authoritative on disconnect. */}};
-    void poll();const timer=setInterval(()=>void poll(),500);
-    return()=>{stopped=true;clearInterval(timer);};
-  },[]);
-  useEffect(()=>{
-    if(demoEnabled&&demo?.endpoint===endpoint&&!session.current&&!locked.current)void connect();
-  },[demo?.endpoint]);
   async function save() {
-    if(!session.current||!scene||locked.current||draft||pending||readOnly)return;
+    if(!session.current||!scene||!connected||geometryError||locked.current||draft||pending||readOnly)return;
     locked.current=true;setBusy(true);setError('');
     try {
       const result=await session.current.client.request<{saved_revision:number}>('/v1/scenes/'+encodeURIComponent(session.current.id)+'/save',{expected_scene_revision:scene.revision});
@@ -182,14 +157,14 @@ export function RustWorkbench() {
   const handle=shown&&region?resizeHandle(shown,region.id):null;
   const move=(i:number,x:number,z:number)=>{const target=projection!.targets[i];stageTarget(target,moveInPlan(shown!,target,x,z));};
   return <div className="rust-workbench">
-    <header><div className="brand">OPENINDUSTRIES</div><b>Rust scene editor</b><a href="/">Legacy workspace</a></header>
+    <header><div className="brand">OPENINDUSTRIES</div><b>Forma state viewer</b><a href="/?runtime=wasm">FormaRust runtime</a></header>
     <form className="rust-connection" onSubmit={e=>{e.preventDefault();void connect();}}>
-      <label>Service endpoint<input aria-label="Rust endpoint" value={endpoint} onChange={e=>setEndpoint(e.target.value)} disabled={busy}/></label>
+      <label>Runtime (wasm or native endpoint)<input aria-label="Rust endpoint" value={endpoint} onChange={e=>setEndpoint(e.target.value)} disabled={busy}/></label>
       <label>Scene ID<input aria-label="Rust scene ID" value={sceneId} onChange={e=>setSceneId(e.target.value)} disabled={busy}/></label>
       <button disabled={busy}>Connect</button>
       <button type="button" disabled={busy} onClick={()=>void connect(undefined,false,true)}>New empty scene</button>
-      <button type="button" disabled={busy} onClick={()=>void connect(undefined,true)}>Open saved scene</button>
-      <button type="button" disabled={!connected||!durable||busy||!!draft||!!pending||readOnly} onClick={()=>void save()}>Save scene</button>
+      <button type="button" disabled={busy||endpoint==='wasm'} onClick={()=>void connect(undefined,true)}>Open saved scene</button>
+      <button type="button" disabled={!connected||!durable||busy||!!draft||!!pending||readOnly||!!geometryError} onClick={()=>void save()}>Save scene</button>
       <label className="rust-import">Load OI scene file<input aria-label="Load OI scene file" type="file" accept=".json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void connect(file);e.target.value='';}}/></label>
       <button type="button" disabled={!session.current||busy} onClick={()=>void refresh(true)}>Refresh</button>
     </form>
@@ -200,7 +175,7 @@ export function RustWorkbench() {
       <button disabled={!writable||!caps?.operations.includes('create_region')||!!draft} onClick={createRegion}>New work zone</button>
       <button disabled={!writable||!!draft||!caps?.operations.includes('undo')} onClick={()=>void submit({operation:'undo'},scene!.revision)}>Undo</button>
       <button disabled={!writable||!!draft||!caps?.operations.includes('redo')} onClick={()=>void submit({operation:'redo'},scene!.revision)}>Redo</button>
-      <span data-testid="demo-phase">{demoEnabled?`Demo: ${demo?.phase??'starting'}`:null}</span><span data-testid="rust-revision">Revision {scene?.revision??'—'}</span><span data-testid="rust-service-revision">Service revision {headRevision??'—'}</span><span>{connected?'Connected':'Disconnected'}</span>
+      <span data-testid="rust-revision">Revision {scene?.revision??'—'}</span><span data-testid="rust-service-revision">Service revision {headRevision??'—'}</span><span>{connected?'Connected':scene?'Stale · last known state':'Disconnected'}</span>
     </div>
     {geometryError&&<div role="alert" className="rust-alert">{geometryError}<button disabled={busy} onClick={()=>void refresh(true)}>Retry geometry loading</button></div>}
     {error&&<div role="alert" className="rust-alert">{error}</div>}
@@ -211,12 +186,11 @@ export function RustWorkbench() {
           <span>{geometryError?`Connection interrupted · showing revision ${scene?.revision??'—'}`:connected?`Connected · Rust owns revision ${scene?.revision??'—'}`:'Disconnected'}</span>
           {status&&<span>{status}</span>}
         </div>
-        {projection?(mode==='3d'?<WorkspaceViewer workspace={visualProjection!.workspace} selected={selected} selectedPart={selectedPart} time={null} focus={0} focusSelection={false} region={null}
-          onSelect={select} selectedInstances={selectedInstances} profile="lite" cameraDamping={false} overview={{position:[shown!.room_width_depth_height_m[0]*.9,Math.max(...shown!.room_width_depth_height_m)*.75,shown!.room_width_depth_height_m[1]*.9],target:[0,0,0]}} sessionKey={scene!.id} sceneRevision={scene!.revision}/>:
+        {projection?(mode==='3d'?<WorkspaceViewer workspace={projection.workspace} selected={selected} selectedPart={selectedPart} time={null} focus={0} focusSelection={false} region={null}
+          onSelect={select} selectedInstances={selectedInstances} profile="lite" cameraDamping={false} fitScene sessionKey={scene!.id} sceneRevision={scene!.revision}/>:
           <PlanViewer workspace={projection.workspace} selected={selected} selectedInstances={selectedInstances} time={null} readOnly={!writable||!!item} onSelect={i=>select(i)} onMove={move}
             onRotate={(i,angle)=>{const target=projection.targets[i];const item=[...shown!.instances,...shown!.regions].find(n=>n.id===target.id)!;stageTarget(target,{...item.transform,rotation_xyz_deg:[item.transform.rotation_xyz_deg[0],item.transform.rotation_xyz_deg[1]+angle,item.transform.rotation_xyz_deg[2]]});}}
             onCancelGesture={()=>setDraft(null)} resizeHandle={handle&&selection?{point:handle,onResize:(x,z)=>stageTarget(selection,node!.transform,resizeInPlan(shown!,selection.id,x,z))}:undefined}/>):<p>Connect to a scene or load an OI scene file. Allow this UI origin when starting forma-service: <code>--allow-origin {location.origin}</code></p>}
-        {observation&&bindingBodies(observation.binding).some(b=>b.joint)&&<div data-testid="runtime-motion" data-position={JSON.stringify(visual?.instances.find(i=>i.id===bindingBodies(observation.binding)[0].instance_id)?.transform.translation_m)} data-world-positions={JSON.stringify(visual&&Object.fromEntries(bindingBodies(observation.binding).map(b=>[b.instance_id,worldMatrix(visual,b.instance_id).elements.slice(12,15)])))}>{motionError||(!observation.fresh||!connected||geometryError?'Last observation is stale — no live motion':'CAD driven by one observed joint snapshot')}</div>}
         <div className="rust-preview">{draft?'Preview only — Apply to commit, Cancel or Escape to discard.':'Select in the viewport or hierarchy. Use 2D Plan to drag or resize.'}</div>
       </div>
       {shown&&projection&&<RustItemHierarchy scene={shown} workspace={projection.workspace} selection={selection} selectedItem={selectedItem}
@@ -226,8 +200,7 @@ export function RustWorkbench() {
         <h2>{item?.name??node?.name??'Inspector'}</h2>
         {item&&<p>{item.instance_ids.length} components selected. Expand Components to inspect or edit an individual part.</p>}
         {selection?.kind==='instance'&&<p data-testid="selected-asset-version">{scene?.instances.find(i=>i.id===selection.id)?.asset_id} · {scene?.instances.find(i=>i.id===selection.id)?.asset_version!==undefined?'v'+scene.instances.find(i=>i.id===selection.id)!.asset_version:'Imported version'}</p>}
-        {session.current&&scene&&<RustAssetJobs key={'assets/'+session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
-        {scene&&<RustRuntimePanel demo={demo} key={'runtime/'+session.current?.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError} onObservation={setObservation}/> }
+        {session.current&&session.current.client.endpoint!=='wasm'&&scene&&<RustAssetJobs key={'assets/'+session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
         {node&&<><p>{selection?.kind==='region'?'Planning zone; not physical geometry.':'Asset instance · parent-relative pose'}</p>
           {(['translation_m','rotation_xyz_deg'] as const).map(kind=><fieldset key={kind} disabled={!writable||!caps?.operations.includes(selection?.kind==='instance'?'set_instance_transform':scene?.regions.some(r=>r.id===selection?.id)?'set_region_bounds':'create_region')}>
             <legend>{kind==='translation_m'?'Position (m)':'Rotation (degrees)'}</legend>

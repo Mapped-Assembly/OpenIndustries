@@ -17,7 +17,7 @@ export async function testBrowserConsumer(directory) {
 <output id="status">Loading</output><script type="module" src="/app.js"></script></body></html>`);
   await writeFile(join(directory, 'app.js'), `
 import { compileSpaceIR } from 'open-industries/space-ir';
-import { loadScene, serializeScene, editScene, evaluateWorkspace } from 'open-industries/scene';
+import { loadScene, serializeScene, evaluateWorkspace } from 'open-industries/scene';
 import { createViewport } from 'open-industries/renderer';
 import { observationToPng } from 'open-industries/sensors';
 import input from './space.json';
@@ -39,7 +39,8 @@ async function start() {
   const compiled = await compileSpaceIR(input);
   world = await loadScene(serializeScene(compiled.workspace)); mount();
   action('#move', async () => {
-    const edited = editScene(serializeScene(world), draft => { draft.instances[0].position[0] += 2; });
+    // A synthetic incoming host frame tests display replacement, not OI mutation authority.
+    const edited = JSON.parse(serializeScene(world)); edited.instances[0].position[0] += 2;
     world = await loadScene(edited); revision++; view.setFrame(frame()); status.textContent = 'Moved';
   });
   action('#png', async () => {

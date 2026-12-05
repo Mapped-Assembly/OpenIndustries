@@ -1,6 +1,6 @@
 import { BoxGeometry, Euler, Matrix4 } from 'three';
 import { finalizeAsset, type Asset, type FormProject, type Part, type Vec3 } from './scene';
-import { scrubCloudData } from './cloud-storage';
+import { scrubPortableData as scrubCloudData } from './portable-data.mjs';
 import { objectRecord, readHardwareIR, readHardwareVersion, readArtifacts, readProvenance, readBOM,
   type FormMechanical, type FormComponent, type FormPartDefinition, type FormArtifact } from './form-model';
 

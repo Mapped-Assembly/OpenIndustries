@@ -6,8 +6,8 @@ import {
 } from '../lib/workspace';
 
 export {
-  readManifest, makeManifest, emptyWorkspace, appendAssets, evaluateWorkspace,
-  writeKeyframe, zeroPose, canonicalJSON, assertSourceMatches,
+  readManifest, makeManifest, emptyWorkspace, evaluateWorkspace,
+  zeroPose, canonicalJSON, assertSourceMatches,
 } from '../lib/workspace';
 export type {
   SceneManifest, Workspace, SceneItem, Pose, EvaluatedPose, Animation, Track,
@@ -63,11 +63,4 @@ export async function loadScene(value: unknown, resolve?: AssetResolver): Promis
 export function serializeScene(workspace: Workspace, bundle = true): string {
   if (workspace.items.some(item => item.missing)) throw new Error('Cannot serialize missing geometry as a complete scene.');
   return canonicalJSON(parseScene(makeManifest(workspace, bundle)));
-}
-
-/** Apply an explicit authored edit to a copy and validate before returning it. */
-export function editScene(value: unknown, edit: (draft: SceneManifest) => void): SceneManifest {
-  const draft = parseScene(value);
-  edit(draft);
-  return parseScene(draft);
 }

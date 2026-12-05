@@ -1,0 +1,12 @@
+.native-runtime{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#162631;color:#e6edf0}
+.native-runtime>header{height:auto;min-height:90px;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px 24px}
+.native-runtime>header>b{font-size:16px;flex:1;min-width:250px}
+.native-runtime a{color:#c8ef82}
+.native-runtime form{display:flex;align-items:end;gap:8px;margin:0}
+.native-runtime label{margin:0}.native-runtime input{width:180px}
+.native-runtime [role=status]{flex-basis:100%;font-size:13px;color:#c8ef82}
+.native-runtime-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;margin:0;padding:0;border:0}
+.native-runtime-canvas{min-width:0;min-height:0;overflow:hidden}.native-runtime-canvas canvas{display:block}
+.native-runtime aside{padding:20px;overflow:auto;border-left:1px solid #3b4c54;border-right:0}
+.native-runtime aside h2{font-size:22px}.native-runtime aside p{color:#bfced5}
+@media(max-width:750px){.native-runtime{height:auto;min-height:100dvh}.native-runtime-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:55vh auto}.native-runtime aside{border-left:0;border-top:1px solid #3b4c54}.native-runtime form{flex-wrap:wrap}}

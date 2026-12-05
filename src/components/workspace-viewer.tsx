@@ -18,7 +18,7 @@ type Props = {
   /** Additional explicitly selected assembly components; does not change poses. */
   selectedInstances?: number[];
   workspace: Workspace; selected: number; selectedPart: number; time: number | null; focus: number;
-  overview?: { position: [number, number, number]; target: [number, number, number] }; focusSelection?: boolean;
+  overview?: { position: [number, number, number]; target: [number, number, number] }; focusSelection?: boolean; fitScene?: boolean;
   region: FloorRegion | null; onSelect: (instance: number, part: number) => void;
   mode?: 'orbit' | 'pov' | 'mounted'; mountedCamera?: PovCameraPreset | null; rigStale?: boolean;
   cameraSession?: RefObject<CameraSession>; sessionKey?: string;
@@ -284,6 +284,16 @@ export function WorkspaceViewer(props: Props) {
             const size = Math.max(box.getSize(new THREE.Vector3()).length(), .01);
             controls.target.copy(center);
             camera.position.copy(center).add(new THREE.Vector3(size * 1.3, size * .9, size * 1.3));
+          } else if (latest.current.fitScene) {
+            const bounds=new THREE.Box3();
+            for(const item of world.groups)if(item.visible)bounds.expandByObject(item);
+            if(bounds.isEmpty())bounds.setFromObject(world.environment);
+            const center=bounds.getCenter(new THREE.Vector3());
+            const radius=Math.max(bounds.getSize(new THREE.Vector3()).length()/2,.01);
+            const vertical=THREE.MathUtils.degToRad(camera.fov)/2;
+            const angle=Math.min(vertical,Math.atan(Math.tan(vertical)*camera.aspect));
+            controls.target.copy(center);
+            camera.position.copy(center).add(new THREE.Vector3(1,.85,1).normalize().multiplyScalar(radius/Math.sin(angle)*1.08));
           } else if (latest.current.overview) {
             controls.target.set(...latest.current.overview.target);
             camera.position.set(...latest.current.overview.position);

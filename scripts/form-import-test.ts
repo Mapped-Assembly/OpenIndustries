@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { importForm, readFormDocument } from '../src/lib/form.ts';
 import { ImportService } from '../src/lib/imports.ts';
 import { scrubPortableData } from '../src/lib/portable-data.mjs';
-import { appendAssets, emptyWorkspace, makeManifest, readManifest, hydrateManifest } from '../src/lib/workspace.ts';
+import { emptyWorkspace, makeManifest, readManifest, hydrateManifest } from '../src/lib/workspace.ts';
 
 const fixtures = ['0.1', '0.2'].map(version => JSON.parse(readFileSync(`scripts/fixtures/form-import/hardware-ir-${version}.json`, 'utf8')));
 function namespace(ir: typeof fixtures[number], object_type = 'form.project') {
@@ -43,7 +43,7 @@ for (const fixture of fixtures) for (const agent of ['sdk', 'opencode', 'codex']
     assert.deepEqual(asset.dimensions.map(n => Math.round(n * 1000)), [100, 100, 200]);
     assert.equal(asset.parts[0].metadata.ref, 'U1');
     assert.deepEqual(asset.formProject?.ir, doc.project.ir);
-    const workspace = appendAssets(emptyWorkspace(), [asset]);
+    const workspace = {...emptyWorkspace(),items:[{id:'fixture',name:asset.name,asset,position:[0,0,0] as [number,number,number],rotation:[0,0,0] as [number,number,number],visible:true}]};
     const reopened = hydrateManifest(readManifest(makeManifest(workspace, true)), []);
     assert.deepEqual(reopened.items[0].asset.formProject, asset.formProject);
     variants++;

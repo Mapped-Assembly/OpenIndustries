@@ -21,21 +21,29 @@ export function RustItemHierarchy(props:Props) {
     let world:ReturnType<typeof createWorld>|undefined;
     try {
       renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(240,160);renderer.setPixelRatio(1);
-      world=createWorld(workspace.items.map(i=>i.asset),workspace.room,-1,-1,evaluateWorkspace(workspace.items,workspace.animation,null),'lite');
-      world.environment.visible=false;
       const previews:Record<string,string>={};
+      const cached=new Map<string,string>();
+      const instances=new Map(workspace.items.map(item=>[item.id,item]));
       for(const card of sceneItemCards(scene)) {
+        const items=card.instanceIds.map(id=>instances.get(id)!).filter(Boolean);
+        // A repeated single asset has the same isolated thumbnail regardless of placement.
+        // Assemblies retain relative transforms and exact geometry in their cache key.
+        const key=JSON.stringify(items.map(item=>[item.asset.id,item.asset.source.digest,
+          item.asset.parts,item.rotation,item.visible,items.length===1?null:item.position]));
+        const prior=cached.get(key);
+        if(prior){previews[card.id]=prior;continue;}
+        world=createWorld(items.map(i=>i.asset),workspace.room,-1,-1,evaluateWorkspace(items,workspace.animation,null),'lite');
+        world.environment.visible=false;
         const bounds=new THREE.Box3();
-        world.groups.forEach((group,index)=>{
-          group.visible=card.instanceIds.includes(workspace.items[index].id)&&workspace.items[index].visible;
-          if(group.visible)bounds.expandByObject(group);
-        });
-        if(bounds.isEmpty())continue;
-        const center=bounds.getCenter(new THREE.Vector3()),radius=Math.max(bounds.getSize(new THREE.Vector3()).length()/2,.001);
-        const camera=new THREE.PerspectiveCamera(35,1.5,radius/100,radius*100);
-        camera.position.copy(center).add(new THREE.Vector3(1,.75,1).normalize().multiplyScalar(radius/Math.sin(THREE.MathUtils.degToRad(17.5))*1.15));
-        camera.lookAt(center);renderer.render(world.scene,camera);
-        previews[card.id]=renderer.domElement.toDataURL('image/png');
+        world.groups.forEach(group=>{if(group.visible)bounds.expandByObject(group);});
+        if(!bounds.isEmpty()) {
+          const center=bounds.getCenter(new THREE.Vector3()),radius=Math.max(bounds.getSize(new THREE.Vector3()).length()/2,.001);
+          const camera=new THREE.PerspectiveCamera(35,1.5,radius/100,radius*100);
+          camera.position.copy(center).add(new THREE.Vector3(1,.75,1).normalize().multiplyScalar(radius/Math.sin(THREE.MathUtils.degToRad(17.5))*1.15));
+          camera.lookAt(center);renderer.render(world.scene,camera);
+          previews[card.id]=renderer.domElement.toDataURL('image/png');cached.set(key,previews[card.id]);
+        }
+        world.dispose();world=undefined;
       }
       setImages(previews);
     } catch {setImages({});}
