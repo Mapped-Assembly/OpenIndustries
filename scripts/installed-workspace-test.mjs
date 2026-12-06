@@ -24,7 +24,7 @@ async function start(first=false){
  let logs='',timer;child.stderr.on('data',s=>logs=(logs+s).slice(-12000));
  const lines=createInterface({input:child.stdout});
  try{
-  const [line]=await Promise.race([once(lines,'line'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Startup timed out '+logs)),180000);child.once('error',reject);child.once('exit',code=>reject(new Error('Startup exit '+code+' '+logs)));})]);
+  const [line]=await Promise.race([once(lines,'line'),new Promise((_,reject)=>{timer=setTimeout(()=>{child.kill('SIGTERM');reject(new Error('Startup timed out '+logs));},first?600000:60000);child.once('error',reject);child.once('exit',code=>reject(new Error('Startup exit '+code+' '+logs)));})]);
   info=JSON.parse(line);assert.equal(info.status,'ready');
  }finally{clearTimeout(timer);lines.close();}
 }
