@@ -182,7 +182,7 @@ export function RustWorkbench() {
   const handle=shown&&region?resizeHandle(shown,region.id):null;
   const move=(i:number,x:number,z:number)=>{const target=projection!.targets[i];stageTarget(target,moveInPlan(shown!,target,x,z));};
   return <div className="rust-workbench">
-    <header><div className="brand">OPENINDUSTRIES</div><b>Rust scene editor</b><a href="/">Legacy workspace</a></header>
+    <header><div className="brand">OPENINDUSTRIES</div><b>Rust scene editor</b><a href="/?runtime=wasm" target="_blank" rel="noreferrer">Physical task execution</a><a href="/">Legacy workspace</a></header>
     <form className="rust-connection" onSubmit={e=>{e.preventDefault();void connect();}}>
       <label>Service endpoint<input aria-label="Rust endpoint" value={endpoint} onChange={e=>setEndpoint(e.target.value)} disabled={busy}/></label>
       <label>Scene ID<input aria-label="Rust scene ID" value={sceneId} onChange={e=>setSceneId(e.target.value)} disabled={busy}/></label>

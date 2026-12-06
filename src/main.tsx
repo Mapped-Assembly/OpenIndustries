@@ -22,6 +22,7 @@ import type { PovCameraPreset } from './lib/pov-capture';
 import type { CameraSession } from './lib/pov-camera';
 import { PlanViewer } from './components/plan-viewer';
 import { RustWorkbench } from './components/rust-workbench';
+import { NativeRuntimeWorkbench } from './components/native-runtime-workbench';
 import { EmbodiedWorkbench } from './components/embodied-workbench';
 import { Timeline } from './components/timeline';
 import { localBinding } from './lib/local-scene-session';
@@ -372,4 +373,5 @@ function App(){
   </>;
 }
 if(new URLSearchParams(location.search).get('runtime')==='rust'){createRoot(document.getElementById('root')!).render(<RustWorkbench/>);}
+else if(new URLSearchParams(location.search).get('runtime')==='wasm'){createRoot(document.getElementById('root')!).render(<NativeRuntimeWorkbench/>);}
 else void initializeSupabase().then(() => { createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).get('run')==='so101'?<EmbodiedWorkbench/>:<App/>); });
