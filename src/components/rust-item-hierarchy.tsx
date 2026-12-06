@@ -44,7 +44,7 @@ export function RustItemHierarchy(props:Props) {
   return <aside className="rust-hierarchy" aria-label="Assets and work zones">
     <div className="eyebrow">ITEMS / WORK ZONES</div>
     {cards.map(card=><div className="rust-item" key={card.id} data-item-id={card.id}>
-      <button className={'asset rust-item-card '+((card.assembly?props.selectedItem===card.id:props.selection?.id===card.id)?'active':'')} aria-label={card.name}
+      <button className={'asset rust-item-card '+((card.assembly?props.selectedItem===card.id:props.selection?.id===card.id)?'active':'')} aria-label={card.name} title={card.name}
         aria-pressed={card.assembly?props.selectedItem===card.id:props.selection?.id===card.id}
         onClick={()=>card.assembly?props.onItem(card.id):props.onComponent({kind:'instance',id:card.id})}>
         {images[card.id]?<img src={images[card.id]} alt=""/>:<span className="rust-item-placeholder">Preview unavailable</span>}

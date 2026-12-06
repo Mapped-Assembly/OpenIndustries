@@ -24,3 +24,8 @@ main.rust-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-tem
 .rust-viewport-status span+span{font-size:11px;color:#c8d5c6}
 
 .rust-item{width:160px;min-width:0}.rust-hierarchy .rust-item-card{width:100%;min-width:0;padding:0;overflow:hidden}.rust-item-card img,.rust-item-placeholder{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:#192322}.rust-item-card>span:last-child{padding:8px;overflow-wrap:anywhere}.rust-item-placeholder{padding:20px 8px;font-size:11px}.rust-item details{margin:6px 0}.rust-item details button{display:block;width:100%;text-align:left;font-size:11px;margin-top:5px;overflow-wrap:anywhere}.rust-item details button[aria-pressed=true]{border-color:#c8ef82}.rust-item summary{font-size:11px}@media(max-width:450px){.rust-item{width:calc(50% - 5px)}}
+
+/* Fixed preview and label areas keep card bottoms and disclosure rows aligned. */
+.rust-hierarchy .rust-item-card{display:grid;grid-template-rows:auto 64px;align-content:start}
+.rust-item-card img,.rust-item-card .rust-item-placeholder{margin:0;aspect-ratio:3/2}
+.rust-item-card>span:last-child{height:64px;margin:0;line-height:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
