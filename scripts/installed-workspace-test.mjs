@@ -44,6 +44,12 @@ try{
  await page.goto(info.url);
  await expect(page.getByTestId('rust-revision')).toHaveText('Revision 0',{timeout:15000});
  await page.screenshot({path:path.join(evidence,'01-empty.png'),fullPage:true});
+ if(process.env.FORMA_EXECUTION_TEST){
+  const result=execFileSync(process.execPath,[path.resolve(process.env.FORMA_EXECUTION_TEST)],{cwd:work,env:{...env,
+   FORMA_INSTALLED_BUNDLE:bundle,FORMA_BROWSER_URL:info.url,FORMA_PLAYWRIGHT_MODULE:import.meta.resolve('@playwright/test'),
+   FORMA_EXECUTION_EVIDENCE:evidence},encoding:'utf8',timeout:240000});
+  await writeFile(path.join(evidence,'physical-execution.json'),result);
+ }
  const specification={schema_id:'forma.solid-asset/1',operations:[{shape:'box',operation:'add',size:{x_mm:300,y_mm:180,z_mm:80},center:{x_mm:0,y_mm:0,z_mm:40}}]};
  await scene.submitAssetJob({job_id:'workspace-native',expected_scene_revision:0,scope:{kind:'insert',instance_id:'part'},request:{operation:'generate',input:{kind:'declarative',specification}}});
  let job;for(let n=0;n<600;n++){job=(await scene.assetJob('workspace-native')).job;if(!['queued','running'].includes(job.state.status))break;await pause(200);}assert.equal(job.state.status,'succeeded',JSON.stringify(job));

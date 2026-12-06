@@ -55,6 +55,6 @@ export function NativeRuntimeWorkbench(){
   <button onClick={()=>{simulation.current?.cancel();if(simulation.current)setInfo(simulation.current.snapshot());}}>Cancel</button>
   <span role="status">{status}</span>{error&&<p role="alert">{error}</p>}</header>
   <section className="native-runtime-layout"><div ref={host} className="native-runtime-canvas"/><aside><h2>Execution</h2><p>Local WASM · no OF server or state polling</p><p>{stats.fps.toFixed(1)} render FPS · {stats.ratio.toFixed(2)}× simulated/wall time</p>
-   {info&&<><p>{info.status} · {info.feedback.time_s.toFixed(3)} s</p><p>{info.action_index} / {info.action_count} actions completed</p><details><summary>Rust completion receipts</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(info.receipts,null,2)}</pre></details></>}
+   {info&&<><p>{info.status} · {info.feedback.time_s.toFixed(3)} s</p><p>{info.action_index} / {info.action_count} actions completed</p><details><summary>Rust completion receipts</summary><pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(info.receipts,null,2)}</pre></details><details><summary>Runtime snapshot</summary><pre data-testid="execution-snapshot">{JSON.stringify(info)}</pre></details></>}
   </aside></section></main>;
 }
