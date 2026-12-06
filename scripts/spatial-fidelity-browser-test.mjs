@@ -47,6 +47,15 @@ try {
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision 0');
   await expect(canvas).toHaveAttribute('data-scene-instances','1074',{timeout:60000});
   await expect.poll(async()=>Number((await canvas.getAttribute('data-camera-target')).split(',')[0]),{timeout:60000}).toBeCloseTo(12,0);
+  await expect(page.locator('.rust-item')).toHaveCount(JSON.parse(await readFile(process.env.WAREHOUSE_SCENE,'utf8')).assets.length);
+  await expect(page.locator('.rust-item').filter({hasText:'900 instances'})).toHaveCount(1);
+  const group=page.locator('.rust-item').filter({hasText:'900 instances'});
+  await group.locator('summary').click();
+  const placement=group.locator('details button').nth(1);
+  await placement.click();
+  await expect(placement).toHaveAttribute('aria-pressed','true');
+  await expect(group.locator('.rust-item-card')).toHaveAttribute('aria-pressed','true');
+  await group.locator('summary').click();
   await page.waitForTimeout(1000);
   await page.screenshot({path:'test-results/spatial-fidelity/warehouse.png'});
   await page.getByRole('button',{name:'2D Plan',exact:true}).click();
