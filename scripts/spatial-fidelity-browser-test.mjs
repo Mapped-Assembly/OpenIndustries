@@ -57,6 +57,9 @@ try {
   await expect(group.locator('.rust-item-card')).toHaveAttribute('aria-pressed','true');
   await group.locator('summary').click();
   await page.waitForTimeout(1000);
+  const pallet=page.locator('.rust-item').filter({hasText:'90 instances'});
+  await pallet.scrollIntoViewIfNeeded();
+  await pallet.screenshot({path:'test-results/spatial-fidelity/pallet-thumbnail.png'});
   await page.screenshot({path:'test-results/spatial-fidelity/warehouse.png'});
   await page.getByRole('button',{name:'2D Plan',exact:true}).click();
   await page.getByRole('button',{name:'Reference grid',exact:true}).click();

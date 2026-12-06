@@ -20,13 +20,13 @@ export function RustItemHierarchy(props:Props) {
     let renderer:THREE.WebGLRenderer|undefined;
     let world:ReturnType<typeof createWorld>|undefined;
     try {
-      renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(240,160);renderer.setPixelRatio(1);
+      renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(480,320);renderer.setPixelRatio(1);
       const previews:Record<string,string>={};
       const cached=new Map<string,string>();
       const instances=new Map(workspace.items.map(item=>[item.id,item]));
       for(const card of sceneAssetCards(scene)) {
         const members=card.instanceIds.map(id=>instances.get(id)!).filter(Boolean);
-        const items=card.assembly?members:[members.find(item=>item.visible)??members[0]].filter(Boolean).map(item=>({...item,visible:true}));
+        const items=card.assembly?members:[members.find(item=>item.visible)??members[0]].filter(Boolean).map(item=>({...item,visible:true,position:[0,0,0] as [number,number,number],rotation:[0,0,0] as [number,number,number]}));
         // A repeated single asset has the same isolated thumbnail regardless of placement.
         // Assemblies retain relative transforms and exact geometry in their cache key.
         const key=JSON.stringify(items.map(item=>[item.asset.id,item.asset.source.digest,
@@ -40,7 +40,18 @@ export function RustItemHierarchy(props:Props) {
         if(!bounds.isEmpty()) {
           const center=bounds.getCenter(new THREE.Vector3()),radius=Math.max(bounds.getSize(new THREE.Vector3()).length()/2,.001);
           const camera=new THREE.PerspectiveCamera(35,1.5,radius/100,radius*100);
-          camera.position.copy(center).add(new THREE.Vector3(1,.75,1).normalize().multiplyScalar(radius/Math.sin(THREE.MathUtils.degToRad(17.5))*1.15));
+          // A low three-quarter angle exposes supports and openings under shallow assets.
+          // Fit the projected box corners, not a sphere that leaves flat assets tiny.
+          const direction=new THREE.Vector3(1,.35,1).normalize();
+          const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),direction).normalize();
+          const up=new THREE.Vector3().crossVectors(direction,right).normalize();
+          const tanY=Math.tan(THREE.MathUtils.degToRad(17.5)),tanX=tanY*camera.aspect;
+          let distance=radius;
+          for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]) {
+            const offset=new THREE.Vector3(x,y,z).sub(center);
+            distance=Math.max(distance,offset.dot(direction)+1.12*Math.max(Math.abs(offset.dot(right))/tanX,Math.abs(offset.dot(up))/tanY));
+          }
+          camera.position.copy(center).addScaledVector(direction,distance);
           camera.lookAt(center);renderer.render(world.scene,camera);
           previews[card.id]=renderer.domElement.toDataURL('image/png');cached.set(key,previews[card.id]);
         }
