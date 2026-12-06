@@ -32,12 +32,7 @@ export function createWorld(assets: Asset[], room: number[], selected = -1, sele
   const light = new THREE.DirectionalLight(0xffffff, 3);
   light.position.set(4, 8, 5); scene.add(light);
   const environment = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(room[0], .025, room[1]), new THREE.MeshStandardMaterial({ color: '#34433c', roughness: .95 }));
-  floor.position.y = -.018; environment.add(floor);
-  if (!assets.some(asset => asset.source.kind === 'generated')) environment.add(new THREE.GridHelper(Math.max(room[0], room[1]), Math.max(2, Math.round(Math.max(room[0], room[1]) * 2)), 0x82917b, 0x46594d));
-  const box = new THREE.BoxGeometry(room[0], room[2], room[1]);
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: 0x7e9784, transparent: true, opacity: .35 }));
-  box.dispose(); edges.position.y = room[2] / 2; environment.add(edges);
+  environment.name = 'Optional viewing aids (not authored geometry)';
   scene.add(environment);
   const groups = assets.map((asset, index) => {
     const group = new THREE.Group();
@@ -58,6 +53,18 @@ export function createWorld(assets: Asset[], room: number[], selected = -1, sele
   if (poses) applyWorldPoses(groups, poses);
   return {
     scene, groups, environment,
+    /** Explicit display-only grid at the visible geometry base; never infer walls or floors. */
+    setGridVisible: (visible: boolean) => {
+      disposeScene(environment); environment.clear();
+      if (!visible) return;
+      const bounds = visibleWorldBounds(groups);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const size = bounds.getSize(new THREE.Vector3());
+      const extent = Math.max(size.x, size.z, 1);
+      const grid = new THREE.GridHelper(extent, Math.min(200, Math.max(2, Math.ceil(extent))), 0x82917b, 0x46594d);
+      grid.position.set(center.x, bounds.min.y - .005, center.z);
+      environment.add(grid);
+    },
     /** Switch shader quality without replacing any geometry or object identity. */
     setProfile: (next: RenderProfile) => setWorldRenderProfile(groups,next),
     /** Source-level accounting; object count is never reduced for Lite. */
@@ -116,4 +123,11 @@ export function disposeScene(scene: THREE.Object3D): void {
   });
   for(const geometry of geometries)geometry.dispose();
   for(const material of materials)material.dispose();
+}
+
+/** Bounds of visible authored meshes only. Empty scenes get a camera-only unit extent. */
+export function visibleWorldBounds(groups: THREE.Group[]): THREE.Box3 {
+  const bounds = new THREE.Box3();
+  for (const group of groups) if (group.visible) bounds.expandByObject(group);
+  return bounds.isEmpty() ? new THREE.Box3(new THREE.Vector3(-.5,0,-.5), new THREE.Vector3(.5,1,.5)) : bounds;
 }

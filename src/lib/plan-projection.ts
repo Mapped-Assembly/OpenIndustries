@@ -150,3 +150,12 @@ export function snapPlan(value: number, step = 0.1): number {
   if (!Number.isFinite(value) || !Number.isFinite(step) || step <= 0) throw new Error('Invalid plan snap.');
   return Number((Math.round(value / step) * step).toFixed(10));
 }
+
+/** Frame visible footprints in world coordinates; a view extent is not a room boundary. */
+export function fitPlanView(projection: PlanProjection, ratio: number): {x:number;z:number;span:number} {
+  const points=projection.footprints.flatMap(f=>f.points);
+  if(!points.length)return {x:0,z:0,span:2};
+  let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+  for(const [x,z] of points){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);}
+  return {x:(minX+maxX)/2,z:(minZ+maxZ)/2,span:Math.max((maxX-minX)*1.18,(maxZ-minZ)*1.18*ratio,2)};
+}

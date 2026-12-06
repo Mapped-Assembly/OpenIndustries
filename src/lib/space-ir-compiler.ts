@@ -55,7 +55,7 @@ function wallAsset(boundary: Boundary, segment: number, length: number, height: 
       }],
       hierarchy: { id: id + '/root', name: boundary.id, partIds: [partId], children: [] },
       warnings: ['Spatial planning geometry derived from SpaceIR. Not surveyed or code-certified.'],
-    });
+    }, {origin:'ground-center'});
   } finally { box.dispose(); }
 }
 

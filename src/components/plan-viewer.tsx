@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { Workspace } from '../lib/workspace';
-import { projectWorkspacePlan, snapPlan, type PlanPoint } from '../lib/plan-projection';
+import { projectWorkspacePlan, fitPlanView, snapPlan, type PlanPoint } from '../lib/plan-projection';
 import './plan-viewer.css';
 
 type PlanProps = {
   workspace: Workspace;
+  sessionKey?: string;
   selected: number;
   selectedInstances?: number[];
   time: number | null;
@@ -26,12 +27,8 @@ type Gesture = {
 };
 const polyline = (points: readonly PlanPoint[]): string => points.map(point => point[0] + ',' + point[1]).join(' ');
 
-function defaultView(room: Workspace['room'], ratio: number): View {
-  return { x: 0, z: 0, span: Math.max(room[0] * 1.18, room[1] * 1.18 * ratio, 2) };
-}
-
 /** A native metric SVG plan of the active workspace; it creates no second scene model. */
-export function PlanViewer({ workspace, selected, selectedInstances, time, readOnly, onSelect, onMove, onRotate, resizeHandle, onCancelGesture }: PlanProps) {
+export function PlanViewer({ workspace, sessionKey, selected, selectedInstances, time, readOnly, onSelect, onMove, onRotate, resizeHandle, onCancelGesture }: PlanProps) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const pointer = useRef<Gesture | null>(null);
@@ -41,8 +38,8 @@ export function PlanViewer({ workspace, selected, selectedInstances, time, readO
   useEffect(()=>{if(readOnly){pointer.current=null;resizing.current=false;setPreview(null);}},[readOnly]);
   const gridId = useId().replace(/:/g, '-');
   const [size, setSize] = useState({ width: 900, height: 600 });
-  const [view, setView] = useState<View>(() => defaultView(workspace.room, 900 / 600));
-  const [grid, setGrid] = useState(true), [labels, setLabels] = useState(true);
+  const [view, setView] = useState<View>(() => fitPlanView(projectWorkspacePlan(workspace,time), 900 / 600));
+  const [grid, setGrid] = useState(false), [labels, setLabels] = useState(true);
   const [preview, setPreview] = useState<{ index: number; dx: number; dz: number } | null>(null);
   const projection = useMemo(() => projectWorkspacePlan(workspace, time), [workspace, time]);
   const ratio = size.width / Math.max(1, size.height);
@@ -61,9 +58,9 @@ export function PlanViewer({ workspace, selected, selectedInstances, time, readO
   }, []);
   const roomDimensions = workspace.room[0] + ':' + workspace.room[1];
   useEffect(() => {
-    setView(defaultView(workspace.room, size.width / Math.max(1, size.height)));
-  // Reset only after a deliberate room-dimension change, not an item edit.
-  }, [roomDimensions]);
+    setView(fitPlanView(projection, size.width / Math.max(1, size.height)));
+  // Reframe for a new scene or viewport size; preserve navigation during item edits.
+  }, [sessionKey, roomDimensions, size.width, size.height]);
   const screenPoint = (event: { clientX: number; clientY: number }): PlanPoint | null => {
     const matrix = svg.current?.getScreenCTM();
     if (!matrix) return null;
@@ -132,17 +129,17 @@ export function PlanViewer({ workspace, selected, selectedInstances, time, readO
   }
   return <div className="viewport oi-plan" ref={host} aria-label="Interactive 2D floor plan">
     <div className="oi-plan-tools" role="toolbar" aria-label="Plan controls">
-      <button onClick={() => setView(defaultView(workspace.room, ratio))}>Fit</button>
+      <button onClick={() => setView(fitPlanView(projection, ratio))}>Fit</button>
       <button onClick={() => setView(v => ({ ...v, span: Math.max(.4, v.span * .8) }))} aria-label="Zoom in">+</button>
       <button onClick={() => setView(v => ({ ...v, span: Math.min(1000, v.span * 1.25) }))} aria-label="Zoom out">−</button>
-      <button aria-pressed={grid} onClick={() => setGrid(v => !v)}>Grid</button>
+      <button aria-pressed={grid} onClick={() => setGrid(v => !v)}>Reference grid</button>
       <button aria-pressed={labels} onClick={() => setLabels(v => !v)}>Labels</button>
       <button onClick={downloadSVG}>Export SVG</button>
       <button disabled={readOnly || selected < 0} aria-label="Rotate selected object left" onClick={() => onRotate(selected, -5)}>↶ 5°</button>
       <button disabled={readOnly || selected < 0} aria-label="Rotate selected object right" onClick={() => onRotate(selected, 5)}>↷ 5°</button>
     </div>
     <svg ref={svg} xmlns="http://www.w3.org/2000/svg" className="oi-plan-svg" viewBox={left + ' ' + top + ' ' + view.span + ' ' + height}
-      aria-label="Metric X Z plan, origin at room center" role="img" onWheel={zoom}
+      aria-label="Metric X Z plan in authored world coordinates" role="img" onWheel={zoom}
       onPointerDown={event => start(event, null)} onPointerMove={move}
       onPointerUp={stop} onPointerCancel={stop}>
       <title>OpenIndustries 2D Plan — world X is horizontal, Z is vertical; units are meters</title>
@@ -152,10 +149,7 @@ export function PlanViewer({ workspace, selected, selectedInstances, time, readO
         </pattern>
       </defs>
       <rect x={left} y={top} width={view.span} height={height} fill="#192322"/>
-      <rect x={-workspace.room[0] / 2} y={-workspace.room[1] / 2}
-        width={workspace.room[0]} height={workspace.room[1]} fill="#293a32" stroke="#a3bea7" strokeWidth={0.045}/>
-      {grid && <rect x={-workspace.room[0] / 2} y={-workspace.room[1] / 2}
-        width={workspace.room[0]} height={workspace.room[1]} fill={'url(#' + gridId + ')'}/>}
+      {grid && <rect data-testid="plan-reference-grid" x={left} y={top} width={view.span} height={height} fill={'url(#' + gridId + ')'}/>}
       {[...projection.footprints].sort((a,b) => {
         const area = (p: typeof a) => { const xs = p.points.map(q => q[0]), zs = p.points.map(q => q[1]); return (Math.max(...xs)-Math.min(...xs))*(Math.max(...zs)-Math.min(...zs)); };
         return area(b) - area(a) || a.instanceIndex - b.instanceIndex;

@@ -188,7 +188,7 @@ export function RustWorkbench() {
         </div>
         {projection?(mode==='3d'?<WorkspaceViewer workspace={projection.workspace} selected={selected} selectedPart={selectedPart} time={null} focus={0} focusSelection={false} region={null}
           onSelect={select} selectedInstances={selectedInstances} profile="lite" cameraDamping={false} fitScene sessionKey={scene!.id} sceneRevision={scene!.revision}/>:
-          <PlanViewer workspace={projection.workspace} selected={selected} selectedInstances={selectedInstances} time={null} readOnly={!writable||!!item} onSelect={i=>select(i)} onMove={move}
+          <PlanViewer sessionKey={scene!.id} workspace={projection.workspace} selected={selected} selectedInstances={selectedInstances} time={null} readOnly={!writable||!!item} onSelect={i=>select(i)} onMove={move}
             onRotate={(i,angle)=>{const target=projection.targets[i];const item=[...shown!.instances,...shown!.regions].find(n=>n.id===target.id)!;stageTarget(target,{...item.transform,rotation_xyz_deg:[item.transform.rotation_xyz_deg[0],item.transform.rotation_xyz_deg[1]+angle,item.transform.rotation_xyz_deg[2]]});}}
             onCancelGesture={()=>setDraft(null)} resizeHandle={handle&&selection?{point:handle,onResize:(x,z)=>stageTarget(selection,node!.transform,resizeInPlan(shown!,selection.id,x,z))}:undefined}/>):<p>Connect to a scene or load an OI scene file. Allow this UI origin when starting forma-service: <code>--allow-origin {location.origin}</code></p>}
         <div className="rust-preview">{draft?'Preview only — Apply to commit, Cancel or Escape to discard.':'Select in the viewport or hierarchy. Use 2D Plan to drag or resize.'}</div>

@@ -22,3 +22,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:sdk:viewport
       - run: npm run test:wasm-runtime
+      - run: npm run test:spatial-fidelity-browser

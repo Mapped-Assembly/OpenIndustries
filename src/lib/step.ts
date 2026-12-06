@@ -5,11 +5,11 @@ export type StepResult = {
   root: { name: string; meshes: number[]; children: StepResult['root'][] };
   meshes: { name?: string; color?: Vec3; attributes: { position: { array: number[] } }; index: { array: number[] } }[];
 };
-export type StepOptions = { upAxis: 'Z' | 'Y'; scale: number };
+export type StepOptions = { upAxis: 'Z' | 'Y'; scale: number; origin?: 'preserve' | 'ground-center' };
 export function stepToAsset(result: StepResult, filename: string, digest: string, options: StepOptions, hasUnits = true): Asset {
   if (!result.success || !result.meshes?.length) throw new Error('STEP contains no renderable geometry.');
   if (!Number.isFinite(options.scale) || options.scale <= 0 || options.scale > 1e6) throw new Error('STEP scale correction must be greater than 0 and at most 1,000,000.');
-  const id = `step-${digest}-${options.upAxis}-${options.scale}`;
+  const id = `step-${digest}-${options.upAxis}-${options.scale}-${options.origin??'preserve'}`;
   const scale = options.scale / 1000;
   const parts = result.meshes.map((mesh, index) => {
     const raw = mesh.attributes.position.array;
@@ -26,7 +26,7 @@ export function stepToAsset(result: StepResult, filename: string, digest: string
     children: node.children.map((child, i) => hierarchy(child, `${path}/${i}`)),
   });
   return finalizeAsset({ id, name: filename.replace(/\.(step|stp)$/i, ''), source: { kind: 'step', filename, digest }, parts,
-    hierarchy: hierarchy(result.root, '0'), warnings: hasUnits ? [] : ['No explicit STEP length unit was detected. OpenCascade defaults to millimeters; use scale correction if dimensions are wrong.'] });
+    hierarchy: hierarchy(result.root, '0'), warnings: hasUnits ? [] : ['No explicit STEP length unit was detected. OpenCascade defaults to millimeters; use scale correction if dimensions are wrong.'] }, {origin:options.origin});
 }
 
 export async function convertStep(bytes: ArrayBuffer, onProgress: (message: string) => void): Promise<StepResult> {

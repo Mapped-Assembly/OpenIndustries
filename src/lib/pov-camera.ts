@@ -16,38 +16,31 @@ export type PovAction = 'forward' | 'backward' | 'left' | 'right' | 'turnLeft' |
 
 const WALK_SPEED = 1.8;
 const TURN_SPEED = 1.65;
-const EDGE_MARGIN = 0.18;
+/** Observed geometry bounds guide initial framing, never define physical walls. */
+export type ViewBounds = {min: Point3; max: Point3};
 
-/** Clamp the viewer inside the declared room envelope; does not assert collision clearance. */
-export function clampPovPosition(position: Point3, room: readonly number[]): Point3 {
-  const halfWidth = Math.max(0, room[0] / 2 - EDGE_MARGIN);
-  const halfDepth = Math.max(0, room[1] / 2 - EDGE_MARGIN);
-  const ceiling = Math.max(0.2, room[2] - 0.12);
-  const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
-  return [
-    clamp(position[0], -halfWidth, halfWidth),
-    clamp(position[1], Math.min(0.2, ceiling), ceiling),
-    clamp(position[2], -halfDepth, halfDepth),
-  ];
+/** Compatibility name: validate a free camera pose; dimensions never imply navigation limits. */
+export function clampPovPosition(position: Point3, _room?: readonly number[] | ViewBounds): Point3 {
+  if (!position.every(Number.isFinite)) throw new Error('Invalid camera position');
+  return [...position];
 }
 
-/**
- * Search a bounded set of candidate spawn points against available geometry.
- * If no candidate is clear, the result is explicitly uncertain; never claim safety.
- */
+/** Search observed bounds for an advisory initial viewpoint; no collision/safety guarantee. */
 export function choosePovSpawn(
-  room: readonly number[],
+  extent: readonly number[] | ViewBounds,
   blocked: (point: Point3) => boolean = () => false,
-): { pose: PovPose; verified: boolean } {
-  const eye = Math.min(1.65, Math.max(0.2, room[2] - 0.15));
-  const xs = [0, -0.25, 0.25, -0.4, 0.4];
-  const zs = [0.25, 0, -0.25, 0.4, -0.4];
-  const fallback: Point3 = clampPovPosition([0, eye, room[1] * 0.25], room);
-  for (const z of zs) for (const x of xs) {
-    const candidate = clampPovPosition([room[0] * x, eye, room[1] * z], room);
-    if (!blocked(candidate)) return { pose: { position: candidate, yaw: 0, pitch: 0 }, verified: true };
+): {pose: PovPose; verified: boolean} {
+  // Old dimensions-only callers have no located room. Use a small neutral camera extent.
+  const bounds: ViewBounds = 'min' in extent ? extent : {min:[-.5,0,-.5],max:[.5,2,.5]};
+  const width=bounds.max[0]-bounds.min[0], depth=bounds.max[2]-bounds.min[2];
+  const cx=(bounds.min[0]+bounds.max[0])/2, cz=(bounds.min[2]+bounds.max[2])/2;
+  const eye=bounds.min[1]+1.65;
+  const fallback: Point3=[cx,eye,cz+depth*.25];
+  for(const z of [.25,0,-.25,.4,-.4]) for(const x of [0,-.25,.25,-.4,.4]) {
+    const candidate: Point3=[cx+width*x,eye,cz+depth*z];
+    if(!blocked(candidate))return {pose:{position:candidate,yaw:0,pitch:0},verified:true};
   }
-  return { pose: { position: fallback, yaw: 0, pitch: 0 }, verified: false };
+  return {pose:{position:fallback,yaw:0,pitch:0},verified:false};
 }
 
 /** Rotate the first-person view using pointer displacement in CSS pixels. */

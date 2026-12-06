@@ -31,3 +31,13 @@ The warehouse example preserves the original GIF palette. See
 RGB values, converted linear scene colors, and source preview digest. Explicit
 warehouse colors take precedence over the white fallback. The screenshot shows
 the native service rendering that palette; camera and lighting differ from the GIF.
+
+## Authored coordinate fidelity
+
+The viewer does not synthesize a floor, wall outline, or centered room from room dimensions. The 3D viewport and 2D plan frame visible authored geometry, including translated, elevated, and rotated instances. Reference grids are explicitly labeled, off by default, and display-only; asset provenance never toggles them. The plan grid spans the current view, not an inferred property boundary.
+
+First-person navigation is a free inspection camera. Its initial viewpoint is chosen from observed geometry bounds and checked for obvious overlap; the viewer does not enforce an invented room boundary or claim collision safety. Camera framing resets when changing scenes.
+
+STEP and Form geometry retains its authored local origin. `finalizeAsset` and STEP import options allow explicit `origin: 'ground-center'` for callers that intentionally want normalization. The SpaceIR wall compiler selects that option because it defines its segment placement relative to a grounded wall; raw imports do not. Existing portable asset coordinates remain unchanged.
+
+Legacy automatic asset placement and local pose animation are removed by this branch. Placement remains an explicit Rust command. Regression coverage includes nonzero local origins, translated/rotated/elevated scenes, hidden outliers, free navigation, generated-vs-imported provenance, and browser framing after switching between scenes with identical dimensions.

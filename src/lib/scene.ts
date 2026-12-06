@@ -47,7 +47,8 @@ export type Asset = {
   cadSource?: { format: 'step'; sha256: string };
 };
 
-export function finalizeAsset(asset: Omit<Asset, 'dimensions' | 'originOffset' | 'units' | 'upAxis' | 'schemaVersion'>): Asset {
+/** Validate source geometry; origin changes require an explicit compiler/import choice. */
+export function finalizeAsset(asset: Omit<Asset, 'dimensions' | 'originOffset' | 'units' | 'upAxis' | 'schemaVersion'>, options: {origin?: 'preserve' | 'ground-center'} = {}): Asset {
   if (!asset.parts.length) throw new Error('No renderable geometry was found in this file.');
   const bounds = new Box3();
   const point = new Vector3();
@@ -67,13 +68,11 @@ export function finalizeAsset(asset: Omit<Asset, 'dimensions' | 'originOffset' |
     for (let i = 0; i < part.vertices.length; i += 3) bounds.expandByPoint(point.fromArray(part.vertices, i));
   }
   const center = bounds.getCenter(new Vector3());
-  const offset: Vec3 = [center.x, bounds.min.y, center.z];
-  for (const part of asset.parts) {
-    part.vertices = part.vertices.map((value, i) => value - offset[i % 3]);
-  }
+  const offset: Vec3 = options.origin === 'ground-center' ? [center.x, bounds.min.y, center.z] : [0,0,0];
+  const parts = asset.parts.map(part => ({...part, vertices:part.vertices.map((value,i)=>value-offset[i%3])}));
   const dimensions = bounds.getSize(new Vector3()).toArray() as Vec3;
   if (Math.max(...dimensions) <= 0) throw new Error('Model has no physical extent.');
-  return { ...asset, schemaVersion: 1, units: 'm', upAxis: 'Y', dimensions, originOffset: offset };
+  return { ...asset, parts, schemaVersion: 1, units: 'm', upAxis: 'Y', dimensions, originOffset: offset };
 }
 
 export async function digestBytes(bytes: ArrayBuffer): Promise<string> {

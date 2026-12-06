@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { applyWorldPoses, createWorld } from '../lib/world';
+import { applyWorldPoses, createWorld, visibleWorldBounds } from '../lib/world';
 import { evaluateWorkspace, type Workspace } from '../lib/workspace';
 import { regionBounds, type FloorRegion } from '../lib/gif';
-import { updateCameraDepth, updatePovCameraDepth } from '../lib/camera-depth';
+import { updateCameraDepth } from '../lib/camera-depth';
 import { resolvePovCameraFrame, type PovCameraPreset } from '../lib/pov-capture';
 import { pixelRatioForProfile, type RenderProfile } from '../lib/render-profile';
 import { captureLiteSnapshot, type LiteSnapshotResult } from '../lib/lite-snapshot';
@@ -36,9 +36,12 @@ const keyAction: Record<string, PovAction> = {
 /** Interactive view over one evaluated scene; POV never changes workspace contents. */
 export function WorkspaceViewer(props: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const cameraScope = useRef<string | undefined>(undefined);
   const localCameraSession = useRef<CameraSession>({});
   const held = useRef<Set<PovAction>>(new Set());
   const resetPov = useRef<() => void>(() => {});
+  const [grid, setGrid] = useState(false);
+  const gridState = useRef(false); gridState.current = grid;
   const [notice, setNotice] = useState('');
   const [snapshot, setSnapshot] = useState<LiteSnapshotResult | null>(null);
   const [snapshotError, setSnapshotError] = useState('');
@@ -60,8 +63,9 @@ export function WorkspaceViewer(props: Props) {
     const el = host.current!;
     const p = latest.current;
     const cameraMemory = p.cameraSession ?? localCameraSession;
+    if(cameraScope.current!==p.sessionKey){cameraMemory.current={};cameraScope.current=p.sessionKey;}
     let activeProfile: RenderProfile = p.profile ?? 'detailed';
-    const world = createWorld(p.workspace.items.map(item => item.asset), p.workspace.room,-1,-1,undefined,activeProfile);
+    const world = createWorld(p.workspace.items.map(item => item.asset), p.workspace.room,-1,-1,evaluateWorkspace(p.workspace.items,p.workspace.animation,p.time),activeProfile);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(pixelRatioForProfile(activeProfile,devicePixelRatio));
     renderer.shadowMap.enabled=false;
@@ -85,6 +89,7 @@ export function WorkspaceViewer(props: Props) {
     let currentMode: 'orbit' | 'pov' | 'mounted' = 'orbit';
     let povPose: PovPose | null = null;
     let lastFocus = remembered ? `${p.selected}:${p.selectedPart}:${p.focus}` : '';
+    let lastGridKey = '';
     let lastRegion = '';
     let outline: THREE.Box3Helper | null = null;
     let scheduled=0;
@@ -103,15 +108,15 @@ export function WorkspaceViewer(props: Props) {
 
     /** Use represented object bounds only for an advisory initial spawn check. */
     const spawn = (): PovPose => {
-      const room = latest.current.workspace.room;
       const obstacles = world.groups
         .filter(group => group.visible)
         .map(group => new THREE.Box3().setFromObject(group))
         .filter(box => !box.isEmpty());
-      const result = choosePovSpawn(room, point => {
+      const bounds = visibleWorldBounds(world.groups);
+      const result = choosePovSpawn({min:bounds.min.toArray() as Point3,max:bounds.max.toArray() as Point3}, point => {
         const body = new THREE.Box3(
-          new THREE.Vector3(point[0] - .18, Math.max(.03, point[1] - 1.5), point[2] - .18),
-          new THREE.Vector3(point[0] + .18, Math.min(room[2] - .02, point[1] + .1), point[2] + .18),
+          new THREE.Vector3(point[0] - .18, point[1] - 1.5, point[2] - .18),
+          new THREE.Vector3(point[0] + .18, point[1] + .1, point[2] + .18),
         );
         return obstacles.some(obstacle => obstacle.intersectsBox(body));
       });
@@ -273,6 +278,8 @@ export function WorkspaceViewer(props: Props) {
           (i === selected || latest.current.selectedInstances?.includes(i)) ? (j === selectedPart ? 0x516525 : 0x203012) : 0,
         );
       }));
+      const gridKey = JSON.stringify([gridState.current,workspace.items.map(i=>[i.position,i.rotation,i.visible])]);
+      if(gridKey!==lastGridKey){world.setGridVisible(gridState.current);lastGridKey=gridKey;}
       const focusKey = `${selected}:${selectedPart}:${focus}`;
       if (focusKey !== lastFocus) {
         lastFocus = focusKey;
@@ -284,10 +291,8 @@ export function WorkspaceViewer(props: Props) {
             const size = Math.max(box.getSize(new THREE.Vector3()).length(), .01);
             controls.target.copy(center);
             camera.position.copy(center).add(new THREE.Vector3(size * 1.3, size * .9, size * 1.3));
-          } else if (latest.current.fitScene) {
-            const bounds=new THREE.Box3();
-            for(const item of world.groups)if(item.visible)bounds.expandByObject(item);
-            if(bounds.isEmpty())bounds.setFromObject(world.environment);
+          } else if (!latest.current.overview || latest.current.fitScene) {
+            const bounds=visibleWorldBounds(world.groups);
             const center=bounds.getCenter(new THREE.Vector3());
             const radius=Math.max(bounds.getSize(new THREE.Vector3()).length()/2,.01);
             const vertical=THREE.MathUtils.degToRad(camera.fov)/2;
@@ -297,14 +302,7 @@ export function WorkspaceViewer(props: Props) {
           } else if (latest.current.overview) {
             controls.target.set(...latest.current.overview.target);
             camera.position.set(...latest.current.overview.position);
-          } else {
-            controls.target.set(0, 0, 0);
-            const generatedArchitecture = workspace.items.some(item => item.asset.source.kind === 'generated');
-            camera.position.set(
-              workspace.room[0] * (generatedArchitecture ? .35 : .9),
-              Math.max(...workspace.room) * (generatedArchitecture ? 1.35 : .75),
-              workspace.room[1] * (generatedArchitecture ? .35 : .9),
-            );
+
           }
         }
       }
@@ -367,7 +365,7 @@ export function WorkspaceViewer(props: Props) {
         camera.position.fromArray(povPose.position);
         camera.rotation.order = 'YXZ';
         camera.rotation.set(povPose.pitch, povPose.yaw, 0);
-        updatePovCameraDepth(camera, workspace.room);
+        updateCameraDepth(camera, world.scene, camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3())));
       } else {
         controls.update();
         updateCameraDepth(camera, world.scene, controls.target);
@@ -379,6 +377,8 @@ export function WorkspaceViewer(props: Props) {
       canvas.dataset.gpuGeometryCount=String(world.resourceStats().geometries);
       canvas.dataset.cameraMode = currentMode;
       canvas.dataset.cameraStatus = cameraAvailable ? 'bound' : 'unbound';
+      canvas.dataset.cameraTarget = controls.target.toArray().map(value=>value.toFixed(3)).join(',');
+      canvas.dataset.referenceGrid = String(gridState.current);
       canvas.dataset.cameraPosition = camera.position.toArray().map(value => value.toFixed(3)).join(',');
       if (cameraAvailable) renderer.render(world.scene, camera);
       else renderer.clear();
@@ -444,7 +444,7 @@ export function WorkspaceViewer(props: Props) {
   // Renderer and world stay mounted across profile, pose, view and selection edits.
   useEffect(()=>requestRender.current(),[
     props.workspace,props.selected,props.selectedInstances,props.selectedPart,props.time,props.focus,props.region,
-    props.mode,props.mountedCamera,props.rigStale,props.profile,
+    props.mode,props.mountedCamera,props.rigStale,props.profile,grid,
   ]);
 
   /** Activate a touch movement action for as long as the pointer is held. */
@@ -463,6 +463,7 @@ export function WorkspaceViewer(props: Props) {
 
   return <div className={`viewport${props.mode === 'pov' ? ' oi-pov-viewport' : ''}${props.mode === 'mounted' ? ' oi-mounted-viewport' : ''}`}
     ref={host} aria-label={props.mode === 'pov' ? 'First-person view of the room' : 'Interactive 3D room'}>
+    <div style={{position:'absolute',top:48,right:12,zIndex:4}}><button aria-pressed={grid} onClick={()=>setGrid(v=>!v)}>Reference grid (view only)</button></div>
     {props.profile === 'lite' && <div className="oi-lite-snapshot" aria-label="Lite snapshot tools">
       <button type="button" aria-label="Capture Lite PNG" onClick={()=>snapshotRequest.current()}>Capture Lite PNG</button>
       {snapshotUrls && snapshot && <>
