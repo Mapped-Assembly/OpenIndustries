@@ -131,6 +131,7 @@
     "test:rust-articulated": "node scripts/rust-articulated-test.mjs"
   },
   "dependencies": {
+    "@forma/runtime": "file:vendor/forma-runtime-0.1.0.tgz",
     "ajv": "^8.17.1",
     "express": "^5.1.0",
     "gifenc": "^1.0.3",
@@ -158,6 +159,7 @@
     "@supabase/supabase-js": "^2.116.0"
   },
   "bundledDependencies": [
+    "@forma/runtime",
     "@openindustries/material-science"
   ],
   "exports": {
@@ -200,6 +202,7 @@
     }
   },
   "files": [
+    "vendor/",
     "dist-sdk/",
     "cli/",
     "server/",
