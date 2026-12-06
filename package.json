@@ -159,6 +159,7 @@
     "@supabase/supabase-js": "^2.116.0"
   },
   "bundledDependencies": [
+    "@forma/runtime",
     "@openindustries/material-science"
   ],
   "exports": {
@@ -201,6 +202,7 @@
     }
   },
   "files": [
+    "vendor/",
     "dist-sdk/",
     "cli/",
     "server/",
