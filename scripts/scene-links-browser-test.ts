@@ -85,6 +85,26 @@ try{
   assert.deepEqual(await snapshot(page),before);
   await page.getByRole('link',{name:'Return to saved workspace'}).click();await expect(page.getByLabel('Width',{exact:true})).toHaveValue('11');
   await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');before=await snapshot(page);
+  if(server){ // Direct module checks require the Vite development server.
+    // Resolve a pinned share through the Rust import boundary without copying its token.
+    const staticId=randomUUID();
+    await serialized(()=>asUser(owner,()=>rpc('save_workspace_scene',[staticId,'Static copy',makeManifest({...ws,animation:emptyWorkspace().animation}),0,randomUUID()])));
+    const staticShare=await serialized(()=>asUser(owner,()=>rpc('create_scene_share',[staticId,1])));
+    const transfer=await guest.newPage();
+    await transfer.goto(base+'/?runtime=rust');
+    const copy=async(url:string)=>transfer.evaluate(async link=>{
+      const modulePath='/src/lib/rust-workspace-import.ts';
+      return (await import(modulePath)).storedDocument(link);
+    },url);
+    const document=await copy(staticShare.url);
+    assert.equal(document.bundledVersions[0].cloudVersionId,version);
+    assert.equal(document.bundledVersions[0].asset.id,asset.id);
+    assert.ok(!JSON.stringify(document).includes(staticShare.url.split('#share=')[1]));
+    await assert.rejects(copy(share.url),/cannot import animation/);
+    unavailable=true;
+    try { await assert.rejects(copy(staticShare.url),/Restore missing geometry/); }
+    finally { unavailable=false;await transfer.close(); }
+  }
   // A clean browser receives both the saved geometry and the same authored motion.
   const fresh=await context();const copied=await fresh.newPage();await copied.goto(new URL(share.url,base).href);
   await expect(copied.getByLabel('Scene link',{exact:true})).toContainText('revision 1');await copied.locator('.asset').click();await copied.getByLabel('Keyframe time',{exact:true}).fill('1');

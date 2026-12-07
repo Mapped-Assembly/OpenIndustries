@@ -1,3 +1,4 @@
+import {checkWorkspaceMigration} from './rust-workspace-migration.mjs';
 import { chromium, expect } from '@playwright/test';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -30,6 +31,7 @@ try {
   await request('/v1/scenes',{format:'oi',scene_id:'room-table',document:fixture});
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,
     args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  await checkWorkspaceMigration(browser,origin,endpoint,request,fixture);
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});
   const legacyRequests=[];page.on('request',r=>{if(r.url().includes('/api/'))legacyRequests.push(r.url());});

@@ -6,7 +6,9 @@ on:
       - 'src/components/**'
       - 'src/lib/rust*'
       - 'src/sdk/rust*'
-      - 'scripts/rust-items-browser-test.mjs'
+      - 'scripts/rust-*-browser-test.mjs'
+      - 'scripts/rust-workspace-migration.mjs'
+      - 'src/lib/offline-rust-scene.ts'
       - 'scripts/fixtures/rust-scene/logical-items.mjs'
       - '.github/workflows/rust-items.yml'
 permissions:
@@ -30,6 +32,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:rust-offline-browser
       - name: Verify whole-item thumbnails and component selection
         env:
           FORMA_SERVICE_BIN: ${{ github.workspace }}/forma/target/debug/forma-service

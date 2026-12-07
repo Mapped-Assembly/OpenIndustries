@@ -35,7 +35,7 @@ export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=
   for(const node of [...scene.instances,...scene.regions]) {if(ids.has(node.id))throw new Error('Duplicate scene target');ids.add(node.id);}
   const original=readManifest(scene.source_oi??{format:'astra.scene',version:1,units:'m',upAxis:'Y',room:scene.room_width_depth_height_m,assets:[],instances:[],animation:{duration:3,loop:false,tracks:[]}});
   const legacy=scene.instances.filter(i=>i.asset_version===undefined);
-  const manifest={...original,room:scene.room_width_depth_height_m,animation:{duration:3,loop:false,tracks:[]},instances:legacy.map(i=>{
+  const manifest={...original,room:scene.room_width_depth_height_m,animation:{...original.animation,tracks:[]},instances:legacy.map(i=>{
     const ref=scene.assets.find(a=>a.id===i.asset_id&&a.filesystem_version===undefined);
     const source=original.assets.find(a=>a.id===i.asset_id);
     if(!ref||!source||ref.source_digest!==source.source.digest||(ref.project_revision??undefined)!==source.projectRevision)

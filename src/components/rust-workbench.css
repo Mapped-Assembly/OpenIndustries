@@ -29,3 +29,8 @@ main.rust-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-tem
 .rust-hierarchy .rust-item-card{display:grid;grid-template-rows:auto 64px;align-content:start}
 .rust-item-card img,.rust-item-card .rust-item-placeholder{margin:0;aspect-ratio:3/2}
 .rust-item-card>span:last-child{height:64px;margin:0;line-height:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+
+.rust-transfer{padding:8px 20px}
+.rust-transfer summary{cursor:pointer}
+.rust-transfer fieldset{display:flex;align-items:end;gap:12px;flex-wrap:wrap;border:0;padding:8px 0}
+.rust-transfer label{margin:0}

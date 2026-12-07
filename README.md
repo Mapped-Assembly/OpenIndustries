@@ -21,6 +21,8 @@ OpenIndustries (OI) is an embeddable spatial SDK and local browser workbench for
 
 **Verified package combination:** [open-industries 0.2.0](https://www.npmjs.com/package/open-industries) + [OpenForma 0.4.3](https://pypi.org/project/openforma/0.4.3/). Local rendering and execution need no Supabase account or cloud storage. [Release notes](docs/releases/npm-0.2.0.md) · [Reproducible benchmark](benchmarks/installed-consumer/README.md)
 
+The [Rust scene editor](docs/rust-edit-mode.md) supports both a shared FormaRust service and local editing in the browser. Start OI and open `/?runtime=rust&storage=browser` for offline editing. The original workspace remains available at `/` during migration.
+
 ## Examples
 
 Explore a complete workspace and an articulated robot using OI's native rendering path.

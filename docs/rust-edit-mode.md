@@ -8,6 +8,12 @@ This mode mounts a separate session component: the legacy App, cloud initializat
 autosave, local-scene synchronization and legacy mutation handlers do not mount.
 The existing WorkspaceViewer, PlanViewer, picking and ProjectInspector are reused.
 
+## Offline editing
+
+Open `/?runtime=rust&storage=browser` or select **Offline Rust/WASM** under **Scene storage**. Serve the OI app locally to work without internet access. The bundled WASM editor handles commands, validation and undo. No FormaRust service is required. Create a scene or import a project. Reopen it by ID on the same browser origin.
+
+IndexedDB stores each committed snapshot. Another tab can read the new revision. Reopening or accepting a revision from another tab starts a new undo history. Download an offline snapshot before clearing site data. Load it under its original ID on a fresh origin. Browser scenes and service scenes are independent. Choosing a destination takes effect when you open or create a scene. Service-backed asset jobs and machine observations require the service.
+
 ## Start and connect
 
 In a FormaRust checkout containing the merged service from PR #18:
@@ -115,3 +121,18 @@ FORMA_SERVICE_BIN=/absolute/path/forma-service node --import tsx scripts/rust-id
 
 It reuses the same port for restart and replacement, asserts stale writes cannot
 commit, and verifies explicit reconnection and expected-workspace checks.
+
+## Moving an existing workspace into FormaRust
+
+Open **Import equipment or copy a workspace**. Check the destination endpoint and choose an unused scene ID. The service receives the geometry and project data. Choose a service you trust.
+
+- Select Forma JSON and STEP files together to create a scene. Set the STEP axis and scale before selecting files.
+- **Copy active browser draft** reads the current account's active draft on this browser origin. Open the desired room in the original editor first.
+- **Copy cloud scene** resolves an OI link using the configured cloud project. Sign in in the original editor first for private scenes. A pinned link copies that revision. The copy has independent history.
+- Use **Save scene** on a durable service to keep the result across restarts. Copying leaves the source untouched. Reusing an existing ID fails.
+
+**Export OI project** saves the committed placement of flat imported scenes. Use native scene storage for hierarchy, asset versions, dependencies and regions. **Export Forma project** downloads the selected equipment's source when available. **GIF studio** captures the committed layout, including visible planning overlays. Live runtime motion is separate from the saved layout.
+
+### Remaining work before removing the original editor
+
+Keep the original editor available for animated projects, legacy draft recovery, local and cloud revision workflows, and standalone authoring tools. A copied snapshot does not synchronize later edits. Before retiring the editor, verify these workflows with existing projects, including pinned geometry, interrupted saves, authentication redirects, and links to historical revisions. The Rust service currently rejects authored tracks. Preserve them in the source until the runtime can import, edit, evaluate and round-trip them.

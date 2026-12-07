@@ -122,6 +122,7 @@
     "test:sdk:e2e": "npm run prepack && node --import tsx --test tests/sdk/scene.test.ts && node scripts/sdk-consumer-test.mjs --browser",
     "test:sdk:runtime": "node --import tsx --test tests/sdk/runtime.test.ts tests/sdk/runtime-sync.test.ts tests/sdk/rust-runtime-view.test.ts && node --test tests/sdk/runtime-observer.test.mjs",
     "test:sdk:openforma": "npm run build:sdk && node scripts/sdk-openforma-integration.mjs",
+    "test:rust-offline-browser": "node scripts/rust-offline-browser-test.mjs",
     "test:rust-scene-browser": "node scripts/rust-scene-browser-test.mjs",
     "test:rust-authoring-browser": "node scripts/rust-authoring-browser-test.mjs",
     "test:rust-scene": "node --import tsx scripts/rust-scene-test.ts && node --import tsx --test tests/sdk/asset-colors.test.ts",
