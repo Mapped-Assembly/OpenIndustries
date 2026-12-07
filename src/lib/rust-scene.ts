@@ -61,11 +61,13 @@ export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=
   for(const r of scene.regions) {
     const [x,z]=r.size_xz_m;
     if(![x,z].every(n=>Number.isFinite(n)&&n>0))throw new Error('Invalid planning region dimensions');
-    // A labeled planning overlay, not physical asset geometry or a collision object.
+    // Separate front/back vertices keep opposite normals from cancelling.
+    // This remains a planning overlay, not physical geometry or a collision object.
     const asset:Asset={id:'planning-region/'+r.id,name:r.name,schemaVersion:1,units:'m',upAxis:'Y',originOffset:[0,0,0],
       dimensions:[x,0,z],source:{kind:'generated',generator:'oi-fixture',filename:'rust-planning-overlay',digest:x+':'+z},
-      parts:[{id:r.id+'/overlay',name:'Planning region',vertices:[-x/2,0,-z/2,x/2,0,-z/2,x/2,0,z/2,-x/2,0,z/2],
-        indices:[0,2,1,0,3,2,0,1,2,0,2,3],color:[.35,.8,.65],metadata:{representation:'Planning region overlay; not physical geometry'}}],
+      parts:[{id:r.id+'/overlay',name:'Planning region',vertices:[-x/2,0,-z/2,x/2,0,-z/2,x/2,0,z/2,-x/2,0,z/2,
+          -x/2,0,-z/2,x/2,0,-z/2,x/2,0,z/2,-x/2,0,z/2],
+        indices:[0,2,1,0,3,2,4,5,6,4,6,7],color:[.35,.8,.65],metadata:{representation:'Planning region overlay; not physical geometry'}}],
       hierarchy:{id:r.id+'/root',name:r.name,partIds:[r.id+'/overlay'],children:[]},warnings:[]};
     workspace.items.push({id:r.id,name:'Zone · '+r.name,asset,visible:true,...poseFromMatrix(worldMatrix(scene,r.id))});
     targets.push({kind:'region',id:r.id});
