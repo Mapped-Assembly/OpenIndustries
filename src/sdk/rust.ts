@@ -41,11 +41,11 @@ export class RustClient {
       this.handshake??=this.request('/health').finally(()=>{this.handshake=null;});
       await this.handshake;
     }
-    const headers:Record<string,string>=body===undefined?{}:{'Content-Type':'application/json'};
+    const headers:Record<string,string>=body===undefined?{}:{'Content-Type':body instanceof Blob?'application/zip':'application/json'};
     if(this.identity){headers['X-Forma-Workspace']=this.identity.workspace_id;headers['X-Forma-Session']=this.identity.session_id;}
     let response:Response;
     try {response=await fetch(this.endpoint+path,{method:body===undefined?'GET':'POST',
-      headers,body:body===undefined?undefined:JSON.stringify(body),
+      headers,body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body),
       signal:AbortSignal.timeout(timeout),cache:'no-store',credentials:'omit'});}
     catch {throw new RustError('Service unavailable. Check the endpoint and its --allow-origin setting. A submitted command may have committed.','UNAVAILABLE');}
     if(!response.ok){
@@ -71,6 +71,22 @@ export class RustClient {
   /** Read registered geometry from the same pinned authority as the scene snapshot. */
   async binary(path:string):Promise<ArrayBuffer> {
     return (await this.response(path,undefined,15000)).arrayBuffer();
+  }
+  /** Native ZIP transfer is implemented by the service, never flattened through OI JSON. */
+  async exportPackage(id:string,revision:number):Promise<Blob> {
+    await this.requirePackages();
+    return (await this.response('/v1/scenes/'+encodeURIComponent(id)+'/package',{expected_scene_revision:revision},120000)).blob();
+  }
+  /** Import preserves the package scene ID and requires an empty service workspace. */
+  async importPackage(file:Blob):Promise<{scene_id:string;revision:number;manufacturing_files:number}> {
+    await this.requirePackages();
+    if(file.size>256*1024*1024)throw new Error('Native scene package exceeds 256 MiB.');
+    return (await this.response('/v1/scene-packages/import',file,120000)).json();
+  }
+  private async requirePackages():Promise<void> {
+    const value=await this.request<{scene_packages?:{schema:string;enabled:boolean}}>('/v1/capabilities');
+    if(value.scene_packages?.schema!=='forma.scene-package/1'||!value.scene_packages.enabled)
+      throw new Error('This service does not support native scene packages. Upgrade FormaRust and configure durable scene and asset storage.');
   }
   snapshot(id:string) {return this.request<{scene:RustScene}>('/v1/scenes/'+encodeURIComponent(id));}
   capabilities(id:string) {return this.request<{capabilities:RustCapabilities}>('/v1/scenes/'+encodeURIComponent(id)+'/capabilities');}

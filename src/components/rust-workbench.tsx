@@ -117,10 +117,12 @@ export function RustWorkbench() {
     !scene.instances.some(i=>i.parent_id||i.asset_version!==undefined);
   const [capture,setCapture]=useState(false);
   const [captureRegion,setRegion]=useState<FloorRegion|null>(null);
-  async function connect(file?:File,openSaved=false,newScene=false,load?:()=>Promise<unknown>) {
+  async function connect(file?:File,openSaved=false,newScene=false,load?:()=>Promise<unknown>,nativePackage?:File) {
     if(locked.current)return;locked.current=true;setBusy(true);setError('');setStatus('');setCapture(false);
     const token=++sequence.current;
     let opening:OfflineRustScene|undefined;
+    let openingId=sceneId;
+    let packageDocuments:number|undefined;
     try {
       const document=newScene?{schema_version:'0.1.0',id:sceneId,revision:0,coordinates:{units:'m',up_axis:'Y',handedness:'right'},room_width_depth_height_m:[6,5,3],assets:[],instances:[],regions:[],source_oi:null}
         :load?await load():file?JSON.parse(await file.text()):undefined;
@@ -130,13 +132,14 @@ export function RustWorkbench() {
         opening=await OfflineRustScene.open(sceneId,document);client=opening;
       }else{
         client=new RustClient(endpoint);
+        if(nativePackage){const imported=await client.importPackage(nativePackage);openingId=imported.scene_id;packageDocuments=imported.manufacturing_files;setSceneId(openingId);}
         const health=await client.request<{protocol_version:string;schema_version:string;durable:boolean}>('/health');
         if(health.protocol_version!=='1'||health.schema_version!=='0.1.0')throw new Error('Unsupported FormaRust protocol version');
         canSave=health.durable;
         if(openSaved)await client.request('/v1/saved-scenes/'+encodeURIComponent(sceneId)+'/open',{});
         if(document!==undefined)await client.request('/v1/scenes',newScene?{format:'native',document}:{format:'oi',scene_id:sceneId,document});
       }
-      const [snapshot,capabilities]=await Promise.all([client.snapshot(sceneId),client.capabilities(sceneId)]);
+      const [snapshot,capabilities]=await Promise.all([client.snapshot(openingId),client.capabilities(openingId)]);
       if(token!==sequence.current)return;
       const nextGeometry=new Map<string,Asset>();
       if(client instanceof RustClient)await loadSceneGeometry(client,snapshot.scene,nextGeometry);
@@ -147,8 +150,8 @@ export function RustWorkbench() {
       setDurable(canSave);setSelectedItem(null);setSelection(null);setSelectedPart(-1);
       setDraft(null);draftRef.current=null;setPending(null);setGeometryError('');setObservation(null);
       setHeadRevision(snapshot.scene.revision);
-      install(snapshot.scene,true);setCaps(capabilities.capabilities);session.current={client,id:sceneId};opening=undefined;
-      setConnected(true);setStatus('');
+      install(snapshot.scene,true);setCaps(capabilities.capabilities);session.current={client,id:openingId};opening=undefined;
+      setConnected(true);setStatus(packageDocuments===undefined?'':`Imported native scene and ${packageDocuments} manufacturing files.`);
     }catch(e){if(token===sequence.current){setStatus(session.current?'Still viewing '+session.current.id:'');setError((e as Error).message);}}
     finally{opening?.close();locked.current=false;setBusy(false);}
   }
@@ -171,6 +174,18 @@ export function RustWorkbench() {
   useEffect(()=>{
     if(demoEnabled&&demo?.endpoint===endpoint&&!session.current&&!locked.current)void connect();
   },[demo?.endpoint]);
+  async function exportNativePackage() {
+    const client=session.current?.client;
+    if(!(client instanceof RustClient)||!scene||locked.current||draft||pending||geometryError)return;
+    locked.current=true;setBusy(true);setError('');
+    try {
+      const blob=await client.exportPackage(scene.id,scene.revision);
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download=projectFilename(scene.id,'oi').replace(/\.oi\.json$/,'.forma.zip');link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setStatus('Exported native scene, exact asset versions and registered manufacturing files.');
+    }catch(e){setError((e as Error).message);}finally{locked.current=false;setBusy(false);}
+  }
   async function save() {
     if(!session.current||!(session.current.client instanceof RustClient)||!scene||locked.current||draft||pending||readOnly)return;
     locked.current=true;setBusy(true);setError('');
@@ -275,6 +290,10 @@ export function RustWorkbench() {
       <button onClick={()=>void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(e=>setError(e.message))}>Fullscreen</button>
       <button disabled={!scene||!!draft||!!pending||!!geometryError} onClick={()=>setCapture(true)}>GIF studio</button>
       {session.current?.client instanceof OfflineRustScene&&<button disabled={!scene||!!draft||!!pending||!!geometryError} onClick={()=>downloadProject(JSON.stringify(scene),scene!.id+'.rust.json')}>Download offline snapshot</button>}
+      <button type="button" disabled={!(session.current?.client instanceof RustClient)||!connected||busy||!!draft||!!pending||!!geometryError} onClick={()=>void exportNativePackage()}>Export native package</button>
+      <label title="Import into an empty shared service workspace. The scene ID, revisions and pinned assets are preserved.">Import native package<input aria-label="Import native package" type="file" accept=".forma.zip,.zip" disabled={offline||busy||readOnly} onChange={e=>{
+        const file=e.target.files?.[0];e.target.value='';if(file)void connect(undefined,false,false,undefined,file);
+      }}/></label>
       <button disabled={!portable||!!draft||!!pending||!!geometryError} title="Portable OI supports flat imported scenes. Use Save scene for Rust hierarchy, regions, bindings or versioned assets." onClick={()=>{
         try{downloadProject(oiProjectJSON(projection!.workspace),projectFilename(scene!.id,'oi'));}catch(e){setError((e as Error).message);}
       }}>Export OI project</button>
