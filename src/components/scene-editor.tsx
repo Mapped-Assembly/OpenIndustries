@@ -75,8 +75,7 @@ export function SceneEditor(p:EditorProps){
   const capture=p.capture;
   function renderCapture({key,...props}:NonNullable<EditorProps["capture"]>){return <CaptureTools key={key} {...props}/>;}
   return <div className="rust-workbench">
-    <header className="app-header"><div className="brand">OPENINDUSTRIES</div><b>Rust scene editor</b>
-      <a href="/?runtime=wasm" target="_blank" rel="noreferrer">Physical task execution</a>
+    <header className="app-header"><div className="brand">OPENINDUSTRIES</div>
       {p.header}
     </header>
     {p.controls}

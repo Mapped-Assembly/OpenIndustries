@@ -338,7 +338,7 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
     </div>}
     timelineOpen timelineHost={isFullscreen?document.getElementById('workspace-panel'):null}
     stageRef={stage} expanded={expanded} drop={files=>void load(files)}
-    header={<><a href="/?run=so101">Robot Run</a><AuthControls returnTo={linkMode?location.origin+location.pathname+location.search:undefined} beforeSignIn={()=>linkMode?Promise.resolve():preserveAuthWorkspace(assets,workspace.room,selected,workspace.items.map(i=>i.position),workspace)}/><button disabled={busy} onClick={()=>openFilePicker()}>+ Import project</button></>}
+    header={<><AuthControls returnTo={linkMode?location.origin+location.pathname+location.search:undefined} beforeSignIn={()=>linkMode?Promise.resolve():preserveAuthWorkspace(assets,workspace.room,selected,workspace.items.map(i=>i.position),workspace)}/><button disabled={busy} onClick={()=>openFilePicker()}>+ Import project</button></>}
     hierarchy={<>
       <div ref={workspaceSlot} style={{display:'contents'}}/>{createPortal(side,workspaceHost)}
     </>}

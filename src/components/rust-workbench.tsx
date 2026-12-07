@@ -266,7 +266,6 @@ export function RustWorkbench() {
   const move=(i:number,x:number,z:number)=>{const target=projection!.targets[i];stageTarget(target,moveInPlan(shown!,target,x,z));};
   return <SceneEditor
     mode={mode} setMode={setMode} profile={profile} setProfile={setProfile}
-    header={<a href="/?run=so101">Robot Run</a>}
     controls={<>
     <form className="rust-connection" onSubmit={e=>{e.preventDefault();void connect();}}>
       <SceneStorage disabled={busy||demoEnabled||!!draft||!!pending} value={offline?'browser':'service'} select={next=>{
