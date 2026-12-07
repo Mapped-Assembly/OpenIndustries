@@ -10,7 +10,7 @@ import { canonicalJSON,emptyWorkspace,makeManifest,sceneContent,type Workspace }
 
 export function SceneControls({workspace,owner,roomId,current,replace,busy,setBusy,onExport,flushDraft,getScope,roomOperation,ref}: {
   workspace:Workspace;owner:string|null;roomId:string;current:SavedScene|null;
-  replace:(destination:RoomDestination)=>void;busy:boolean;setBusy:(busy:boolean)=>void;onExport:()=>void;
+  replace:(destination:RoomDestination)=>void|Promise<void>;busy:boolean;setBusy:(busy:boolean)=>void;onExport:()=>void;
   flushDraft:()=>Promise<void>;getScope:()=>string;roomOperation:number;ref?:Ref<RoomTransitionHandle>;
 }) {
   const [shareURL,setShareURL]=useState('');
@@ -55,7 +55,7 @@ export function SceneControls({workspace,owner,roomId,current,replace,busy,setBu
       const destination=await action();
       if(!valid(token))return;
       setPendingSwitch(null);namedRoom.current=destination.roomId;setName(destination.name??destination.scene?.name??'Untitled room');
-      setMessage(destination.message??'Room opened.');replace(destination);
+      setMessage(destination.message??'Room opened.');await replace(destination);
     }catch(e){if(valid(token)){setError((e as Error).message);if(!(e instanceof SceneConflictError))setRetry({label:'Retry room switch',run:()=>void performSwitch(action,discard)});}}
     finally{if(token===operation.current){lock.current=false;if(valid(token))setBusy(false);}}
   }
@@ -104,7 +104,7 @@ export function SceneControls({workspace,owner,roomId,current,replace,busy,setBu
       setScenes(rows=>[result.scene,...rows.filter(row=>row.id!==result.scene.id)]);
       const later=latest.current, edited=later.workspace!==state.workspace||later.name!==state.name;
       setMessage(edited?'Earlier save confirmed; newer edits remain unsaved.':'Scene saved to Postgres.');namedRoom.current=result.scene.id;setName(edited?later.name:result.scene.name);succeeded=!edited;
-      replace({...result,workspace:edited?later.workspace:result.workspace,roomId:result.scene.id});
+      await replace({...result,workspace:edited?later.workspace:result.workspace,roomId:result.scene.id});
     });
     return succeeded;
   }

@@ -39,7 +39,7 @@ try {
     await page.route('**/api/generations', route => { assert.equal(route.request().postDataJSON().mode, 'simulation'); return route.fulfill({ status: 202, json: { id: 'test-job' } }); });
     await page.route('**/api/generations/test-job', route => route.fulfill({ json: { status: 'succeeded', project: fixture } }));
   }
-  await page.goto('http://127.0.0.1:4186');
+  await page.goto('http://127.0.0.1:4186/?runtime=project');
   await expect(page).toHaveTitle(/OpenIndustries/);
   await expect(page.getByRole('button', { name: 'Import OI project', exact: true })).toBeEnabled();
   await expect(page.locator('canvas')).toBeVisible();
@@ -95,7 +95,7 @@ try {
   await fresh.route('https://fonts.googleapis.com/**', route => route.fulfill({ body: '', contentType: 'text/css' }));
   const reopened = await fresh.newPage();
   reopened.on('pageerror', error => errors.push(error.message));
-  await reopened.goto('http://127.0.0.1:4186');
+  await reopened.goto('http://127.0.0.1:4186/?runtime=project');
   await expect(reopened.getByRole('button', { name: 'Import OI project', exact: true })).toBeEnabled();
   await reopened.getByLabel('Import OI project file', { exact: true }).setInputFiles(oi.path);
   // Importing into a pristine workspace must not require a discard confirmation.

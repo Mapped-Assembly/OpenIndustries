@@ -6,7 +6,9 @@ on:
       - 'src/components/**'
       - 'src/lib/rust*'
       - 'src/sdk/rust*'
-      - 'scripts/rust-items-browser-test.mjs'
+      - 'scripts/rust-*-browser-test.mjs'
+      - 'scripts/rust-workspace-migration.mjs'
+      - 'src/lib/offline-rust-scene.ts'
       - 'scripts/fixtures/rust-scene/logical-items.mjs'
       - '.github/workflows/rust-items.yml'
 permissions:
@@ -20,19 +22,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Mapped-Assembly/FormaRust
-          ref: 05b73658481610e4c4ed5f120c53586aa489652f
+          ref: 9aeacd8010eca2896eb8565a612d576fb525de50
           path: forma
+      # The workspace service lacks set_items. Keep the hierarchy fixture on
+      # its compatible service until both command sets ship together.
+      - uses: actions/checkout@v4
+        with:
+          repository: Mapped-Assembly/FormaRust
+          ref: 05b73658481610e4c4ed5f120c53586aa489652f
+          path: forma-items
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: cargo build --manifest-path forma/Cargo.toml --locked -p forma-service
+      - run: cargo build --manifest-path forma-items/Cargo.toml --locked -p forma-service
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:rust-offline-browser
       - name: Verify whole-item thumbnails and component selection
         env:
-          FORMA_SERVICE_BIN: ${{ github.workspace }}/forma/target/debug/forma-service
+          FORMA_SERVICE_BIN: ${{ github.workspace }}/forma-items/target/debug/forma-service
         run: node scripts/rust-items-browser-test.mjs
       - name: Verify existing scene editing behavior
         env:

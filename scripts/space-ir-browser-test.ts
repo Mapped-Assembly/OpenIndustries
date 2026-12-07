@@ -36,7 +36,7 @@ try {
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', err => errors.push(err.message));
-  await page.goto('http://127.0.0.1:4197/');
+  await page.goto('http://127.0.0.1:4197/?runtime=project');
   await expect(page.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
   await page.getByLabel('Import OI project file').setInputFiles({
     name: 'SPACE-001.oi.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(portable)),

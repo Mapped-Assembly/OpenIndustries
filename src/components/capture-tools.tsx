@@ -36,7 +36,7 @@ function LibraryCard({ entry, disabled, render, add, remove }: {
 
 export function CaptureTools({ open, assets, room, selected, close, addAsset, onRegion, workspace, time, roomOperation, onFeedback, cameraSession, sceneKey, sceneRevision, viewMode, onActivatePov, mountedRig, onActivateMounted, renderProfile }: {
   open: boolean; assets: Asset[]; room: number[]; selected: number; close: () => void;
-  addAsset: (asset: Asset, cloudVersionId?: string) => void; onRegion: (region: FloorRegion | null) => void;
+  addAsset?: (asset: Asset, cloudVersionId?: string) => void; onRegion: (region: FloorRegion | null) => void;
   workspace?: Workspace; time?: number | null; roomOperation?: number; onFeedback?: (review: GifResult['metadata'], instruction: string) => Promise<void>;
   cameraSession?: RefObject<CameraSession>; sceneKey?: string; sceneRevision?: number | null; viewMode?: '3d' | 'plan' | 'pov' | 'mounted'; onActivatePov?: () => void;
   mountedRig?: PovCameraPreset | null; onActivateMounted?: (rig: PovCameraPreset) => void;
@@ -61,14 +61,15 @@ export function CaptureTools({ open, assets, room, selected, close, addAsset, on
   const [feedback, setFeedback] = useState('');
   const [metadataBlob, setMetadataBlob] = useState<Blob>();
   const controller = useRef<AbortController | null>(null);
+  const libraryEnabled = Boolean(addAsset);
   const resultUrl = useBlobUrl(result?.blob);
   const metadataUrl = useBlobUrl(metadataBlob);
   useEffect(() => {
-    if (!open) return;
+    if (!open || !libraryEnabled) return;
     let active = true;
     void listLibrary().then(items => { if (active) setEntries(items); }).catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
-  }, [open]);
+  }, [open, libraryEnabled]);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => { if (!open) controller.current?.abort(); }, [open]);
   useEffect(() => {
@@ -126,7 +127,7 @@ export function CaptureTools({ open, assets, room, selected, close, addAsset, on
   if (!open) return null;
   return <section className="capture-panel" aria-label="GIF studio">
     <div className="capture-heading"><div><div className="eyebrow">VISUAL REVIEW</div><h2>GIF studio</h2></div><button aria-label="Close GIF studio" onClick={() => { controller.current?.abort(); close(); }}>×</button></div>
-    <div className="capture-tabs"><button aria-pressed={tab === 'export'} onClick={() => setTab('export')}>Floor export</button><button aria-pressed={tab === 'pov'} onClick={() => setTab('pov')}>POV capture</button><button aria-pressed={tab === 'library'} onClick={() => setTab('library')}>Asset library ({entries.length})</button></div>
+    <div className="capture-tabs"><button aria-pressed={tab === 'export'} onClick={() => setTab('export')}>Floor export</button>{cameraSession && <button aria-pressed={tab === 'pov'} onClick={() => setTab('pov')}>POV capture</button>}{addAsset && <button aria-pressed={tab === 'library'} onClick={() => setTab('library')}>Asset library ({entries.length})</button>}</div>
     <div className="capture-settings">
       <label>GIF resolution<select value={size} disabled={busy} onChange={e => setSize(Number(e.target.value))}>{[320, 480, 640].map(value => <option key={value} value={value}>{value} × {value}</option>)}</select></label>
       <label>Duration<select value={duration} disabled={busy} onChange={e => setDuration(Number(e.target.value))}>{[2, 3, 4].map(value => <option key={value} value={value}>{value} seconds</option>)}</select></label>
@@ -135,7 +136,7 @@ export function CaptureTools({ open, assets, room, selected, close, addAsset, on
     {tab === 'export' ? <>
       <p>Capture geometry for positioning review. Exporting uses the selected {renderProfile ?? 'detailed'} shader profile and leaves your room unchanged. Backend GIF jobs retain independent instance and worker budgets.</p>
       <label>Export scope<select disabled={busy} value={scope} onChange={e => {setScope(e.target.value as GifOptions['scope']);if(motion==='sample')setMotion('turntable');}}><option value="room">Entire room</option><option value="section">Floor section</option><option value="asset">Selected asset</option></select></label>
-      <label>Preview motion<select disabled={busy} value={motion} onChange={e=>setMotion(e.target.value as GifOptions['motion'])}><option value="turntable">Turntable camera orbit</option>{scope==='asset'&&<option value="sample">Sample lift-and-return</option>}<option value="animation">Authored timeline animation</option></select></label>
+      <label>Preview motion<select disabled={busy} value={motion} onChange={e=>setMotion(e.target.value as GifOptions['motion'])}><option value="turntable">Turntable camera orbit</option>{scope==='asset'&&<option value="sample">Sample lift-and-return</option>}{(libraryEnabled || Boolean(workspace?.animation.tracks.length)) && <option value="animation">Authored timeline animation</option>}</select></label>
       {motion==='animation'&&<><p>Export up to 4 seconds of the authored timeline with a fixed camera.</p><div className="dimensions"><label>Range start<input aria-label="Animation export start" type="number" min="0" step=".1" value={rangeStart} onChange={e=>setRangeStart(Number(e.target.value))}/></label><label>Range end<input aria-label="Animation export end" type="number" min="0" step=".1" value={rangeEnd} onChange={e=>setRangeEnd(Number(e.target.value))}/></label></div></>}
       {scope === 'section' && <><p>The highlighted box is the export region. Coordinates are in meters from the room center; X is width, Z is depth. Geometry outside the box is clipped.</p><div className="region-fields">{(['x', 'z', 'width', 'depth'] as const).map(key => <label key={key}>{({ x: 'Section center X', z: 'Section center Z', width: 'Section width', depth: 'Section depth' })[key]}<input type="number" step="0.1" disabled={busy} value={Number.isFinite(region[key]) ? region[key] : ''} onChange={e => setRegion(old => ({ ...old, [key]: e.target.value === '' ? NaN : Number(e.target.value) }))} /></label>)}</div></>}
       {scope === 'asset' && <p>{assets[selected] ? `Selected: ${assets[selected].name}` : 'Select an asset in the workspace first.'}</p>}
@@ -147,7 +148,7 @@ export function CaptureTools({ open, assets, room, selected, close, addAsset, on
       sceneRevision={sceneRevision ?? null} viewMode={viewMode ?? '3d'} onActivatePov={onActivatePov ?? (() => {})}
       mountedRig={mountedRig??null} onActivateMounted={onActivateMounted??(()=>{})}
       renderProfile={renderProfile??'detailed'} size={size} duration={duration} fps={fps}
-      rangeStart={rangeStart} rangeEnd={rangeEnd} time={time ?? null}/>: <>
+      rangeStart={rangeStart} rangeEnd={rangeEnd} time={time ?? null}/>: addAsset && <>
       <p>Save imported objects and their animated previews on this device. Reuse them after refreshing; clearing browser storage removes this library.</p>
       <button disabled={busy || !assets[selected]} onClick={() => void saveSelected()}>Save selected asset to library</button>
       <p>{assets[selected] ? `Selected: ${assets[selected].name}` : 'Select a room asset to save it.'}</p>

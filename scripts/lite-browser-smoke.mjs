@@ -35,7 +35,7 @@ async function metrics() {
 try{
   await mkdir('test-results',{recursive:true});
   const open=performance.now();
-  await page.goto('http://127.0.0.1:8787');
+  await page.goto('http://127.0.0.1:8787/?runtime=project');
   await page.locator('.viewport canvas').waitFor();
   await expect(page.getByRole('button',{name:'+ Import project',exact:true})).toBeEnabled({timeout:25000});
   await page.getByLabel('Import OI project file').setInputFiles({

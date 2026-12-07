@@ -34,7 +34,7 @@ async function render() {
   await expect.poll(() => studio.getByAltText('Rendered GIF preview').evaluate(img => img.complete && img.naturalWidth === 320)).toBe(true);
 }
 try {
-  await page.goto('http://127.0.0.1:8787');
+  await page.goto('http://127.0.0.1:8787/?runtime=project');
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/10-workbench-before.png' });
   await page.getByRole('button', { name: 'GIF studio', exact: true }).click();

@@ -42,7 +42,7 @@ async function userPage(session: Session) {
   });
   const page = await context.newPage();
   page.on('pageerror', error => { throw error; });
-  await page.goto(oiEnv('BASE_URL') || 'http://127.0.0.1:8787');
+  await page.goto(new URL('/?runtime=project', oiEnv('BASE_URL') || 'http://127.0.0.1:8787').href);
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'GIF studio', exact: true }).click();
   await page.getByRole('button', { name: /Asset library/ }).click();
