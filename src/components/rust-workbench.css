@@ -45,3 +45,13 @@ main.rust-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-tem
 .rust-inspector details .dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .rust-inspector details .dimensions input{min-width:0;width:100%}
 @media(max-width:750px){.rust-workbench header{height:auto;flex-wrap:wrap;gap:10px;padding:12px}.rust-workbench header a{margin:0}}
+
+/* Keep the viewport and inspector in the same places for every storage destination. */
+.rust-workbench header.app-header{height:auto;min-height:60px;flex-wrap:wrap;padding-block:10px}
+.rust-layout .rust-inspector{display:block}
+.rust-layout #workspace-panel:not(.fullscreen-workspace){grid-column:1;grid-row:2;max-height:65vh}
+.rust-stage .oi-plan-tools{top:158px}
+.rust-stage .rust-viewport-status{max-height:82px;overflow:auto}
+@media(max-width:650px){.rust-stage .oi-plan-tools{top:195px}}
+.rust-inspector .dimensions label,.rust-inspector .dimensions input{min-width:0;width:100%}
+.rust-inspector input[type=checkbox]{width:auto}

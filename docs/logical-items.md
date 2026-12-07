@@ -17,4 +17,6 @@ The paired FormaRust change introduces snapshot 0.4.0 and the revision-checked `
 
 Use actual instance IDs and preserve other inventory entries when replacing the list. A second robot has its own item ID and member IDs. A lamp can share a table's parent frame while remaining a separate item. Save the scene normally to preserve membership.
 
-Requires FormaRust commit `05b73658481610e4c4ed5f120c53586aa489652f` or its merged successor for item commands. The dedicated CI workflow pins this implementation and exercises three recognizable fixture thumbnails, whole-item and component selection, distinct repeated assemblies, mobile layout, and existing editor behavior. Fixture geometry is synthetic UI acceptance data, not a physical robot specification.
+Requires FormaRust commit `d57ec44d467427e143d0e11a548becfd64c5455e` or its merged successor for item commands. The dedicated CI workflow pins this implementation and exercises three recognizable fixture thumbnails, whole-item and component selection, distinct repeated assemblies, mobile layout, and existing editor behavior. Fixture geometry is synthetic UI acceptance data, not a physical robot specification.
+
+In Edit mode, expand **Group components**, enter a name, select instances and choose **Create group**. Undo, redo and ungroup work offline and on the shared service. Keep a native snapshot for grouped scenes. Portable OI export requires ungrouping first.

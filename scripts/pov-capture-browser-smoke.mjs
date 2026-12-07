@@ -17,7 +17,7 @@ async function download(link) {
   return Buffer.concat(chunks);
 }
 try{
-  await page.goto('http://127.0.0.1:8787/?runtime=project');
+  await page.goto('http://127.0.0.1:8787/?storage=rooms');
   await page.locator('canvas').waitFor();
   // Canvas mounting precedes async draft/auth restoration; importing while busy
   // causes load() to return without processing any file.

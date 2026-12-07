@@ -45,7 +45,7 @@ try {
       page.on('pageerror', e => errors.push(e.message));
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
       page.on('requestfailed', r => failed.push(r.url()));
-      await page.goto('http://127.0.0.1:4180/?runtime=project');
+      await page.goto('http://127.0.0.1:4180/?storage=rooms');
       await expect(page).toHaveTitle('OpenIndustries — Spatial Workbench');
       assert.equal(new URL(page.url()).pathname, '/');
       await expect(page.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
@@ -99,9 +99,17 @@ try {
         await page.getByLabel('Animation target').selectOption('-1');
         // Click center after the camera has focused the complete one-part solid.
         const canvas = page.locator('.viewport canvas');
+        // Leave the center visible while the top is clipped. Keyboard focus must
+        // preserve the canvas position between pointerdown and the release raycast.
+        await canvas.evaluate(element=>{
+          const rect=element.getBoundingClientRect();
+          window.scrollBy(0,rect.top+rect.height/4);
+        });
         const box = await canvas.boundingBox(); assert(box);
+        assert(box.y<0 && box.y+box.height/2>0);
         await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
         await expect(page.getByLabel('Animation target')).toHaveValue('0');
+        assert.equal((await canvas.boundingBox())?.y,box.y);
       }
       if (scenario.name === 'opencode-missing') await expect(inspector).toContainText('Referenced CAD is unavailable');
       await page.getByLabel(`${doc.name} X position`, { exact: true }).fill('2');

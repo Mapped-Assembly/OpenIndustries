@@ -5,7 +5,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 try {
-  await page.goto('http://127.0.0.1:8787/?runtime=project');
+  await page.goto('http://127.0.0.1:8787/?storage=rooms');
   await page.locator('canvas').waitFor();
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/fullscreen-before.png' });
@@ -29,6 +29,7 @@ try {
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('9');
   // Native Escape exits fullscreen via fullscreenchange; emulate browser-driven exit.
   await page.getByRole('button', { name: 'Enter fullscreen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.classList.contains("stage"))).toBe(true);
   await page.evaluate(() => document.exitFullscreen());
   await expect(page.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

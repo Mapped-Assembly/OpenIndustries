@@ -114,7 +114,7 @@ if (process.argv.includes('--browser')) {
     const errors: string[] = [];
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const first = await context.newPage(); first.on('pageerror', error => errors.push(error.message));
-    await first.goto('http://127.0.0.1:4176/?runtime=project');
+    await first.goto('http://127.0.0.1:4176/?storage=rooms');
     await expect(first.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
     const open = async (page: typeof first, value: unknown) => {
       await page.getByLabel('Import files').setInputFiles({ name: 'portable-scene.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(value)) });
@@ -139,7 +139,7 @@ if (process.argv.includes('--browser')) {
     const otherWeb = await createServer({ server: { host: '127.0.0.1', port: 4177, strictPort: true } });
     try {
       await otherWeb.listen(); const second = await context.newPage(); second.on('pageerror', error => errors.push(error.message));
-      await second.goto('http://127.0.0.1:4177/?runtime=project'); await expect(second.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
+      await second.goto('http://127.0.0.1:4177/?storage=rooms'); await expect(second.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
       await open(second, exported); await expect(second.locator('.asset')).toHaveCount(2);
       await expect(second.locator('.asset').filter({ hasText: 'MISSING' })).toHaveCount(0);
       await expect(second.getByLabel('Width', { exact: true })).toHaveValue('12.192');

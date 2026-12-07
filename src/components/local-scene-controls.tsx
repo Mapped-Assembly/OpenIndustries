@@ -39,7 +39,7 @@ export function LocalSceneControls({ binding, sync, onExport }: { binding: Local
       <button disabled={(!view.ready && view.state !== 'Recovery blocked') || view.busy || view.pending || view.detached} onClick={() => { if ((!view.dirty && view.state !== 'Recovery blocked') || window.confirm('Discard browser edits/recovery and load the stored revision? Export your draft first to keep a separate copy.')) void session.current?.discard(); }}>{view.state === 'Recovery blocked' ? 'Discard recovery and load store' : 'Discard edits and load store'}</button>
     </div>
     {binding.revision !== undefined && <p>Pinned revisions do not follow or commit to head. Export edits before <a href={`/?localSceneId=${encodeURIComponent(binding.id)}`}>opening head</a>.</p>}
-    <a href="/?runtime=project">Return to browser-local rooms</a>
+    <a href="/?storage=rooms">Return to browser-local rooms</a>
   </section>;
 }
 

@@ -47,6 +47,30 @@ try {
   await button('New empty scene').click();
   await expect(page.getByRole('alert')).toContainText('already exists');
   await revision(10);
+  // The bundled WASM editor must support the same inventory as the HTTP service.
+  await page.locator('summary').filter({hasText:'Group components'}).click();
+  await page.getByLabel('Group name').fill('Bench assembly');
+  await page.locator('input[name=member]').first().check();
+  await button('Create group').click();await revision(11);
+  await expect(button('Export OI project')).toBeDisabled();
+  await button('Undo').click();await revision(12);
+  await expect(button('Export OI project')).toBeEnabled();
+  await button('Redo').click();await revision(13);
+  await page.reload();
+  await button('Open offline scene').click();await revision(13);
+  await button('Bench assembly').click();
+  await expect(page.getByRole('heading',{name:'Bench assembly'})).toBeVisible();
+  await button('Edit mode').click();
+  await page.locator('summary').filter({hasText:'Group components'}).click();
+  await button('Ungroup Bench assembly').click();await revision(14);
+  await expect(button('Export OI project')).toBeEnabled();
+  // Storage switches keep the named snapshot separate from the active room draft.
+  await page.getByLabel('Scene storage').selectOption('rooms');
+  await expect(page.getByLabel('Scene storage')).toHaveValue('rooms');
+  await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
+  await expect(page.locator('.asset')).toHaveCount(0);
+  await page.getByLabel('Scene storage').selectOption('browser');
+  await button('Open offline scene').click();await revision(14);
   expect(errors).toEqual([]);expect(requests).toEqual([]);
-  console.log('PASS offline Rust import, edit, undo, redo, reopen and collision protection without a service.');
+  console.log('PASS offline Rust import, edit, undo, redo, grouping, reopen and collision protection without a service.');
 }finally{await browser.close();await server.close();}

@@ -179,7 +179,8 @@ export function WorkspaceViewer(props: Props) {
 
     const onDown = (event: PointerEvent): void => {
       down = [event.clientX, event.clientY];
-      canvas.focus();
+      // Keep the ray under the pointer when the viewport is partially scrolled offscreen.
+      canvas.focus({preventScroll:true});
       requestDraw();
       if (currentMode === 'pov' && event.pointerType === 'touch') {
         touchLook = { id: event.pointerId, x: event.clientX, y: event.clientY };

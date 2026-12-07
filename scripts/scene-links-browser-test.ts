@@ -71,7 +71,7 @@ try{
   const share=await asUser(owner,()=>rpc('create_scene_share',[id,1]));
   await asUser(owner,()=>rpc('save_workspace_scene',[id,'Latest animation',makeManifest({...ws,room:[9,6,3]}),1,randomUUID()]));
   const guest=await context();const page=await guest.newPage();
-  await page.goto(base+'/?runtime=project');await expect(page.getByLabel('Width',{exact:true})).toBeEnabled();
+  await page.goto(base+'/?storage=rooms');await expect(page.getByLabel('Width',{exact:true})).toBeEnabled();
   await page.getByLabel('Width',{exact:true}).fill('11');await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
   let before=await snapshot(page);
   await page.goto(new URL(share.url,base).href);

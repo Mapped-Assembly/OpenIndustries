@@ -4,7 +4,7 @@ const page = await browser.newPage();
 let storageRequests = 0;
 page.on('request', request => { if (/\/storage\/v1\/|\/rest\/v1\/(asset_file_versions|rpc\/.*asset)/.test(request.url())) storageRequests++; });
 try {
-  await page.goto('http://127.0.0.1:8787/?runtime=project');
+  await page.goto('http://127.0.0.1:8787/?storage=rooms');
   await page.locator('input[aria-label="Import files"]').setInputFiles({ name: 'local.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
     hardware_ir_version: '0.2', overview: { title: 'Local with cloud off' }, mechanical: { render_dimensions: { x_mm: 100, y_mm: 200, z_mm: 300 } },
   })) });

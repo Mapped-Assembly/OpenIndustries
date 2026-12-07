@@ -18,13 +18,15 @@ async function start(url:URL){
   const hash=new URLSearchParams(url.hash.slice(1));
   const callback=['code','error','error_description'].some(key=>query.has(key)||hash.has(key));
   const linked=query.has('sceneId')||query.has('localSceneId')||(query.get('scene')==='cleanroom'&&!query.has('endpoint')&&!query.has('storage'));
-  if(runtime==='project'||(runtime!=='rust'&&(linked||callback))){
-    if(callback&&!runtime){query.set('runtime','project');history.replaceState(history.state,'',url);}
-    const [{initializeSupabase},{sceneFactory},{ProjectView}]=await Promise.all([
-      import('./lib/supabase'),import('@forma/runtime'),import('./project-view'),
+  if(runtime==='project'||query.get('storage')==='rooms'||(runtime!=='rust'&&(linked||callback))){
+    if(runtime==='project'||(callback&&!runtime)){
+      query.delete('runtime');query.set('storage','rooms');history.replaceState(history.state,'',url);
+    }
+    const [{initializeSupabase},{sceneFactory},{SavedRooms}]=await Promise.all([
+      import('./lib/supabase'),import('@forma/runtime'),import('./saved-rooms'),
     ]);
     const [,create]=await Promise.all([initializeSupabase(),sceneFactory()]);
-    return root.render(<ProjectView create={create}/>);
+    return root.render(<SavedRooms create={create}/>);
   }
   const {RustWorkbench}=await import('./components/rust-workbench');
   root.render(<RustWorkbench/>);
