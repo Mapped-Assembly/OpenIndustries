@@ -1,3 +1,4 @@
+import { fitPerspectiveBounds } from '../lib/camera-fit';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -18,7 +19,7 @@ type Props = {
   /** Additional explicitly selected assembly components; does not change poses. */
   selectedInstances?: number[];
   workspace: Workspace; selected: number; selectedPart: number; time: number | null; focus: number;
-  overview?: { position: [number, number, number]; target: [number, number, number] }; focusSelection?: boolean;
+  overview?: { position: [number, number, number]; target: [number, number, number]; fitBounds?: boolean }; focusSelection?: boolean;
   region: FloorRegion | null; onSelect: (instance: number, part: number) => void;
   mode?: 'orbit' | 'pov' | 'mounted'; mountedCamera?: PovCameraPreset | null; rigStale?: boolean;
   cameraSession?: RefObject<CameraSession>; sessionKey?: string;
@@ -287,6 +288,16 @@ export function WorkspaceViewer(props: Props) {
           } else if (latest.current.overview) {
             controls.target.set(...latest.current.overview.target);
             camera.position.set(...latest.current.overview.position);
+            if (latest.current.overview.fitBounds) {
+              const bounds = new THREE.Box3();
+              for (const group of world.groups) if (group.visible) bounds.expandByObject(group);
+              if (bounds.isEmpty()) bounds.set(
+                new THREE.Vector3(-workspace.room[0]/2,0,-workspace.room[1]/2),
+                new THREE.Vector3(workspace.room[0]/2,workspace.room[2],workspace.room[1]/2),
+              );
+              const direction = camera.position.clone().sub(controls.target);
+              controls.target.copy(fitPerspectiveBounds(camera,bounds,direction));
+            }
           } else {
             controls.target.set(0, 0, 0);
             const generatedArchitecture = workspace.items.some(item => item.asset.source.kind === 'generated');

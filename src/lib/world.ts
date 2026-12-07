@@ -28,8 +28,14 @@ export function createWorld(assets: Asset[], room: number[], selected = -1, sele
   };
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#192322');
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x63736b, 3));
-  const light = new THREE.DirectionalLight(0xffffff, 3);
+  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x63736b);
+  scene.add(hemisphere);
+  const light = new THREE.DirectionalLight(0xffffff);
+  // Lambert reflects more light than the detailed PBR material; calibrate each profile.
+  const setLighting = (next: RenderProfile): void => {
+    hemisphere.intensity = light.intensity = next === 'lite' ? 1 : 3;
+  };
+  setLighting(profile);
   light.position.set(4, 8, 5); scene.add(light);
   const environment = new THREE.Group();
   const floor = new THREE.Mesh(new THREE.BoxGeometry(room[0], .025, room[1]), new THREE.MeshStandardMaterial({ color: '#34433c', roughness: .95 }));
@@ -59,7 +65,7 @@ export function createWorld(assets: Asset[], room: number[], selected = -1, sele
   return {
     scene, groups, environment,
     /** Switch shader quality without replacing any geometry or object identity. */
-    setProfile: (next: RenderProfile) => setWorldRenderProfile(groups,next),
+    setProfile: (next: RenderProfile) => {setWorldRenderProfile(groups,next);setLighting(next);},
     /** Source-level accounting; object count is never reduced for Lite. */
     resourceStats: () => ({
       instances:groups.length,
