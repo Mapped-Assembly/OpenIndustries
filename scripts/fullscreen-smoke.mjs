@@ -29,6 +29,7 @@ try {
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('9');
   // Native Escape exits fullscreen via fullscreenchange; emulate browser-driven exit.
   await page.getByRole('button', { name: 'Enter fullscreen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.classList.contains("stage"))).toBe(true);
   await page.evaluate(() => document.exitFullscreen());
   await expect(page.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

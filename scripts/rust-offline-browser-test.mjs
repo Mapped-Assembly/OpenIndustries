@@ -64,6 +64,13 @@ try {
   await page.locator('summary').filter({hasText:'Group components'}).click();
   await button('Ungroup Bench assembly').click();await revision(14);
   await expect(button('Export OI project')).toBeEnabled();
+  // Storage switches keep the named snapshot separate from the active room draft.
+  await page.getByLabel('Scene storage').selectOption('rooms');
+  await expect(page.getByLabel('Scene storage')).toHaveValue('rooms');
+  await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
+  await expect(page.locator('.asset')).toHaveCount(0);
+  await page.getByLabel('Scene storage').selectOption('browser');
+  await button('Open offline scene').click();await revision(14);
   expect(errors).toEqual([]);expect(requests).toEqual([]);
   console.log('PASS offline Rust import, edit, undo, redo, grouping, reopen and collision protection without a service.');
 }finally{await browser.close();await server.close();}
