@@ -27,10 +27,10 @@ try {
     return route.fulfill({ json: { access_token: token, refresh_token: 'test-refresh-token', token_type: 'bearer', expires_in: 3600, user } });
   });
   await page.route('**/auth/v1/logout?**', route => route.fulfill({ status: 204 }));
-  await page.goto(new URL('/?runtime=project', base).href);
+  await page.goto(new URL('/?storage=rooms', base).href);
   await page.getByRole('button', { name: 'Sign in with GitHub' }).click();
   await expect(page.getByRole('alert')).toContainText('not enabled yet');
-  await expect(page).toHaveURL(`${base}/?runtime=project`);
+  await expect(page).toHaveURL(`${base}/?storage=rooms`);
   await page.getByRole('button', { name: 'Dismiss sign-in error' }).click();
   enabled = true;
   await page.locator('input[type=file]').setInputFiles({ name: 'auth-room.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
@@ -59,7 +59,7 @@ try {
   await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toBeVisible();
   await page.goto(`${base}/?error=access_denied&error_description=User%20cancelled%20login`);
   await expect(page.getByRole('alert')).toContainText('User cancelled login');
-  await expect(page).toHaveURL(`${base}/?runtime=project`);
+  await expect(page).toHaveURL(`${base}/?storage=rooms`);
   expect(errors).toEqual([]);
   console.log('PASS mocked GitHub PKCE redirect/exchange, disabled-provider error, persisted session, sign-out, callback error, workspace preservation and mobile layout.');
 } finally { await browser.close(); }

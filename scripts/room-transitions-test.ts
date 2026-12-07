@@ -51,7 +51,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text()); });
   page.on('dialog', d => { assert.equal(d.type(), 'confirm'); void d.accept(); });
-  await page.goto('http://127.0.0.1:4182/?runtime=project');
+  await page.goto('http://127.0.0.1:4182/?storage=rooms');
   await expect(page).toHaveTitle('OpenIndustries — Spatial Workbench');
   await expect(page.getByRole('status').filter({ hasText: 'New empty workspace ready' })).toBeVisible();
   await expect(page.locator('.asset')).toHaveCount(0);

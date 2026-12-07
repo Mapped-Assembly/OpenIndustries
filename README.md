@@ -21,7 +21,7 @@ OpenIndustries (OI) is an embeddable spatial SDK and local browser workbench for
 
 **Verified package combination:** [open-industries 0.2.0](https://www.npmjs.com/package/open-industries) + [OpenForma 0.4.3](https://pypi.org/project/openforma/0.4.3/). Local rendering and execution need no Supabase account or cloud storage. [Release notes](docs/releases/npm-0.2.0.md) · [Reproducible benchmark](benchmarks/installed-consumer/README.md)
 
-The [Rust scene editor](docs/rust-edit-mode.md) opens at `/`. Choose offline Rust/WASM or a shared FormaRust service. Both support timeline editing and portable project changes. Existing room, draft and share links retain a dedicated project view backed by the same Rust editor.
+The [Rust scene editor](docs/rust-edit-mode.md) opens at `/`. Choose offline Rust/WASM or a shared FormaRust service. Both support timeline editing and portable project changes. Choose **Saved rooms and project files** for draft recovery, local revisions and cloud links in the same editor.
 
 ## Examples
 
@@ -52,7 +52,7 @@ The separate installed-consumer benchmark exercises two independent machine decl
 
 Follow [Workbench setup](#run-locally) to install the project and start `npm run dev`, then open the [cleanroom demo](http://127.0.0.1:5173/?scene=cleanroom). It includes four rooms, stainless workbenches, and a Form-authored swab-sampling robot. The animation visits Rooms A and C and skips occupied Room B, showing how equipment, space, and a schedule fit together. The demo opens without replacing your saved workspace. It is an authored animation for layout review; use the agent–machine workflow above for runtime-controlled execution.
 
-To make your own layout, open the [saved-room project view](http://127.0.0.1:5173/?runtime=project):
+To make your own layout, open the [saved rooms](http://127.0.0.1:5173/?storage=rooms):
 
 1. Choose **Space brief / local demo**, select a maker, manufacturing, or biofab space, and click **Build space layout**. This creates a preset layout with labeled equipment placeholders and a material-flow animation.
 2. Or choose **Import project** / **Drop files or browse** to open your own Form JSON, STEP model, or saved OpenIndustries scene.

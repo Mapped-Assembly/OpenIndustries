@@ -124,7 +124,7 @@ try{
       const context=await browser.newContext();
       await context.addInitScript(({origin,key,session})=>{if(location.origin===origin&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(session));},{origin,key:`sb-${new URL(service.origin).hostname.split('.')[0]}-auth-token`,session});
       const page=await context.newPage();const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
-      await page.goto(new URL('/?runtime=project', origin).href);await expect(page.getByLabel('Width',{exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'Save cloud scene',exact:true})).toBeVisible();await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
+      await page.goto(new URL('/?storage=rooms', origin).href);await expect(page.getByLabel('Width',{exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'Save cloud scene',exact:true})).toBeVisible();await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
       // Exercise the main Rust editor against the same authenticated revision store.
       const rust=await context.newPage();
       rust.on('dialog',dialog=>dialog.accept());

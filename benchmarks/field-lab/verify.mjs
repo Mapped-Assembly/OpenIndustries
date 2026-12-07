@@ -56,7 +56,7 @@ try {
   browser = await launchBrowser();
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto(`http://${host}:${port}/?runtime=project`);
+  await page.goto(`http://${host}:${port}/?storage=rooms`);
   await expect(page.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
   await page.getByLabel('Import files').setInputFiles(scenePath);
   await expect(page.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();

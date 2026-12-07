@@ -12,7 +12,7 @@ page.on('request', request => {
 });
 try {
   const base = oiEnv('BASE_URL') || 'http://127.0.0.1:8787';
-  await page.goto(new URL('/?runtime=project', base).href);
+  await page.goto(new URL('/?storage=rooms', base).href);
   await page.getByRole('button', { name: 'Sign in with GitHub' }).click();
   await page.waitForURL(url => url.hostname === 'github.com', { timeout: 30000 });
   await expect.poll(() => authorization?.searchParams.get('client_id')).toBeTruthy();

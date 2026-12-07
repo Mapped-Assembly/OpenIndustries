@@ -5,7 +5,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 try {
-  await page.goto('http://127.0.0.1:8787/?runtime=project');
+  await page.goto('http://127.0.0.1:8787/?storage=rooms');
   await page.locator('canvas').waitFor();
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/fullscreen-before.png' });

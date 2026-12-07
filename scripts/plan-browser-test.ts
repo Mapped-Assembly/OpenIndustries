@@ -30,7 +30,7 @@ try {
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('http://127.0.0.1:4196/?runtime=project');
+  await page.goto('http://127.0.0.1:4196/?storage=rooms');
   await expect(page.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
   const input = page.getByLabel('Import files');
   const source = { hardware_ir_version: '0.2', overview: { title: 'Plan fixture' },

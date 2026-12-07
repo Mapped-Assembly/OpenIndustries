@@ -1,3 +1,4 @@
+import {SceneEditor,SceneStorage,usePlayback} from './components/scene-editor';
 import { useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { createPortal,flushSync } from 'react-dom';
 import { ImportService } from './lib/imports';
@@ -12,20 +13,13 @@ import type { GifMetadata } from './lib/gif';
 import { makeAnimationFeedback } from './lib/animation-feedback';
 import { readSamplingPlan, type SamplingRoomPlan } from './lib/cleanroom';
 import { SPACE_BRIEFS, buildSpace, inferSpaceBrief, type SpaceBriefKey } from './lib/space-builder';
-import { CaptureTools } from './components/capture-tools';
 import { AuthControls } from './components/auth-controls';
-import { WorkspaceViewer } from './components/workspace-viewer';
 import type { RenderProfile } from './lib/render-profile';
-import { AttachedCameraControls } from './components/attached-camera-controls';
 import type { PovCameraPreset } from './lib/pov-capture';
 import type { CameraSession } from './lib/pov-camera';
-import { PlanViewer } from './components/plan-viewer';
-import { Timeline } from './components/timeline';
 import { localBinding } from './lib/local-scene-session';
 import { LocalSceneControls, OpenLocalScene, useLocalScene } from './components/local-scene-controls';
 import { SceneControls } from './components/scene-controls';
-import { ProjectInspector } from './components/project-inspector';
-import { SystemInspector } from './components/system-inspector';
 import { readSystemInspection } from './lib/system-inspection';
 import { FormGeneration } from './components/form-generation';
 import { generateFormProject, type GenerationRequest } from './lib/form-generation';
@@ -40,7 +34,7 @@ import type {sceneFactory} from '@forma/runtime';
 import {RustProjectSession} from './lib/rust-project-session';
 
 const importer=new ImportService();
-export function ProjectView({create}:{create:Awaited<ReturnType<typeof sceneFactory>>}){
+export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFactory>>}){
   const [editor]=useState(()=>new RustProjectSession(create));
   useEffect(()=>()=>editor.close(),[editor]);
   const [workspace,setWorkspace]=useState<Workspace>(emptyWorkspace);
@@ -200,11 +194,7 @@ export function ProjectView({create}:{create:Awaited<ReturnType<typeof sceneFact
     const timer=setTimeout(()=>{void saveWorkspaceDraft(workspace,owner,roomId,currentScene,()=>scope===getScope()).then(()=>{if(active&&scope===getScope())setLocalSaved(true);}).catch(e=>{if(active&&scope===getScope())setError(e.message);});},250);
     return()=>{active=false;clearTimeout(timer);};
   },[workspace,owner,roomId,draftReady,currentScene,draftRecovery]);
-  useEffect(()=>{
-    if(!playing)return;let frame=0,last=performance.now();
-    const tick=(now:number)=>{const dt=Math.min((now-last)/1000,.1);last=now;setTime(t=>{const next=(t??0)+dt;if(next>=workspace.animation.duration){if(workspace.animation.loop)return next%workspace.animation.duration;setPlaying(false);return workspace.animation.duration;}return next;});frame=requestAnimationFrame(tick);};
-    frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
-  },[playing,workspace.animation.duration,workspace.animation.loop]);
+  usePlayback(time,setTime,playing,setPlaying,workspace.animation.duration,workspace.animation.loop);
   useEffect(()=>{
     const sync=()=>setFullscreen(document.fullscreenElement===stage.current);
     const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')setExpanded(false);};
@@ -317,11 +307,11 @@ export function ProjectView({create}:{create:Awaited<ReturnType<typeof sceneFact
     finally{if(scope===getScope())setBusy(false);}
   }
   const side=<aside id="workspace-panel" className={isFullscreen?'fullscreen-workspace':''} hidden={isFullscreen&&!workspaceVisible}>
-    <div className="eyebrow">WORKSPACE</div><h1>Make room<br/>for your ideas.</h1><p>Generate Forma equipment or import an OI project, Forma JSON, or STEP model. Arrange it, author motion, and export the project to keep or share.</p>
+    <section><div className="eyebrow">SCENE COLLECTION <span>{workspace.items.length}</span></div>{workspace.items.map((item,i)=><button className={`asset ${selected===i?'active':''}`} key={item.id} onClick={()=>{setSelected(i);setSelectedPart(-1);setFocus(n=>n+1);}}><span>◇ {item.name}{item.missing?' · MISSING GEOMETRY':''}</span><small>{item.asset.source.kind.toUpperCase()} · {item.asset.parts.length} components</small></button>)}</section>
     <small role="status" aria-label="Local draft status">{localScene?'Persistent local scene · explicit commits':linkMode?'Link workspace · not autosaved':localSaved?'Local draft saved':'Local draft changes pending'}</small>
-    {cloudLinkMode&&<section aria-label="Scene link"><b>{linkedScene?`${linkedScene.name} · revision ${linkedScene.revision}`:'Scene link'}</b><p>This workspace is separate from your saved local rooms. Export edits or save to cloud to keep them.</p><a href="/?runtime=project">Return to saved workspace</a><button disabled={busy} onClick={()=>location.reload()}>Reload scene link</button></section>}
+    {cloudLinkMode&&<section aria-label="Scene link"><b>{linkedScene?`${linkedScene.name} · revision ${linkedScene.revision}`:'Scene link'}</b><p>This workspace is separate from your saved local rooms. Export edits or save to cloud to keep them.</p><a href="/?storage=rooms">Return to saved workspace</a><button disabled={busy} onClick={()=>location.reload()}>Reload scene link</button></section>}
     {localScene?<LocalSceneControls binding={localScene} sync={localSync} onExport={exportScene}/>:!cloudLinkMode&&<OpenLocalScene flush={flushDraft} disabled={busy}/>}
-    <div className="capture-actions"><button onClick={()=>document.querySelector('.timeline')?.scrollIntoView({block:'start'})}>Animate</button><button onClick={()=>document.querySelector(localScene?'[aria-label="Local scene synchronization"]':'[aria-label="Scene persistence"]')?.scrollIntoView({block:'start'})}>Save / open scenes</button></div>
+    <div className="capture-actions"><button onClick={()=>{const timeline=document.querySelector('.timeline');const panel=timeline?.closest('details');if(panel)panel.open=true;timeline?.scrollIntoView({block:'start'});}}>Animate</button><button onClick={()=>document.querySelector(localScene?'[aria-label="Local scene synchronization"]':'[aria-label="Scene persistence"]')?.scrollIntoView({block:'start'})}>Save / open scenes</button></div>
      {cleanroomPreview&&<section className="cleanroom-plan" aria-label="Today's cleanroom sampling plan"><div className="eyebrow">TODAY'S SAMPLING / POC</div><table aria-label="Room access and sample schedule"><thead><tr><th scope="col">Room</th><th scope="col">Samples</th><th scope="col">Proposed times</th><th scope="col">Access status</th></tr></thead><tbody>{samplingPlan.map(room=><tr key={room.room} className={room.access.status==='blocked'?'blocked-room':''}><th scope="row">{room.room}</th><td>{room.requiredSamples}</td><td>{room.proposedTimes.length?room.proposedTimes.map((time,index)=><span key={`${time.start}-${time.end}`}>{index>0&&<br/>}{time.start}–{time.end}</span>):'Not scheduled'}</td><td>{room.access.status==='available'?`Available ${room.access.window.start}–${room.access.window.end}`:`No access window; ${room.access.reason}`}</td></tr>)}</tbody></table><p>Facility map: A northwest, B northeast, C southwest; D is unplanned. The bot enters A and C only, and skips occupied Room B. Animation scale: 1 second = 1 scheduled minute from 09:00. POC only; confirm current access and sample points before operation.</p></section>}
     <input ref={input} aria-label="Import files" type="file" accept=".json,.step,.stp" multiple hidden onChange={e=>{finishFilePicker();void load(Array.from(e.target.files??[]));e.target.value='';}}/>
     <input ref={folderInput} aria-label="Import project folder" type="file" multiple hidden onChange={e=>{finishFilePicker();void load(Array.from(e.target.files??[]));e.target.value='';}}/>
@@ -333,48 +323,117 @@ export function ProjectView({create}:{create:Awaited<ReturnType<typeof sceneFact
      {!cleanroomPreview&&<section aria-label="Space brief"><div className="eyebrow">SPACE BRIEF / LOCAL DEMO</div><p>Describe the space. OpenIndustries organizes zones and workflow; Form OSS authors the actual equipment.</p><label>Space type<select aria-label="Space type" value={spaceKey} disabled={busy} onChange={e=>{const key=e.target.value as SpaceBriefKey;setSpaceKey(key);setSpaceRequirements(SPACE_BRIEFS[key].description);}}>{Object.values(SPACE_BRIEFS).map(brief=><option key={brief.key} value={brief.key}>{brief.label}</option>)}</select></label><label>Requirements<textarea aria-label="Space requirements" value={spaceRequirements} maxLength={2000} disabled={busy} onChange={e=>setSpaceRequirements(e.target.value)} /></label><button className="capture-primary" disabled={busy||!!localScene||!spaceRequirements.trim()} onClick={buildDemoSpace}>Build space layout</button><small>Demo output uses clearly marked planning envelopes and includes a simple material-flow animation.</small></section>}
      <details><summary>STEP import settings</summary><label>Source up axis<select value={upAxis} onChange={e=>setUpAxis(e.target.value as 'Z'|'Y')}><option>Z</option><option>Y</option></select></label><label>Scale correction<input type="number" min=".000001" value={scale} onChange={e=>setScale(Number(e.target.value))}/></label></details>
      <section><div className="eyebrow">ROOM / METERS</div><div className="dimensions">{['Width','Depth','Height'].map((name,i)=><label key={name}>{name}<input aria-label={name} type="number" min="1" max="100" step=".5" disabled={busy} value={workspace.room[i]} onChange={e=>{const n=Number(e.target.value);if(n>=1&&n<=100)change({...workspace,room:workspace.room.map((v,j)=>j===i?n:v) as Vec3});}}/></label>)}</div><div className="capture-actions"><button onClick={()=>{setSelected(-1);setSelectedPart(-1);setFocus(n=>n+1);}}>View entire room</button><button disabled={busy||!!localScene} onClick={requestNewRoom}>New room</button></div></section>
-    <section><div className="eyebrow">SCENE COLLECTION <span>{workspace.items.length}</span></div>{workspace.items.map((item,i)=><button className={`asset ${selected===i?'active':''}`} key={item.id} onClick={()=>{setSelected(i);setSelectedPart(-1);setFocus(n=>n+1);}}><span>◇ {item.name}{item.missing?' · MISSING GEOMETRY':''}</span><small>{item.asset.source.kind.toUpperCase()} · {item.asset.parts.length} components</small></button>)}</section>
     <div className="capture-actions">{(['undo','redo'] as const).map(action=><button key={action} disabled={busy||!history[action==='undo'?'can_undo':'can_redo']} onClick={()=>{setPlaying(false);setTime(null);change(action);}}>{action==='undo'?'Undo':'Redo'}</button>)}</div>
     {workspace.items.length>0&&<section><div className="eyebrow">LAYOUT / BASE TRANSFORMS</div>{workspace.items.map((item,i)=><fieldset className="placement" key={item.id}><legend>{item.name}</legend><label>Instance name<input aria-label={`${item.name} instance name`} maxLength={200} disabled={busy} value={item.name} onChange={e=>change({...workspace,items:workspace.items.map((v,j)=>i===j?{...v,name:e.target.value}:v)})}/></label>{(['position','rotation'] as const).map(kind=><div className="dimensions" key={kind}>{['X','Y','Z'].map((axis,index)=><label key={axis}>{axis}{kind==='rotation'?'°':''}<input aria-label={`${item.name} ${axis} ${kind}`} type="number" step={kind==='position'?'.1':'5'} disabled={busy} value={item[kind][index]} onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n)){setPlaying(false);setTime(null);change({...workspace,items:workspace.items.map((v,j)=>i===j?{...v,[kind]:v[kind].map((value,k)=>index===k?n:value) as Vec3}:v)});}}}/></label>)}</div>)}<label className="inline-check"><input type="checkbox" checked={item.visible} disabled={busy} onChange={e=>change({...workspace,items:workspace.items.map((v,j)=>i===j?{...v,visible:e.target.checked}:v)})}/> Visible</label><div className="capture-actions"><button disabled={busy} onClick={()=>change({...workspace,items:workspace.items.map((v,j)=>i===j?{...v,position:[0,0,0],rotation:[0,0,0]}:v)})}>Reset position</button><button disabled={busy} onClick={()=>change({...workspace,items:[...workspace.items,{...item,id:crypto.randomUUID(),name:`${item.name} copy`,position:[item.position[0]+item.asset.dimensions[0]+.25,item.position[1],item.position[2]]}]})}>Duplicate</button><button disabled={busy} onClick={()=>{change({...workspace,items:workspace.items.filter(v=>v.id!==item.id),animation:{...workspace.animation,tracks:workspace.animation.tracks.filter(t=>t.instanceId!==item.id)}});setSelected(-1);setSelectedPart(-1);}}>Delete instance</button></div></fieldset>)}</section>}
-    <Timeline workspace={workspace} selected={selected} selectedPart={selectedPart} setPart={setSelectedPart} change={change} time={time} setTime={setTime} playing={playing} setPlaying={setPlaying} disabled={busy}/>
     {!localScene&&<SceneControls ref={sceneControls} workspace={workspace} owner={owner} roomId={roomId} current={currentScene} replace={installRoom} flushDraft={flushDraft} getScope={getScope} roomOperation={roomOperation.current} busy={busy} setBusy={setBusy} onExport={exportScene}/>}
   </aside>;
-  return <><header className="app-header"><div className="brand"><span className="logo">O</span> OPENINDUSTRIES</div><span className="tag">SPATIAL WORKBENCH</span><a href="/?run=so101">Robot Run</a><a href="/">Scene editor</a><AuthControls returnTo={linkMode?location.origin+location.pathname+location.search:undefined} beforeSignIn={()=>linkMode?Promise.resolve():preserveAuthWorkspace(assets,workspace.room,selected,workspace.items.map(i=>i.position),workspace)}/><button disabled={busy} onClick={()=>openFilePicker()}>+ Import project</button></header>
-    <main onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void load(Array.from(e.dataTransfer.files));}}>
+  return <SceneEditor
+    mode={viewMode} setMode={setViewMode} profile={renderProfile} setProfile={setRenderProfile}
+    controls={<div className="rust-connection">
+      <SceneStorage value="rooms" disabled={busy} select={next=>{
+        if(next==='rooms')return;
+        void flushDraft().then(()=>location.assign(next==='browser'?'/':'/?runtime=rust')).catch(e=>setError(e.message));
+      }}/>
+      <span>Room drafts and named snapshots have separate histories.</span>
+    </div>}
+    timelineOpen timelineHost={isFullscreen?document.getElementById('workspace-panel'):null}
+    stageRef={stage} expanded={expanded} drop={files=>void load(files)}
+    header={<><a href="/?run=so101">Robot Run</a><AuthControls returnTo={linkMode?location.origin+location.pathname+location.search:undefined} beforeSignIn={()=>linkMode?Promise.resolve():preserveAuthWorkspace(assets,workspace.room,selected,workspace.items.map(i=>i.position),workspace)}/><button disabled={busy} onClick={()=>openFilePicker()}>+ Import project</button></>}
+    hierarchy={<>
       <div ref={workspaceSlot} style={{display:'contents'}}/>{createPortal(side,workspaceHost)}
-      <div ref={stage} className={`stage${expanded?' stage-expanded':''}`}>
+    </>}
+    overlay={<>
         <div className="stage-label"><span className="dot"/> {viewMode==='plan'?'2D PLAN / X-Z':viewMode==='pov'?'FIRST-PERSON POV':viewMode==='mounted'?'ATTACHED CAMERA POV':'PERSPECTIVE VIEW'} <span>METERS</span></div>
-        <div className="oi-view-mode" role="group" aria-label="Viewport mode"><button aria-pressed={viewMode==='3d'} onClick={()=>setViewMode('3d')}>3D</button><button aria-pressed={viewMode==='plan'} onClick={()=>setViewMode('plan')}>2D Plan</button><button aria-pressed={viewMode==='pov'} onClick={()=>setViewMode('pov')}>POV</button><button aria-pressed={viewMode==='mounted'} onClick={()=>setViewMode('mounted')}>Mounted POV</button>
-          <label className="oi-profile-label">3D quality <select aria-label="3D render profile" value={renderProfile}
-            onChange={event=>setRenderProfile(event.target.value as RenderProfile)}>
-            <option value="lite">3D Lite</option><option value="detailed">3D Detailed</option>
-          </select></label></div>
         {isFullscreen&&<button className="workspace-toggle" aria-controls="workspace-panel" aria-expanded={workspaceVisible} onClick={()=>setWorkspaceVisible(v=>!v)}>{workspaceVisible?'Hide workspace':'Show workspace'}</button>}
         <button className="fullscreen-toggle" aria-label={isFullscreen?'Exit fullscreen':'Enter fullscreen'} aria-pressed={isFullscreen} onClick={()=>void toggleFullscreen()}>{isFullscreen?'↙ Exit fullscreen':'⛶ Fullscreen'}</button>
         <button className="capture-launch" aria-expanded={captureOpen} onClick={()=>setCaptureOpen(v=>!v)}>GIF studio</button>
-        {viewMode==='plan'?
-          <PlanViewer workspace={workspace} selected={selected} time={time} readOnly={busy||cloudLinkMode||localScene?.revision!==undefined}
-            onSelect={i=>{setSelected(i);setSelectedPart(-1);}}
-            onMove={(i,x,z)=>{if(busy||cloudLinkMode||localScene?.revision!==undefined)return;const current=latestWorkspace.current;const item=current.items[i];if(!item)return;setPlaying(false);setTime(null);change({...current,items:current.items.map((v,j)=>j===i?{...v,position:[x,v.position[1],z] as Vec3}:v)});}}
-            onRotate={(i,amount)=>{if(busy||cloudLinkMode||localScene?.revision!==undefined)return;const current=latestWorkspace.current;if(!current.items[i])return;setPlaying(false);setTime(null);change({...current,items:current.items.map((v,j)=>j===i?{...v,rotation:[v.rotation[0],v.rotation[1]+amount,v.rotation[2]] as Vec3}:v)});}}/>:
-          <WorkspaceViewer workspace={workspace} selected={selected} selectedPart={selectedPart} time={time} focus={focus} region={captureRegion} mode={viewMode==='pov'?'pov':viewMode==='mounted'?'mounted':'orbit'} profile={renderProfile}
-             sceneKey={`${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`}
-             sceneRevision={currentScene?.revision??localSync.view.loaded??localScene?.revision??null}
-             mountedCamera={mountedRig}
-             rigStale={!!mountedRig && (mountedRig.sceneRevision !== (currentScene?.revision??localSync.view.loaded??localScene?.revision??null) || (!!localScene && (!localSync.view.ready || !!localSync.view.error)))}
-             cameraSession={cameraSession} sessionKey={roomId} onSelect={(i,j)=>{setSelected(i);setSelectedPart(j);setInspectionSelection(n=>n+1);}}/>}
-        {viewMode==='mounted'&&<AttachedCameraControls workspace={workspace} rig={mountedRig}
-           onRigChange={setMountedRig}
-           sceneKey={`${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`}
-           sceneRevision={currentScene?.revision??localSync.view.loaded??localScene?.revision??null}/>}
-        <CaptureTools key={`${owner}:${roomId}:${roomOperation.current}`} open={captureOpen} assets={assets} room={workspace.room} selected={selected} close={()=>setCaptureOpen(false)} onRegion={setCaptureRegion} addAsset={addAsset} workspace={workspace} time={time} roomOperation={roomOperation.current} onFeedback={sendAnimationFeedback} cameraSession={cameraSession} sceneKey={`${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`} sceneRevision={currentScene?.revision??localSync.view.loaded??localScene?.revision??null} viewMode={viewMode} renderProfile={renderProfile} onActivatePov={()=>{setViewMode('pov');setFocus(n=>n+1);}} mountedRig={mountedRig} onActivateMounted={rig=>{setMountedRig(rig);setViewMode('mounted');}}/>
         {viewMode==='3d'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Drag to orbit · Right-drag to pan · Scroll to zoom</div>}
         {viewMode==='pov'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Click scene for mouse-look · WASD / arrows to move · Shift to move faster · Esc releases mouse</div>}
-      </div>
-      <aside className="inspector"><div className="eyebrow">INSPECTOR</div><SystemInspector selectionVersion={inspectionSelection} workspace={workspace} selected={selected} selectedPart={selectedPart} onSelect={(i,j)=>{setSelected(i);setSelectedPart(j);setViewMode('3d');setPlaying(false);setTime(null);setFocus(n=>n+1);}}/><ProjectInspector item={workspace.items[selected]} selectedPart={selectedPart} selectPart={index=>{setSelectedPart(index);setFocus(n=>n+1);setInspectionSelection(n=>n+1);}}/></aside>
-    </main><footer><span role="status">{busy?'◌ ':'● '}{status}</span><span>FORM POWERED · LOCAL + CLOUD</span></footer>
+    </>}
+    viewer={{
+      workspace: workspace,
+      selected: selected,
+      selectedPart: selectedPart,
+      time: time,
+      focus: focus,
+      region: captureRegion,
+      mode: viewMode==='pov'?'pov':viewMode==='mounted'?'mounted':'orbit',
+      profile: renderProfile,
+      sceneKey: `${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`,
+      sceneRevision: currentScene?.revision??localSync.view.loaded??localScene?.revision??null,
+      mountedCamera: mountedRig,
+      rigStale: !!mountedRig && (mountedRig.sceneRevision !== (currentScene?.revision??localSync.view.loaded??localScene?.revision??null) || (!!localScene && (!localSync.view.ready || !!localSync.view.error))),
+      cameraSession: cameraSession,
+      sessionKey: roomId,
+      onSelect: (i,j)=>{setSelected(i);setSelectedPart(j);setInspectionSelection(n=>n+1);}
+    }}
+    plan={{
+      workspace: workspace,
+      selected: selected,
+      time: time,
+      readOnly: busy||cloudLinkMode||localScene?.revision!==undefined,
+      onSelect: i=>{setSelected(i);setSelectedPart(-1);},
+      onMove: (i,x,z)=>{if(busy||cloudLinkMode||localScene?.revision!==undefined)return;const current=latestWorkspace.current;const item=current.items[i];if(!item)return;setPlaying(false);setTime(null);change({...current,items:current.items.map((v,j)=>j===i?{...v,position:[x,v.position[1],z] as Vec3}:v)});},
+      onRotate: (i,amount)=>{if(busy||cloudLinkMode||localScene?.revision!==undefined)return;const current=latestWorkspace.current;if(!current.items[i])return;setPlaying(false);setTime(null);change({...current,items:current.items.map((v,j)=>j===i?{...v,rotation:[v.rotation[0],v.rotation[1]+amount,v.rotation[2]] as Vec3}:v)});}
+    }}
+    mounted={{
+      workspace: workspace,
+      rig: mountedRig,
+      onRigChange: setMountedRig,
+      sceneKey: `${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`,
+      sceneRevision: currentScene?.revision??localSync.view.loaded??localScene?.revision??null
+    }}
+    capture={{
+      key: `${owner}:${roomId}:${roomOperation.current}`,
+      open: captureOpen,
+      assets: assets,
+      room: workspace.room,
+      selected: selected,
+      close: ()=>setCaptureOpen(false),
+      onRegion: setCaptureRegion,
+      addAsset: addAsset,
+      workspace: workspace,
+      time: time,
+      roomOperation: roomOperation.current,
+      onFeedback: sendAnimationFeedback,
+      cameraSession: cameraSession,
+      sceneKey: `${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`,
+      sceneRevision: currentScene?.revision??localSync.view.loaded??localScene?.revision??null,
+      viewMode: viewMode,
+      renderProfile: renderProfile,
+      onActivatePov: ()=>{setViewMode('pov');setFocus(n=>n+1);},
+      mountedRig: mountedRig,
+      onActivateMounted: rig=>{setMountedRig(rig);setViewMode('mounted');}
+    }}
+    timeline={{
+      workspace: workspace,
+      selected: selected,
+      selectedPart: selectedPart,
+      setPart: setSelectedPart,
+      change: change,
+      time: time,
+      setTime: setTime,
+      playing: playing,
+      setPlaying: setPlaying,
+      disabled: busy
+    }}
+    system={{
+      selectionVersion: inspectionSelection,
+      workspace: workspace,
+      selected: selected,
+      selectedPart: selectedPart,
+      onSelect: (i,j)=>{setSelected(i);setSelectedPart(j);setViewMode('3d');setPlaying(false);setTime(null);setFocus(n=>n+1);}
+    }}
+    part={{
+      item: workspace.items[selected],
+      selectedPart: selectedPart,
+      selectPart: index=>{setSelectedPart(index);setFocus(n=>n+1);setInspectionSelection(n=>n+1);}
+    }}
+    footer={<>
+    <footer><span role="status">{busy?'◌ ':'● '}{status}</span><span>FORM POWERED · LOCAL + CLOUD</span></footer>
     {adoptionPending&&(isFullscreen&&stage.current?createPortal(<div className="draft-recovery adoption" role="dialog" aria-label="Adopt anonymous draft"><b>Anonymous draft found</b><p>This workspace was created before sign-in. Adopt it into your account, or start a separate clean workspace. The anonymous draft is retained either way.</p><div className="capture-actions"><button onClick={adoptAnonymousDraft}>Adopt draft</button><button onClick={discardAnonymousDraft}>Start clean workspace</button></div></div>,stage.current):<div className="draft-recovery adoption" role="dialog" aria-label="Adopt anonymous draft"><b>Anonymous draft found</b><p>This workspace was created before sign-in. Adopt it into your account, or start a separate clean workspace. The anonymous draft is retained either way.</p><div className="capture-actions"><button onClick={adoptAnonymousDraft}>Adopt draft</button><button onClick={discardAnonymousDraft}>Start clean workspace</button></div></div>)}
     {draftRecovery&&(isFullscreen&&stage.current?createPortal(<div className="draft-recovery" role="alert"><b>Saved workspace needs recovery</b><p>{draftRecovery.message}</p><div className="capture-actions"><button disabled={busy} onClick={()=>{setDraftRecovery(null);setError('');setDraftReady(false);window.location.reload();}}>Retry loading</button><button disabled={busy} onClick={()=>void exportCorruptDraft()}>Download backup</button><button disabled={busy} onClick={()=>void resetCorruptDraft()}>Start clean workspace</button></div></div>,stage.current):<div className="draft-recovery" role="alert"><b>Saved workspace needs recovery</b><p>{draftRecovery.message}</p><div className="capture-actions"><button disabled={busy} onClick={()=>{setDraftRecovery(null);setError('');setDraftReady(false);window.location.reload();}}>Retry loading</button><button disabled={busy} onClick={()=>void exportCorruptDraft()}>Download backup</button><button disabled={busy} onClick={()=>void resetCorruptDraft()}>Start clean workspace</button></div></div>)}
     {error&&(isFullscreen&&stage.current?createPortal(<div className="error" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>,stage.current):<div className="error" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>)}
-  </>;
+    </>}
+  />;
 }

@@ -5,7 +5,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 try {
-  await page.goto('http://127.0.0.1:8787/?runtime=project');
+  await page.goto('http://127.0.0.1:8787/?storage=rooms');
   await page.locator('canvas').waitFor();
   const fixture = { hardware_ir_version: '0.2', overview: { title: 'Lab workbench' }, mechanical: { component_placements: [
     { ref_des: 'TOP', label: 'Work surface', size: { x_mm: 1800, y_mm: 800, z_mm: 50 }, position: { x_mm: 0, y_mm: 0, z_mm: 875 } },

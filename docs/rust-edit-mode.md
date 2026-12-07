@@ -2,7 +2,7 @@
 
 For generated asset versions, design edits, job status and automatic geometry refresh, see [Generate/edit assets](rust-asset-authoring.md).
 
-Open `/` and choose a storage destination. The root defaults to offline editing. Existing `/?runtime=rust` service links still work. The browser package includes the [matching Rust core](https://github.com/Mapped-Assembly/FormaRust/commit/9aeacd8010eca2896eb8565a612d576fb525de50). For shared editing, build the service from that revision or a compatible successor. Older services cannot commit timeline or portable document edits.
+Open `/` and choose a storage destination. The root defaults to offline editing. Existing `/?runtime=rust` service links still work. The browser package includes the [matching Rust core](https://github.com/Mapped-Assembly/FormaRust/commit/d57ec44d467427e143d0e11a548becfd64c5455e). For shared editing, build the service from that revision or a compatible successor. Older services cannot commit timeline or portable document edits.
 
 ## Offline editing
 
@@ -121,8 +121,8 @@ commit, and verifies explicit reconnection and expected-workspace checks.
 Open **Import equipment or copy a workspace**. Check the destination endpoint and choose an unused scene ID. The service receives the geometry and project data. Choose a service you trust.
 
 - Select Forma JSON and STEP files together to create a scene. Set the STEP axis and scale before selecting files.
-- **Copy active browser draft** reads the current account's active draft on this browser origin. Open the desired room in the saved-room project view first.
-- **Copy cloud scene** resolves an OI link using the configured cloud project. Sign in in the saved-room project view first for private scenes. A pinned link copies that revision. The copy has independent history.
+- **Copy active browser draft** reads the current account's active draft on this browser origin. Open the desired room under **Saved rooms and project files** first.
+- **Copy cloud scene** resolves an OI link using the configured cloud project. Sign in under **Saved rooms and project files** first for private scenes. A pinned link copies that revision. The copy has independent history.
 - Use **Save scene** on a durable service to keep the result across restarts. Copying leaves the source untouched. Reusing an existing ID fails.
 
 **Export OI project** saves the committed placement of flat imported scenes. Use native scene storage for hierarchy, asset versions, dependencies and regions. **Export Forma project** downloads the selected equipment's source when available. **GIF studio** captures the committed layout, including visible planning overlays. Live runtime motion is separate from the saved layout.
@@ -133,6 +133,6 @@ Enable **Edit mode**. In the inspector, open **Animation timeline** to scrub, pl
 
 For flat portable projects, **Room and equipment** supports dimensions, instance changes, additional imports, inspection files, Forma generation and preset spaces. **Cloud scenes and revision history** uses explicit saves, revision comparisons, sharing, conflict checks and restore. A restore adds a new cloud revision. Switching storage destinations does not synchronize independent scenes. Native hierarchy, dependency bindings and versioned assets require native storage.
 
-**Saved rooms and project files** opens `/?runtime=project`. This compatibility view retains the existing draft recovery, authenticated room, local revision and share-link workflows. Its edits, validation and undo/redo run in the bundled Rust editor. The main editor and project view have distinct storage destinations. Use **Copy active browser draft** or a portable export to transfer a project.
+**Saved rooms and project files** opens `/?storage=rooms`. Old project bookmarks resolve here. Draft recovery, authenticated rooms, local revisions and share links use the shared viewport, timeline and inspector. Room drafts and named Rust snapshots keep their separate storage and revision histories. Use **Copy active browser draft** or a portable export to transfer a project.
 
 To regenerate the vendored package, run `scripts/build-browser.sh` in the matching FormaRust checkout, then run `npm pack` in `bindings/browser`. Replace the archive in OI's `vendor/` directory and refresh its lockfile integrity before running `npm ci`.

@@ -177,13 +177,15 @@ print(json.load(opener.open(r))['scene_revision'])
   await expect(page.getByRole('button',{name:'Lab workbench',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
   expect(legacyRequests).toEqual([]);
-  // The project view also accepts a portable scene through the Rust editor.
-  const legacy=await browser.newPage();
-  await legacy.goto(origin+'/?runtime=project');
-  await expect(legacy.getByRole('button',{name:'Import OI project',exact:true})).toBeEnabled();
-  await legacy.getByLabel('Import OI project file',{exact:true}).setInputFiles(path.resolve('scripts/fixtures/rust-scene/room-table.oi.json'));
-  await expect(legacy.locator('#workspace-panel')).toContainText('Lab workbench');
-  await legacy.close();
+  // Old bookmarks resolve to saved-room storage in the same editor.
+  const rooms=await browser.newPage();
+  await rooms.goto(origin+'/?runtime=project');
+  await expect(rooms).toHaveURL(origin+'/?storage=rooms');
+  await expect(rooms.getByRole('complementary',{name:'Rust inspector'})).toBeVisible();
+  await expect(rooms.getByRole('button',{name:'Import OI project',exact:true})).toBeEnabled();
+  await rooms.getByLabel('Import OI project file',{exact:true}).setInputFiles(path.resolve('scripts/fixtures/rust-scene/room-table.oi.json'));
+  await expect(rooms.locator('#workspace-panel')).toContainText('Lab workbench');
+  await rooms.close();
   console.log('PASS real Rust/browser/Python edits, plan drag/cancel, region resize, undo/redo, conflicts, read-only and disconnect isolation.');
 }finally{
   await browser?.close();

@@ -26,7 +26,7 @@ test('local workbench imports and restores a draft without cloud requests', asyn
       const url = new URL(route.request().url());
       return url.protocol.startsWith('http') && url.origin !== origin ? route.abort() : route.continue();
     });
-    await page.goto(origin+'/?runtime=project');
+    await page.goto(origin+'/?storage=rooms');
     await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toBeDisabled();
     const picker = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: '+ Import project', exact: true }).click();

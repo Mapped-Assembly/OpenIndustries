@@ -7,7 +7,7 @@ const page=await browser.newPage({viewport:{width:1450,height:950},acceptDownloa
 const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
 try {
-  await page.goto('http://127.0.0.1:8787/?runtime=project');
+  await page.goto('http://127.0.0.1:8787/?storage=rooms');
   await page.locator('canvas').waitFor();
   // Asynchronous local-draft hydration can briefly disable imports after the canvas mounts.
   await expect(page.getByRole('button',{name:'+ Import project',exact:true})).toBeEnabled({timeout:25000});

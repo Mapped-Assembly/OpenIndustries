@@ -21,7 +21,7 @@ async function openPage(): Promise<Page> {
   await context.route('https://fonts.googleapis.com/**', route => route.abort());
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('http://127.0.0.1:4192/?runtime=project');
+  await page.goto('http://127.0.0.1:4192/?storage=rooms');
   await expect(page.getByRole('button', { name: 'Import OI project', exact: true })).toBeEnabled();
   return page;
 }
