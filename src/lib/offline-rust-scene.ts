@@ -4,14 +4,30 @@ import {renderScene} from './rust-scene';
 
 type Editor = Awaited<ReturnType<typeof openScene>>;
 
-/** Store complete Rust snapshots. A read/write transaction serializes competing tabs. */
-async function withSnapshot(id:string, update?: (previous?:string)=>string):Promise<string|undefined> {
-  const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+function database(){
+  return new Promise<IDBDatabase>((resolve,reject)=>{
     const request=indexedDB.open('oi-rust-scenes',1);
     request.onupgradeneeded=()=>request.result.createObjectStore('scenes');
     request.onsuccess=()=>resolve(request.result);
     request.onerror=()=>reject(request.error);
   });
+}
+
+/** Read only IDs so the picker never loads every scene's geometry. */
+export async function offlineSceneIds():Promise<string[]>{
+  const db=await database();
+  try{
+    return await new Promise<string[]>((resolve,reject)=>{
+      const request=db.transaction('scenes').objectStore('scenes').getAllKeys();
+      request.onsuccess=()=>resolve(request.result.map(String));
+      request.onerror=()=>reject(request.error);
+    });
+  }finally{db.close();}
+}
+
+/** Store complete Rust snapshots. A read/write transaction serializes competing tabs. */
+async function withSnapshot(id:string, update?: (previous?:string)=>string):Promise<string|undefined> {
+  const db=await database();
   try {
     return await new Promise<string|undefined>((resolve,reject)=>{
       const transaction=db.transaction('scenes',update?'readwrite':'readonly');

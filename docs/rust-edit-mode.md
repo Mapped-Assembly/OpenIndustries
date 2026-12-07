@@ -2,11 +2,7 @@
 
 For generated asset versions, design edits, job status and automatic geometry refresh, see [Generate/edit assets](rust-asset-authoring.md).
 
-Implements the OI consumer portion of [FormaRust #5](https://github.com/Mapped-Assembly/FormaRust/issues/5).
-Use `/?runtime=rust` or the **Rust edit mode** link in the ordinary workspace header.
-This mode mounts a separate session component: the legacy App, cloud initialization,
-autosave, local-scene synchronization and legacy mutation handlers do not mount.
-The existing WorkspaceViewer, PlanViewer, picking and ProjectInspector are reused.
+Open `/` and choose a storage destination. The root defaults to offline editing. Existing `/?runtime=rust` service links still work. The browser package includes the [matching Rust core](https://github.com/Mapped-Assembly/FormaRust/commit/9aeacd8010eca2896eb8565a612d576fb525de50). For shared editing, build the service from that revision or a compatible successor. Older services cannot commit timeline or portable document edits.
 
 ## Offline editing
 
@@ -16,7 +12,7 @@ IndexedDB stores each committed snapshot. Another tab can read the new revision.
 
 ## Start and connect
 
-In a FormaRust checkout containing the merged service from PR #18:
+In the matching FormaRust checkout, run the service with the OI origin allowed.
 
 ```bash
 cargo run --locked -p forma-service -- serve --port 0 --allow-origin http://127.0.0.1:5173
@@ -64,9 +60,7 @@ Exact bundled geometry is required: the source archive supplies geometry only,
 while current Rust transforms/regions are authoritative. No source placement replay
 or silent missing-geometry substitution occurs.
 
-State is in memory. No legacy autosave or export controls are presented here; durable
-Rust persistence is tracked separately in FormaRust #6. Switching back to the legacy
-workspace returns to its independent scene and storage lifecycle.
+Offline snapshots persist in IndexedDB. A shared service needs durable storage and an explicit save to survive a restart.
 
 ## Verification
 
@@ -127,12 +121,18 @@ commit, and verifies explicit reconnection and expected-workspace checks.
 Open **Import equipment or copy a workspace**. Check the destination endpoint and choose an unused scene ID. The service receives the geometry and project data. Choose a service you trust.
 
 - Select Forma JSON and STEP files together to create a scene. Set the STEP axis and scale before selecting files.
-- **Copy active browser draft** reads the current account's active draft on this browser origin. Open the desired room in the original editor first.
-- **Copy cloud scene** resolves an OI link using the configured cloud project. Sign in in the original editor first for private scenes. A pinned link copies that revision. The copy has independent history.
+- **Copy active browser draft** reads the current account's active draft on this browser origin. Open the desired room in the saved-room project view first.
+- **Copy cloud scene** resolves an OI link using the configured cloud project. Sign in in the saved-room project view first for private scenes. A pinned link copies that revision. The copy has independent history.
 - Use **Save scene** on a durable service to keep the result across restarts. Copying leaves the source untouched. Reusing an existing ID fails.
 
 **Export OI project** saves the committed placement of flat imported scenes. Use native scene storage for hierarchy, asset versions, dependencies and regions. **Export Forma project** downloads the selected equipment's source when available. **GIF studio** captures the committed layout, including visible planning overlays. Live runtime motion is separate from the saved layout.
 
-### Remaining work before removing the original editor
+## Timeline, room tools and cloud revisions
 
-Keep the original editor available for animated projects, legacy draft recovery, local and cloud revision workflows, and standalone authoring tools. A copied snapshot does not synchronize later edits. Before retiring the editor, verify these workflows with existing projects, including pinned geometry, interrupted saves, authentication redirects, and links to historical revisions. The Rust service currently rejects authored tracks. Preserve them in the source until the runtime can import, edit, evaluate and round-trip them.
+Enable **Edit mode**. In the inspector, open **Animation timeline** to scrub, play, or edit instance and component keys. Rust validates tracks, stores them in snapshots and handles undo and redo. OI samples the authored poses for display and GIF export. Reset playback to see the base layout. Machine execution uses its own physical observations.
+
+For flat portable projects, **Room and equipment** supports dimensions, instance changes, additional imports, inspection files, Forma generation and preset spaces. **Cloud scenes and revision history** uses explicit saves, revision comparisons, sharing, conflict checks and restore. A restore adds a new cloud revision. Switching storage destinations does not synchronize independent scenes. Native hierarchy, dependency bindings and versioned assets require native storage.
+
+**Saved rooms and project files** opens `/?runtime=project`. This compatibility view retains the existing draft recovery, authenticated room, local revision and share-link workflows. Its edits, validation and undo/redo run in the bundled Rust editor. The main editor and project view have distinct storage destinations. Use **Copy active browser draft** or a portable export to transfer a project.
+
+To regenerate the vendored package, run `scripts/build-browser.sh` in the matching FormaRust checkout, then run `npm pack` in `bindings/browser`. Replace the archive in OI's `vendor/` directory and refresh its lockfile integrity before running `npm ci`.

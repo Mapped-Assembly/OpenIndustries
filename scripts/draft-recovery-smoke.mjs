@@ -6,7 +6,7 @@ const context = await browser.newContext();
 const page = await context.newPage();
 try {
   const base = oiEnv('BASE_URL') || 'http://127.0.0.1:8787';
-  await page.goto(base);
+  await page.goto(new URL('/?runtime=project', base).href);
   await expect(page.getByRole('button', { name: '+ Import project' })).toBeEnabled();
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open('astra-scenes', 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
@@ -15,7 +15,7 @@ try {
   });
   await page.close();
   const recoveryPage = await context.newPage();
-  await recoveryPage.goto(base);
+  await recoveryPage.goto(new URL('/?runtime=project', base).href);
   const recovery = recoveryPage.locator('.draft-recovery');
   await expect(recovery).toContainText('Saved workspace needs recovery', { timeout: 20000 });
   await expect(recoveryPage.getByRole('button', { name: '+ Import project' })).toBeEnabled();

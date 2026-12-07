@@ -1,3 +1,4 @@
+import {checkWorkspaceEditing} from './rust-workspace-editing.mjs';
 import {expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
@@ -19,7 +20,7 @@ export async function checkWorkspaceMigration(browser,origin,endpoint,request,fi
     expect(exported.instances.map(i=>i.id)).toEqual(imported.instances.map(i=>i.id));
     await page.getByRole('button',{name:'GIF studio',exact:true}).click();
     await page.getByLabel('GIF resolution').selectOption('320');
-    await page.getByLabel('Duration').selectOption('2');
+    await page.locator('.capture-panel').getByLabel('Duration').selectOption('2');
     await page.getByRole('button',{name:'Render GIF',exact:true}).click();
     await expect(page.getByText('Download GIF',{exact:true})).toBeVisible({timeout:90000});
     await page.getByLabel('Close GIF studio').click();
@@ -39,6 +40,9 @@ export async function checkWorkspaceMigration(browser,origin,endpoint,request,fi
       const {loadWorkspaceDraft}=await import('/src/lib/workspace-draft.ts');
       return (await loadWorkspaceDraft(null)).roomId;
     })).toBe('migration-source');
+    await page.getByRole('button',{name:'Lab workbench',exact:true}).click();
+    await page.getByRole('button',{name:'Edit mode',exact:true}).click();
+    await checkWorkspaceEditing(page,0);
   } catch(error) {
     console.error(await page.locator('body').innerText());
     throw error;

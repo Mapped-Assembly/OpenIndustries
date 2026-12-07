@@ -1,3 +1,4 @@
+import {checkWorkspaceEditing} from './rust-workspace-editing.mjs';
 import {chromium,expect} from '@playwright/test';
 import {createServer,preview} from 'vite';
 
@@ -14,7 +15,9 @@ try {
   page.on('request',request=>{if(request.url().includes('/v1/'))requests.push(request.url());});
   const button=name=>page.getByRole('button',{name,exact:true});
   const revision=n=>expect(page.getByTestId('rust-revision')).toHaveText('Revision '+n);
-  await page.goto(server.resolvedUrls.local[0]+'?runtime=rust&storage=browser');
+  await page.goto(server.resolvedUrls.local[0]);
+  await expect(page.getByLabel('Scene storage')).toHaveValue('browser');
+  await expect(page.getByText('Legacy workspace',{exact:true})).toHaveCount(0);
   await page.getByLabel('Load OI scene file').setInputFiles('scripts/fixtures/rust-scene/room-table.oi.json');
   try {await revision(0);}catch(error){console.error(await page.locator('body').innerText(),errors);throw error;}
   await button('Lab workbench').click();
@@ -24,6 +27,7 @@ try {
   await button('Undo').click();await revision(2);
   await button('Redo').click();await revision(3);
   await page.reload();
+  await expect(page.getByLabel('Saved offline scenes')).toHaveValue('room-table');
   await button('Open offline scene').click();await revision(3);
   await button('Lab workbench').click();
   await expect(page.getByLabel('X position',{exact:true})).toHaveValue('3');
@@ -39,9 +43,10 @@ try {
   await revision(4);
   await expect(page.getByLabel('X position',{exact:true})).toHaveValue('4');
   await other.close();
+  await button('Edit mode').click();await checkWorkspaceEditing(page,4);
   await button('New empty scene').click();
   await expect(page.getByRole('alert')).toContainText('already exists');
-  await revision(4);
+  await revision(10);
   expect(errors).toEqual([]);expect(requests).toEqual([]);
   console.log('PASS offline Rust import, edit, undo, redo, reopen and collision protection without a service.');
 }finally{await browser.close();await server.close();}

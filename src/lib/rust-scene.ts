@@ -26,6 +26,20 @@ function poseFromMatrix(matrix:Matrix4) {
   const euler=new Euler().setFromQuaternion(rotation,'XYZ');
   return {position:position.toArray() as Vec3,rotation:[euler.x,euler.y,euler.z].map(v=>v*180/Math.PI) as Vec3};
 }
+/** Project current Rust poses and timeline while retaining the imported geometry and inspection data. */
+export function projectImportedInstances(scene:RustScene):Workspace {
+  const original=readManifest(scene.source_oi??{format:'astra.scene',version:1,units:'m',upAxis:'Y',room:scene.room_width_depth_height_m,assets:[],instances:[],animation:{duration:3,loop:false,tracks:[]}});
+  const legacy=scene.instances.filter(i=>i.asset_version===undefined);
+  const manifest={...original,room:scene.room_width_depth_height_m,animation:scene.animation??original.animation,instances:legacy.map(i=>{
+    const ref=scene.assets.find(a=>a.id===i.asset_id&&a.filesystem_version===undefined);
+    const source=original.assets.find(a=>a.id===i.asset_id);
+    if(!ref||!source||ref.source_digest!==source.source.digest||(ref.project_revision??undefined)!==source.projectRevision)
+      throw new Error('Asset geometry/version does not match the Rust snapshot: '+i.name);
+    return {id:i.id,name:i.name,assetId:i.asset_id,visible:i.visible,...(i.parent_id?poseFromMatrix(worldMatrix(scene,i.id)):{position:i.transform.translation_m,rotation:i.transform.rotation_xyz_deg}),...(i.cloud_version_id?{cloudVersionId:i.cloud_version_id}:{})};
+  })};
+  return hydrateManifest(readManifest(manifest),[]);
+}
+
 /** Project the authoritative snapshot into existing OI rendering types; never replay source placements. */
 export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=new Map()):{workspace:Workspace;targets:Target[]} {
   if(!['0.1.0','0.2.0','0.3.0','0.4.0'].includes(scene.schema_version)||scene.coordinates.units!=='m'||scene.coordinates.up_axis!=='Y'||scene.coordinates.handedness!=='right'
@@ -33,16 +47,7 @@ export function renderScene(scene:RustScene, geometry:ReadonlyMap<string,Asset>=
   if(scene.instances.length+scene.regions.length>128)throw new Error('Scene exceeds supported editor size');
   const ids=new Set<string>();
   for(const node of [...scene.instances,...scene.regions]) {if(ids.has(node.id))throw new Error('Duplicate scene target');ids.add(node.id);}
-  const original=readManifest(scene.source_oi??{format:'astra.scene',version:1,units:'m',upAxis:'Y',room:scene.room_width_depth_height_m,assets:[],instances:[],animation:{duration:3,loop:false,tracks:[]}});
-  const legacy=scene.instances.filter(i=>i.asset_version===undefined);
-  const manifest={...original,room:scene.room_width_depth_height_m,animation:{...original.animation,tracks:[]},instances:legacy.map(i=>{
-    const ref=scene.assets.find(a=>a.id===i.asset_id&&a.filesystem_version===undefined);
-    const source=original.assets.find(a=>a.id===i.asset_id);
-    if(!ref||!source||ref.source_digest!==source.source.digest||(ref.project_revision??undefined)!==source.projectRevision)
-      throw new Error('Asset geometry/version does not match the Rust snapshot: '+i.name);
-    return {id:i.id,name:i.name,assetId:i.asset_id,visible:i.visible,...poseFromMatrix(worldMatrix(scene,i.id)),...(i.cloud_version_id?{cloudVersionId:i.cloud_version_id}:{})};
-  })};
-  const legacyWorkspace=hydrateManifest(readManifest(manifest),[]);
+  const legacyWorkspace=projectImportedInstances(scene);
   const workspace:Workspace={...legacyWorkspace,items:scene.instances.map(i=>{
     if(i.asset_version===undefined)return legacyWorkspace.items.find(item=>item.id===i.id)!;
     const ref=scene.assets.find(a=>a.id===i.asset_id&&a.filesystem_version===i.asset_version);

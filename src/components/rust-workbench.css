@@ -34,3 +34,14 @@ main.rust-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-tem
 .rust-transfer summary{cursor:pointer}
 .rust-transfer fieldset{display:flex;align-items:end;gap:12px;flex-wrap:wrap;border:0;padding:8px 0}
 .rust-transfer label{margin:0}
+.rust-inspector details{margin:10px 0;border-bottom:1px solid #354638;padding-bottom:10px}
+.rust-inspector summary{cursor:pointer;font-weight:600;padding:6px 0}
+.rust-inspector details fieldset{min-width:0}
+.rust-inspector details input:not([type=checkbox]),.rust-inspector details select,.rust-inspector details textarea{max-width:100%}
+
+.rust-inspector details fieldset{display:block}
+.rust-inspector details fieldset label{display:block;margin:8px 0}
+.rust-inspector details button{margin:3px 4px 3px 0}
+.rust-inspector details .dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rust-inspector details .dimensions input{min-width:0;width:100%}
+@media(max-width:750px){.rust-workbench header{height:auto;flex-wrap:wrap;gap:10px;padding:12px}.rust-workbench header a{margin:0}}

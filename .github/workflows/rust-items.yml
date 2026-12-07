@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Mapped-Assembly/FormaRust
-          ref: 05b73658481610e4c4ed5f120c53586aa489652f
+          ref: 9aeacd8010eca2896eb8565a612d576fb525de50
           path: forma
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v4

@@ -10,7 +10,7 @@ export function RustWorkspaceImport({offline,disabled,create,progress}:{
   const [link,setLink]=useState('');
   return <details className="rust-transfer">
     <summary>Import equipment or copy a workspace</summary>
-    <p>Choose an unused scene ID above. {offline?'This saves a static copy in this browser.':'This sends a static copy and its geometry to the selected service. Use Save scene for durable storage.'} The original stays unchanged.</p>
+    <p>Choose an unused scene ID above. {offline?'This saves a copy in this browser.':'This sends a copy and its geometry to the selected service. Use Save scene for durable storage.'} The original stays unchanged.</p>
     <fieldset disabled={disabled}>
       <label>STEP up axis<select value={axis} onChange={e=>setAxis(e.target.value==='Y'?'Y':'Z')}><option>Z</option><option>Y</option></select></label>
       <label>STEP scale<input type="number" min="0" step="any" value={scale} onChange={e=>setScale(e.target.value)}/></label>

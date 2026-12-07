@@ -2,7 +2,7 @@ import {chromium,expect} from '@playwright/test';
 const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage();
 async function exportScene(){const event=page.waitForEvent('download');await page.getByRole('button',{name:'Export scene JSON'}).click();const download=await event;const stream=await download.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);return JSON.parse(Buffer.concat(chunks));}
 try{
-  await page.goto('http://127.0.0.1:8787');await expect(page.getByRole('button',{name:'+ Import project'})).toBeEnabled();
+  await page.goto('http://127.0.0.1:8787/?runtime=project');await expect(page.getByRole('button',{name:'+ Import project'})).toBeEnabled();
   await page.locator('input[aria-label="Import files"]').setInputFiles({name:'draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({hardware_ir_version:'0.2',overview:{title:'Draft asset'},mechanical:{render_dimensions:{x_mm:100,y_mm:200,z_mm:300}}}))});
   await page.getByLabel('Draft asset X position',{exact:true}).fill('2');await page.getByRole('button',{name:'Duplicate',exact:true}).click();
   await page.getByRole('button',{name:'Add / update keyframe'}).click();

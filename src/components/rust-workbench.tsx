@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PlanViewer } from './plan-viewer';
 import { WorkspaceViewer } from './workspace-viewer';
 import { ProjectInspector } from './project-inspector';
@@ -23,17 +23,32 @@ import { SystemInspector } from './system-inspector';
 import type { CameraSession } from '../lib/pov-camera';
 import type { PovCameraPreset } from '../lib/pov-capture';
 
-import { OfflineRustScene } from '../lib/offline-rust-scene';
+import { OfflineRustScene, offlineSceneIds } from '../lib/offline-rust-scene';
+
+import { Timeline } from './timeline';
+import { RustProjectTools } from './rust-project-tools';
+import { RustCloudScenes } from './rust-cloud-scenes';
+import { initializeSupabase } from '../lib/supabase';
+import { appendAssets, type Workspace } from '../lib/workspace';
+import { portableDocument } from '../lib/rust-workspace-import';
+import { makeAnimationFeedback } from '../lib/animation-feedback';
 
 type Draft = {scene:RustScene;action:Record<string,unknown>;revision:number};
 /** Explicit Rust-owned session: legacy App, persistence hooks and mutation handlers never mount. */
 export function RustWorkbench() {
   const demoEnabled=new URLSearchParams(location.search).get('demo')==='1';
   const [demo,setDemo]=useState<DemoObservation|null>(null);
-  const [offline,setOffline]=useState(new URLSearchParams(location.search).get('storage')==='browser');
+  const [offline,setOffline]=useState(new URLSearchParams(location.search).get('storage')==='browser'||(!location.search&&!demoEnabled));
+  const [savedIds,setSavedIds]=useState<string[]>([]);
   const [endpoint,setEndpoint]=useState(new URLSearchParams(location.search).get('endpoint')??'http://127.0.0.1:');
   const [sceneId,setSceneId]=useState(new URLSearchParams(location.search).get('scene')??'room-table');
   const [scene,setScene]=useState<RustScene|null>(null),[caps,setCaps]=useState<RustCapabilities|null>(null);
+  useEffect(()=>{
+    if(!offline)return;
+    let active=true;
+    void offlineSceneIds().then(ids=>{if(active)setSavedIds(ids);}).catch(e=>{if(active)setError(e.message);});
+    return()=>{active=false;};
+  },[offline,scene?.id]);
   const [draft,setDraft]=useState<Draft|null>(null),[selection,setSelection]=useState<Target|null>(null);
   const [selectedItem,setSelectedItem]=useState<string|null>(null);
   const [mode,setMode]=useState<'3d'|'plan'|'pov'|'mounted'>('3d'),[edit,setEdit]=useState(false),[readOnly,setReadOnly]=useState(demoEnabled);
@@ -42,7 +57,7 @@ export function RustWorkbench() {
   const [geometryError,setGeometryError]=useState(''),[headRevision,setHeadRevision]=useState<number|null>(null);
   const refreshTicket=useRef(0);
   const [busy,setBusy]=useState(false),[connected,setConnected]=useState(false);
-  const [error,setError]=useState(''),[status,setStatus]=useState('Connect to a running FormaRust scene.');
+  const [error,setError]=useState(''),[status,setStatus]=useState('Choose a scene to open, create or import.');
   const [pending,setPending]=useState<Command|null>(null),[selectedPart,setSelectedPart]=useState(-1);
   const session=useRef<{client:RustClient|OfflineRustScene;id:string}|null>(null);
   const sequence=useRef(0),locked=useRef(false),latest=useRef(scene),draftRef=useRef(draft);
@@ -51,8 +66,24 @@ export function RustWorkbench() {
   const shown=draft?.scene??scene;
   let visual=shown, motionError='';
   if(shown&&observation&&connected&&!geometryError&&!draft){try{visual=observedJointScene(shown,observation);}catch(e){motionError=(e as Error).message;}}
-  const visualProjection=visual?renderScene(visual,geometry.current):null;
-  const projection=shown?renderScene(shown,geometry.current):null;
+  const projection=useMemo(()=>shown?renderScene(shown,geometry.current):null,[shown]);
+  const visualProjection=visual===shown?projection:visual?renderScene(visual,geometry.current):null;
+  const [time,setTime]=useState<number|null>(null),[playing,setPlaying]=useState(false);
+  const [cloud,setCloud]=useState(false);
+  const [profile,setProfile]=useState<'lite'|'detailed'>('lite');
+  const duration=projection?.workspace.animation.duration??3,loop=projection?.workspace.animation.loop??false;
+  const clock=useRef(0);clock.current=time??0;
+  useEffect(()=>{
+    if(!playing)return;
+    let frame=0,previous=performance.now();
+    const tick=(now:number)=>{
+      const next=clock.current+Math.max(0,now-previous)/1000;previous=now;
+      if(next>=duration&&!loop){setTime(duration);setPlaying(false);return;}
+      clock.current=next%duration;setTime(clock.current);frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+    return()=>cancelAnimationFrame(frame);
+  },[playing,duration,loop]);
   const item=shown?.items?.find(item=>item.id===selectedItem);
   const selectedInstances=item?.instance_ids.map(id=>projection?.targets.findIndex(t=>t.kind==='instance'&&t.id===id)??-1);
   const selected=projection?.targets.findIndex(t=>t.kind===selection?.kind&&t.id===selection.id)??-1;
@@ -66,6 +97,7 @@ export function RustWorkbench() {
     }
     const previous=latest.current;
     if(previous&&next.instances.some(i=>{const old=previous.instances.find(n=>n.id===i.id);return old&&old.asset_version!==i.asset_version;}))setSelectedPart(-1);
+    if(!reset&&previous?.revision===next.revision)return true;
     latest.current=next;setScene(next);
     setSelectedItem(old=>next.items?.some(item=>item.id===old)?old:null);
     const selectionScene=draftRef.current?.revision===next.revision?draftRef.current.scene:next;
@@ -91,6 +123,12 @@ export function RustWorkbench() {
   const camera=useRef<CameraSession>({});
   const [rig,setRig]=useState<PovCameraPreset|null>(null);
   const sceneKey=JSON.stringify([session.current?.client.endpoint,scene?.id]);
+  const returnUrl=new URL('/',location.origin);
+  returnUrl.searchParams.set('runtime','rust');
+  returnUrl.searchParams.set('scene',scene?.id??sceneId);
+  returnUrl.searchParams.set('connect','1');
+  if(session.current?.client instanceof OfflineRustScene)returnUrl.searchParams.set('storage','browser');
+  else returnUrl.searchParams.set('endpoint',session.current?.client.endpoint??endpoint);
   const portable=scene && !scene.regions.length && !scene.items?.length && !scene.dependencies?.length &&
     !scene.instances.some(i=>i.parent_id||i.asset_version!==undefined);
   const [capture,setCapture]=useState(false);
@@ -120,7 +158,7 @@ export function RustWorkbench() {
       if(client instanceof RustClient)await loadSceneGeometry(client,snapshot.scene,nextGeometry);
       if(token!==sequence.current)return;
       renderScene(snapshot.scene,nextGeometry);
-      geometry.current=nextGeometry;camera.current={};setRig(null);setMode('3d');
+      geometry.current=nextGeometry;camera.current={};setTime(null);setPlaying(false);setRig(null);setMode('3d');
       if(session.current?.client instanceof OfflineRustScene)session.current.client.close();
       setDurable(canSave);setSelectedItem(null);setSelection(null);setSelectedPart(-1);
       setDraft(null);draftRef.current=null;setPending(null);setGeometryError('');setObservation(null);
@@ -131,7 +169,9 @@ export function RustWorkbench() {
     finally{opening?.close();locked.current=false;setBusy(false);}
   }
   // Explicit launcher URL opt-in; observation/connection never claims a machine.
-  useEffect(()=>{if(new URLSearchParams(location.search).get('connect')==='1')void connect();},[]);
+  useEffect(()=>{const query=new URLSearchParams(location.search);
+    if(query.has('code')||query.has('error'))void initializeSupabase().then(()=>setCloud(true));
+    if(query.get('connect')==='1')void connect();},[]);
   useEffect(()=>{
     if(!demoEnabled)return;
     let stopped=false;
@@ -168,6 +208,7 @@ export function RustWorkbench() {
       setPending(null);setDraft(null);draftRef.current=null;
       setStatus('Command accepted. Refreshing authoritative scene…');
       await refresh(true,true);
+      return true;
     }catch(e){
       if(token!==sequence.current)return;
       if(e instanceof RustError&&e.status>0) {
@@ -179,6 +220,14 @@ export function RustWorkbench() {
       }
     }finally{locked.current=false;setBusy(false);}
   }
+  const canReplace=Boolean(portable&&writable&&!draft&&caps?.operations.includes('replace_oi')&&!scene?.assets.some(a=>a.color_rgb));
+  async function commitWorkspace(next:Workspace){
+    if(!canReplace||!scene||latest.current!==scene)throw new Error('Enable Edit mode and refresh the current portable scene before applying changes.');
+    const document=portableDocument(next);
+    if(!await submit({operation:'replace_oi',document},scene.revision))throw new Error('The workspace was not confirmed by Rust. Review the scene before retrying.');
+    setPlaying(false);setTime(null);
+  }
+  const changeWorkspace=(next:Workspace)=>{void commitWorkspace(next).catch(e=>setError(e.message));};
   function select(index:number,part=-1) {
     setSelectedItem(null);
     if(!projection)return;
@@ -217,12 +266,15 @@ export function RustWorkbench() {
   const handle=shown&&region?resizeHandle(shown,region.id):null;
   const move=(i:number,x:number,z:number)=>{const target=projection!.targets[i];stageTarget(target,moveInPlan(shown!,target,x,z));};
   return <div className="rust-workbench">
-    <header><div className="brand">OPENINDUSTRIES</div><b>Rust scene editor</b><a href="/?runtime=wasm" target="_blank" rel="noreferrer">Physical task execution</a><a href="/">Legacy workspace</a></header>
+    <header><div className="brand">OPENINDUSTRIES</div><b>Rust scene editor</b><a href="/?runtime=wasm" target="_blank" rel="noreferrer">Physical task execution</a><a href="/?runtime=project">Saved rooms and project files</a></header>
     <form className="rust-connection" onSubmit={e=>{e.preventDefault();void connect();}}>
       <label>Scene storage<select disabled={busy||demoEnabled} value={offline?'browser':'service'} onChange={e=>setOffline(e.target.value==='browser')}>
         <option value="service">Shared FormaRust service</option><option value="browser">Offline Rust/WASM</option>
       </select></label>
       {!offline&&<label>Service endpoint<input aria-label="Rust endpoint" value={endpoint} onChange={e=>setEndpoint(e.target.value)} disabled={busy}/></label>}
+      {offline&&savedIds.length>0&&<label>Saved offline scenes<select value={savedIds.includes(sceneId)?sceneId:''} disabled={busy} onChange={e=>setSceneId(e.target.value)}>
+        <option value="" disabled>Choose a scene</option>{savedIds.map(id=><option key={id} value={id}>{id}</option>)}
+      </select></label>}
       <label>Scene ID<input aria-label="Rust scene ID" value={sceneId} onChange={e=>setSceneId(e.target.value)} disabled={busy}/></label>
       <button disabled={busy}>{offline?'Open offline scene':'Connect'}</button>
       <button type="button" disabled={busy} onClick={()=>void connect(undefined,false,true)}>New empty scene</button>
@@ -233,6 +285,8 @@ export function RustWorkbench() {
     </form>
     <RustWorkspaceImport offline={offline} disabled={busy||readOnly||!!draft||!!pending} create={load=>void connect(undefined,false,false,load)} progress={setStatus}/>
     <div className="rust-toolbar">
+      <button onClick={()=>void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(e=>setError(e.message))}>Fullscreen</button>
+      <label>Rendering<select value={profile} onChange={e=>setProfile(e.target.value==='lite'?'lite':'detailed')}><option value="lite">Lite</option><option value="detailed">Detailed</option></select></label>
       <button disabled={!scene||!!draft||!!pending||!!geometryError} onClick={()=>setCapture(true)}>GIF studio</button>
       {session.current?.client instanceof OfflineRustScene&&<button disabled={!scene||!!draft||!!pending||!!geometryError} onClick={()=>downloadProject(JSON.stringify(scene),scene!.id+'.rust.json')}>Download offline snapshot</button>}
       <button disabled={!portable||!!draft||!!pending||!!geometryError} title="Portable OI supports flat imported scenes. Use Save scene for Rust hierarchy, regions, bindings or versioned assets." onClick={()=>{
@@ -262,9 +316,9 @@ export function RustWorkbench() {
           {scene&&<span>Active scene · {scene.id} at {session.current?.client.endpoint}</span>}
           {status&&<span>{status}</span>}
         </div>
-        {projection?(mode!=='plan'?<WorkspaceViewer mode={mode==='3d'?'orbit':mode} cameraSession={camera} sceneKey={sceneKey} mountedCamera={rig} rigStale={!!rig&&(!!draft||!!geometryError||rig.sceneRevision!==scene?.revision)} workspace={visualProjection!.workspace} selected={selected} selectedPart={selectedPart} time={null} focus={0} focusSelection={false} region={captureRegion}
-          onSelect={select} selectedInstances={selectedInstances} profile="lite" cameraDamping={false} overview={{position:[shown!.room_width_depth_height_m[0]*.9,Math.max(...shown!.room_width_depth_height_m)*.75,shown!.room_width_depth_height_m[1]*.9],target:[0,0,0]}} sessionKey={sceneKey} sceneRevision={scene!.revision}/>:
-          <PlanViewer workspace={projection.workspace} selected={selected} selectedInstances={selectedInstances} time={null} readOnly={!writable||!!item} onSelect={i=>select(i)} onMove={move}
+        {projection?(mode!=='plan'?<WorkspaceViewer mode={mode==='3d'?'orbit':mode} cameraSession={camera} sceneKey={sceneKey} mountedCamera={rig} rigStale={!!rig&&(!!draft||!!geometryError||rig.sceneRevision!==scene?.revision)} workspace={visualProjection!.workspace} selected={selected} selectedPart={selectedPart} time={observation?null:time} focus={0} focusSelection={false} region={captureRegion}
+          onSelect={select} selectedInstances={selectedInstances} profile={profile} cameraDamping={false} overview={{position:[shown!.room_width_depth_height_m[0]*.9,Math.max(...shown!.room_width_depth_height_m)*.75,shown!.room_width_depth_height_m[1]*.9],target:[0,0,0]}} sessionKey={sceneKey} sceneRevision={scene!.revision}/>:
+          <PlanViewer workspace={projection.workspace} selected={selected} selectedInstances={selectedInstances} time={time} readOnly={!writable||!!item||time!==null} onSelect={i=>select(i)} onMove={move}
             onRotate={(i,angle)=>{const target=projection.targets[i];const item=[...shown!.instances,...shown!.regions].find(n=>n.id===target.id)!;stageTarget(target,{...item.transform,rotation_xyz_deg:[item.transform.rotation_xyz_deg[0],item.transform.rotation_xyz_deg[1]+angle,item.transform.rotation_xyz_deg[2]]});}}
             onCancelGesture={()=>setDraft(null)} resizeHandle={handle&&selection?{point:handle,onResize:(x,z)=>stageTarget(selection,node!.transform,resizeInPlan(shown!,selection.id,x,z))}:undefined}/>):<p>{offline?'Create or open a scene by ID. Each accepted edit is saved in this browser.':<>Connect to a scene or load an OI scene file. Allow this UI origin when starting forma-service: <code>--allow-origin {location.origin}</code></>}</p>}
         {mode==='mounted'&&projection&&scene&&<AttachedCameraControls workspace={projection.workspace} rig={rig} onRigChange={setRig} sceneKey={sceneKey} sceneRevision={scene.revision}/>}
@@ -272,7 +326,12 @@ export function RustWorkbench() {
           workspace={projection.workspace} assets={projection.workspace.items.map(i=>i.asset)} room={projection.workspace.room}
           cameraSession={camera} sceneKey={sceneKey} sceneRevision={scene.revision} viewMode={mode} mountedRig={rig}
           onActivatePov={()=>setMode('pov')} onActivateMounted={next=>{setRig(next);setMode('mounted');}}
-          selected={selected} close={()=>setCapture(false)} onRegion={setRegion} renderProfile="lite"/>}
+          selected={selected} close={()=>setCapture(false)} onRegion={setRegion} renderProfile={profile} time={time}
+          addAsset={canReplace?(asset,version)=>changeWorkspace(appendAssets(projection.workspace,[asset],version)):undefined}
+          onFeedback={async(review,instruction)=>{
+            const response=await fetch('/api/form/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(makeAnimationFeedback(projection.workspace,review,instruction))});
+            if(!response.ok)throw new Error('Could not save feedback for Forma.');
+          }}/>}
         {observation&&bindingBodies(observation.binding).some(b=>b.joint)&&<div data-testid="runtime-motion" data-position={JSON.stringify(visual?.instances.find(i=>i.id===bindingBodies(observation.binding)[0].instance_id)?.transform.translation_m)} data-world-positions={JSON.stringify(visual&&Object.fromEntries(bindingBodies(observation.binding).map(b=>[b.instance_id,worldMatrix(visual,b.instance_id).elements.slice(12,15)])))}>{motionError||(!observation.fresh||!connected||geometryError?'Last observation is stale — no live motion':'CAD driven by one observed joint snapshot')}</div>}
         <div className="rust-preview">{draft?'Preview only — Apply to commit, Cancel or Escape to discard.':'Select in the viewport or hierarchy. Use 2D Plan to drag or resize.'}</div>
       </div>
@@ -280,6 +339,21 @@ export function RustWorkbench() {
         onItem={id=>{setSelectedItem(id);setSelection(null);setSelectedPart(-1);setDraft(null);draftRef.current=null;}}
         onComponent={target=>{setSelectedItem(null);select(projection.targets.findIndex(t=>t.kind===target.kind&&t.id===target.id));}}/>}
       <aside className="rust-inspector" aria-label="Rust inspector">
+        {scene&&projection&&<>
+          <details><summary>Animation timeline</summary>
+            <Timeline workspace={projection.workspace} selected={selection?.kind==='instance'?selected:-1} selectedPart={selectedPart} setPart={setSelectedPart}
+              change={next=>void submit({operation:'set_animation',animation:next.animation},scene.revision)}
+              time={time} setTime={setTime} playing={playing} setPlaying={setPlaying} disabled={busy||!!observation}
+              readOnly={!writable||!!draft||!caps?.operations.includes('set_animation')}/>
+          </details>
+          {portable&&<>
+            <RustProjectTools workspace={projection.workspace} selected={selected} disabled={!canReplace} commit={changeWorkspace} report={setStatus} fail={setError}/>
+            <details onToggle={e=>{if(e.currentTarget.open)void initializeSupabase().then(()=>setCloud(true));}}>
+              <summary>Cloud scenes and revision history</summary>
+              {cloud&&<RustCloudScenes key={sceneKey} identity={sceneKey} returnTo={returnUrl.href} workspace={projection.workspace} disabled={!canReplace} commit={commitWorkspace}/>}
+            </details>
+          </>}
+        </>}
         {projection?.workspace.inspection&&<SystemInspector selectionVersion={selected} workspace={projection.workspace} selected={selected} selectedPart={selectedPart} onSelect={select}/>}
         <h2>{item?.name??node?.name??'Inspector'}</h2>
         {item&&<p>{item.instance_ids.length} components selected. Expand Components to inspect or edit an individual part.</p>}

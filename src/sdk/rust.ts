@@ -7,6 +7,7 @@ export type RustDependency = {id:string;entity_id:string;instance_id:string;kind
 /** Logical membership is independent of transform parenting and runtime ownership. */
 export type RustSceneItem = {id:string;name:string;instance_ids:string[]};
 export type RustScene = {
+  animation?: import("../lib/workspace").Animation;
   items?: RustSceneItem[];
   dependencies?: RustDependency[];
   schema_version: string; id: string; revision: number;

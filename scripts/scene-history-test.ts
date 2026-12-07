@@ -124,7 +124,30 @@ try{
       const context=await browser.newContext();
       await context.addInitScript(({origin,key,session})=>{if(location.origin===origin&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(session));},{origin,key:`sb-${new URL(service.origin).hostname.split('.')[0]}-auth-token`,session});
       const page=await context.newPage();const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
-      await page.goto(origin);await expect(page.getByLabel('Width',{exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'Save cloud scene',exact:true})).toBeVisible();await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
+      await page.goto(new URL('/?runtime=project', origin).href);await expect(page.getByLabel('Width',{exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'Save cloud scene',exact:true})).toBeVisible();await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
+      // Exercise the main Rust editor against the same authenticated revision store.
+      const rust=await context.newPage();
+      rust.on('dialog',dialog=>dialog.accept());
+      await rust.goto(origin+'/?storage=browser&scene=cloud-test');
+      const button=(name:string)=>rust.getByRole('button',{name,exact:true});
+      await button('New empty scene').click();
+      await button('Edit mode').click();
+      await rust.getByText('Cloud scenes and revision history',{exact:true}).click();
+      await rust.getByLabel('Scene name',{exact:true}).fill('Rust checkpoint');
+      await button('Save cloud scene').click();
+      await expect(rust.getByLabel('Scene persistence')).toContainText('Cloud revision 1');
+      await rust.getByText('Room and equipment',{exact:true}).click();
+      await rust.getByLabel('Width',{exact:true}).fill('12');
+      await button('Update room').click();
+      await expect(rust.getByTestId('rust-revision')).toHaveText('Revision 1');
+      await button('Save cloud scene').click();
+      await expect(rust.getByLabel('Scene persistence')).toContainText('Cloud revision 2');
+      await rust.getByText('Revision history',{exact:true}).click();
+      await button('Restore revision 1').click();
+      await expect(rust.getByLabel('Scene persistence')).toContainText('Cloud revision 3');
+      await expect(rust.getByLabel('Width',{exact:true})).toHaveValue('6');
+      await expect(rust.getByTestId('rust-revision')).toHaveText('Revision 2');
+      await rust.close();
       // Cache both file versions in one local draft and round-trip through IndexedDB.
       const cached=await page.evaluate(async({workspace,owner})=>{
         const {saveWorkspaceDraft,loadWorkspaceDraft}=await import('/src/lib/workspace-draft.ts');

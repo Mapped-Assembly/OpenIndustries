@@ -17,14 +17,16 @@ test('local workbench imports and restores a draft without cloud requests', asyn
     const origin = new URL(server.resolvedUrls!.local[0]).origin;
     page.on('request', request => {
       const url = new URL(request.url());
-      if (/supabase|\/storage\/v1|\/auth\/v1|\/rest\/v1/.test(url.href)) cloudRequests.push(url.href);
+      // Vite may name the local OAuth callback parser supabase-<hash>.js.
+      // Detect backend traffic by host and API path, including same-origin proxies.
+      if (/supabase/i.test(url.hostname) || /\/(storage|auth|rest|functions|realtime)\/v1(?:\/|$)/.test(url.pathname)) cloudRequests.push(url.href);
     });
     // External font requests may exist; block every external service to verify local operation.
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       return url.protocol.startsWith('http') && url.origin !== origin ? route.abort() : route.continue();
     });
-    await page.goto(origin);
+    await page.goto(origin+'/?runtime=project');
     await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toBeDisabled();
     const picker = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: '+ Import project', exact: true }).click();

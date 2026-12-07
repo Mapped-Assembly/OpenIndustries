@@ -4,7 +4,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   const page = await browser.newPage();
   const base = oiEnv('BASE_URL') || 'http://127.0.0.1:4173';
-  await page.goto(base);
+  await page.goto(new URL('/?runtime=project', base).href);
   await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => { const request = indexedDB.open('astra-scenes', 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     await new Promise((resolve, reject) => {
