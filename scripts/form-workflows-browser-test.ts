@@ -99,9 +99,17 @@ try {
         await page.getByLabel('Animation target').selectOption('-1');
         // Click center after the camera has focused the complete one-part solid.
         const canvas = page.locator('.viewport canvas');
+        // Leave the center visible while the top is clipped. Keyboard focus must
+        // preserve the canvas position between pointerdown and the release raycast.
+        await canvas.evaluate(element=>{
+          const rect=element.getBoundingClientRect();
+          window.scrollBy(0,rect.top+rect.height/4);
+        });
         const box = await canvas.boundingBox(); assert(box);
+        assert(box.y<0 && box.y+box.height/2>0);
         await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
         await expect(page.getByLabel('Animation target')).toHaveValue('0');
+        assert.equal((await canvas.boundingBox())?.y,box.y);
       }
       if (scenario.name === 'opencode-missing') await expect(inspector).toContainText('Referenced CAD is unavailable');
       await page.getByLabel(`${doc.name} X position`, { exact: true }).fill('2');
