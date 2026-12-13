@@ -145,3 +145,34 @@
     height: calc(100% - 84px);
   }
 }
+.agent-session select,
+.agent-session input[type='range'] {
+  width: 100%;
+  margin-top: 5px;
+  accent-color: #79e4ca;
+}
+.agent-session select {
+  display: block;
+  padding: 7px 9px;
+  background: #09131e;
+  border: 1px solid #476077;
+  border-radius: 8px;
+  color: inherit;
+}
+.agent-session aside label {
+  min-width: 0;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.agent-session aside small {
+  overflow-wrap: anywhere;
+}
+.agent-session > header,
+.agent-session > section {
+  min-height: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+.agent-session > section {
+  padding: 0;
+}
