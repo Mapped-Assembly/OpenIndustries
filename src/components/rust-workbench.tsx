@@ -1,3 +1,4 @@
+import {AgentSession} from "./agent-session";
 import {ItemMembership} from "./item-membership";
 import {SceneEditor,SceneStorage,usePlayback} from './scene-editor';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -265,6 +266,7 @@ export function RustWorkbench() {
   const handle=shown&&region?resizeHandle(shown,region.id):null;
   const move=(i:number,x:number,z:number)=>{const target=projection!.targets[i];stageTarget(target,moveInPlan(shown!,target,x,z));};
   return <SceneEditor
+    header={!offline&&<AgentSession key={endpoint} endpoint={endpoint} disabled={busy||readOnly||!!draft||!!pending}/>}
     mode={mode} setMode={setMode} profile={profile} setProfile={setProfile}
     controls={<>
     <form className="rust-connection" onSubmit={e=>{e.preventDefault();void connect();}}>
