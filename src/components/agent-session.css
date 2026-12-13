@@ -1,0 +1,104 @@
+.agent-session {
+  width: min(1160px, 94vw);
+  height: 85dvh;
+  background: #101923;
+  color: #ebf2fb;
+  border: 1px solid #395067;
+  border-radius: 14px;
+  padding: 0;
+}
+.agent-session::backdrop {
+  background: #07121dda;
+}
+.agent-session header {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 20px;
+}
+.agent-session header span {
+  color: #70dfc7;
+  margin-right: auto;
+  text-transform: capitalize;
+}
+.agent-session section {
+  display: grid;
+  height: calc(100% - 58px);
+  grid-template-columns: 1fr min(36%, 370px);
+}
+.agent-stage {
+  position: relative;
+  background: #182738;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+.agent-stage .viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.agent-stage small {
+  position: absolute;
+  bottom: 12px;
+  background: #101923e0;
+  padding: 8px;
+}
+.agent-session aside {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+}
+.agent-session [role='log'] {
+  flex: 1;
+  min-height: 60px;
+  overflow: auto;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.agent-session [role='log'] p {
+  background: #203042;
+  padding: 10px;
+  border-radius: 8px;
+  margin: 6px 0;
+}
+.agent-session textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  background: #09131e;
+  color: inherit;
+  border: 1px solid #476077;
+  border-radius: 8px;
+  margin-top: 7px;
+}
+.agent-session button {
+  border: 0;
+  border-radius: 7px;
+  padding: 9px 16px;
+  background: #79e4ca;
+  color: #10202b;
+  cursor: pointer;
+}
+.agent-session button:disabled {
+  opacity: 0.5;
+}
+.agent-session [role='alert'] {
+  color: #ffbe94;
+}
+@media (max-width: 740px) {
+  .agent-session section {
+    grid-template-columns: 100%;
+    grid-template-rows: 35% 65%;
+  }
+  .agent-session header {
+    font-size: 13px;
+    gap: 8px;
+  }
+}

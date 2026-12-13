@@ -44,7 +44,7 @@ export async function loadRobotAssets():Promise<Record<string,Asset>> {
 }
 
 /** Build a fixture primitive without assigning it any machine skills. */
-function box(id:string,size:Vec3,color:Vec3,digest='tabletop-v1',metadata:Record<string,string>={}):Asset {
+export function box(id:string,size:Vec3,color:Vec3,digest='tabletop-v1',metadata:Record<string,string>={}):Asset {
   const geometry=new BoxGeometry(size[0],size[2],size[1]);
   const vertices=Array.from(geometry.getAttribute('position').array),indices=Array.from(geometry.index!.array);
   geometry.dispose();
