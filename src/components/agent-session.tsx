@@ -8,7 +8,18 @@ import type { Workspace } from '../lib/workspace';
 import { WorkspaceViewer } from './workspace-viewer';
 import './agent-session.css';
 
-type Machine = { scene_id: string; revision: number; objective: string; session_id: string | null };
+type Choice = { provider: string; model: string };
+type History = {
+  enabled: boolean;
+  sessions: { session_id: string; created: number; objective: string; status: string }[];
+};
+type Machine = {
+  choices: Choice[];
+  scene_id: string;
+  revision: number;
+  objective: string;
+  session_id: string | null;
+};
 type Body = {
   name: string;
   body_origin_scene_m: Vec3;
@@ -35,6 +46,10 @@ type Entry = {
   observation?: Feedback;
 };
 type Run = {
+  choice: Choice;
+  archived: boolean;
+  history_error: boolean;
+  revision: number;
   session_id: string;
   status: string;
   pending?: Action;
@@ -142,17 +157,58 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
   const [lost, setLost] = useState(false);
   const [busy, setBusy] = useState(false),
     [id, setId] = useState<string | null>(null);
+  const [choice, setChoice] = useState(0);
+  const [history, setHistory] = useState<History>();
+  const [archive, setArchive] = useState<Run>();
+  const [frame, setFrame] = useState(0);
   const [events, setEvents] = useState<Entry[]>([]);
   const [message, setMessage] = useState(''),
     [commandError, setCommandError] = useState('');
   const [sent, setSent] = useState<{ sequence: number; action: Action }>();
   const pending =
     run?.pending ?? (sent && run && sent.sequence > run.sequence ? sent.action : undefined);
+  const selected = machine?.choices?.[choice];
   const paused = run?.status === 'paused';
   const budget = run?.budget;
   const locked =
     run?.sequence === undefined || busy || lost || !!pending || !run || run.status === 'stopping';
-  const active = !!id && (!run || live(run.status));
+  const active = !archive && !!id && (!run || live(run.status));
+  useEffect(() => {
+    if (!client || active) return;
+    let current = true;
+    client
+      .request<History>('/v1/agent/history')
+      .then((value) => {
+        if (current) setHistory(value);
+      })
+      .catch(() => {
+        if (current) setCommandError('History is unavailable. Live sessions are still usable.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [client, active, run?.session_id]);
+
+  async function review(sessionId: string) {
+    if (!client || busy || active) return;
+    setError('');
+    if (!sessionId) {
+      setArchive(undefined);
+      return;
+    }
+    setBusy(true);
+    try {
+      const saved = await client.request<Run>('/v1/agent/history/' + encodeURIComponent(sessionId));
+      if (!saved.archived || saved.session_id !== sessionId || live(saved.status))
+        throw Error('Invalid archived session');
+      setFrame(saved.events.length);
+      setArchive(saved);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     dialog.current?.showModal();
     let current = true;
@@ -204,7 +260,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
   }, [client, id]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [events]);
+  }, [events, archive, frame]);
   async function send(action: Action) {
     if (!client || !run || locked) return;
     const text = action === 'ask' || action === 'revise' ? message.trim() : '';
@@ -222,7 +278,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
     }
   }
   async function submit(stop: boolean) {
-    if (!machine || !client || busy) return;
+    if (!machine || !client || busy || archive || (!stop && !selected)) return;
     setBusy(true);
     setError('');
     try {
@@ -231,6 +287,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
         const next = await client.request<Run>('/v1/agent/sessions', {
           scene_id: machine.scene_id,
           revision: machine.revision,
+          ...selected,
           objective,
         });
         setEvents([]);
@@ -246,7 +303,9 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
       setBusy(false);
     }
   }
-  const sample = [...events].reverse().find((e) => e.observation)?.observation;
+  const displayed = archive ? archive.events.slice(0, frame) : events;
+  const shown = archive ?? run;
+  const sample = [...displayed].reverse().find((e) => e.observation)?.observation;
   const workspace = useMemo(() => sample && measuredWorkspace(sample), [sample]);
   return (
     <dialog
@@ -260,9 +319,13 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
       <header>
         <strong>SO-101 · Simulation</strong>
         <span role="status">
-          {active && pending && run?.status !== 'stopping'
-            ? pending + ' pending'
-            : (run?.failure?.replaceAll('_', ' ') ?? run?.status ?? (machine ? 'Ready' : 'Connecting'))}
+          {archive
+            ? 'Archive · ' + archive.status
+            : active && pending && run?.status !== 'stopping'
+              ? pending + ' pending'
+              : (run?.failure?.replaceAll('_', ' ') ??
+                run?.status ??
+                (machine ? 'Ready' : 'Connecting'))}
         </span>
         {active && (
           <>
@@ -307,8 +370,49 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
           )}
         </div>
         <aside>
-          <strong>Agent activity</strong>
-          {budget && (
+          {!active && history?.enabled && (
+            <label>
+              Session history
+              <select
+                disabled={busy}
+                value={archive?.session_id ?? ''}
+                onChange={(e) => void review(e.target.value)}
+              >
+                <option value="">Current workspace</option>
+                {history.sessions.map((row) => (
+                  <option key={row.session_id} value={row.session_id}>
+                    {new Date(row.created).toLocaleString()} · {row.status} ·{' '}
+                    {row.objective.slice(0, 64)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {archive ? (
+            <>
+              <strong>Recorded session · Read only</strong>
+              <label>
+                Event {frame} of {archive.events.length}
+                <input
+                  type="range"
+                  min={1}
+                  max={archive.events.length}
+                  value={frame}
+                  onChange={(e) => setFrame(Number(e.target.value))}
+                />
+              </label>
+              <button onClick={() => void review('')}>Back to workspace</button>
+            </>
+          ) : (
+            <strong>Agent activity</strong>
+          )}
+          {shown?.choice && (
+            <small>
+              {shown.choice.provider} · {shown.choice.model} · Scene revision {shown.revision}
+            </small>
+          )}
+          {shown?.history_error && <p role="alert">History could not be saved.</p>}
+          {!archive && budget && (
             <div className="agent-budget">
               <span>
                 {budget.requests}/{budget.limits.requests} requests · {budget.tokens.toLocaleString()}/
@@ -328,16 +432,16 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
             </div>
           )}
           <div role="log" ref={log}>
-            {events.map((e, i) => (
+            {displayed.map((e, i) => (
               <p key={i} className={e.answer ? 'answer' : e.user || e.objective ? 'question' : ''}>
                 {describe(e)}
               </p>
             ))}
           </div>
-          {run?.evaluation?.failures?.length ? (
-            <p>Failed checks · {run.evaluation.failures.join(', ')}</p>
+          {shown?.evaluation?.failures?.length ? (
+            <p>Failed checks · {shown.evaluation.failures.join(', ')}</p>
           ) : null}
-          {run?.status === 'failed' && !run.evaluation && !run.failure && (
+          {shown?.status === 'failed' && !shown.evaluation && !shown.failure && (
             <p>Session failed before verification. Check the runner and provider configuration.</p>
           )}
           {lost && (
@@ -346,13 +450,13 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
             </small>
           )}
           {error && <p role="alert">{error}</p>}
-          {!active && machine && (
+          {!archive && !active && machine && (
             <small>
               Starting a session resets the simulation. Live inference uses the host’s provider account.
             </small>
           )}
           {commandError && <p role="alert">{commandError}</p>}
-          {active ? (
+          {archive ? null : active ? (
             <>
               <label>
                 Message
@@ -385,6 +489,28 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
             </>
           ) : (
             <>
+              {machine &&
+                (machine.choices?.length ? (
+                  <label>
+                    Provider and model
+                    <select
+                      value={choice}
+                      disabled={busy}
+                      onChange={(e) => setChoice(Number(e.target.value))}
+                    >
+                      {machine.choices.map((item, i) => (
+                        <option value={i} key={i}>
+                          {item.provider} · {item.model}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <small>
+                    Set OPENAI_API_KEY and FORMA_OPENAI_MODELS, or OPENROUTER_API_KEY and
+                    FORMA_OPENROUTER_MODELS on the host, then restart the workspace.
+                  </small>
+                ))}
               <label>
                 Objective
                 <textarea
@@ -398,7 +524,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
                 <small>Custom objectives run without a verified goal check.</small>
               )}
               <button
-                disabled={!machine || busy || !objective.trim()}
+                disabled={!machine || !selected || busy || !objective.trim()}
                 onClick={() => void submit(false)}
               >
                 Start session
