@@ -102,3 +102,46 @@
     gap: 8px;
   }
 }
+.agent-session .agent-actions {
+  display: flex;
+  gap: 8px;
+}
+.agent-session .agent-budget {
+  display: grid;
+  gap: 4px;
+  color: #b9cfdf;
+  font-size: 13px;
+}
+.agent-session [role='log'] .answer {
+  background: #123d39;
+  color: #c5ffea;
+  white-space: pre-wrap;
+}
+.agent-session [role='log'] .question {
+  background: #233d5b;
+  color: #e6f2ff;
+}
+.agent-session button.stop {
+  background: #feaf98;
+}
+.agent-session header {
+  box-sizing: border-box;
+  position: static;
+}
+@media (max-width: 740px) {
+  .agent-session header {
+    flex-wrap: wrap;
+    gap: 5px;
+    height: 84px;
+    padding: 6px 10px;
+  }
+  .agent-session header strong {
+    flex-basis: 100%;
+  }
+  .agent-session header button {
+    padding: 7px 9px;
+  }
+  .agent-session section {
+    height: calc(100% - 84px);
+  }
+}
