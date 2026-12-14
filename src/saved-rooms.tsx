@@ -29,6 +29,7 @@ import { supabase } from './lib/supabase';
 import { readSceneLink } from './lib/scene-links';
 import { downloadSharedGeometry, openSceneLink, publicSceneClient } from './lib/scene-link-loader';
 import { connectUserClient } from './lib/cloud-session';
+import {storageURL} from './lib/service-connection';
 
 import type {sceneFactory} from '@forma/runtime';
 import {RustProjectSession} from './lib/rust-project-session';
@@ -332,7 +333,7 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
     controls={<div className="rust-connection">
       <SceneStorage value="rooms" disabled={busy} select={next=>{
         if(next==='rooms')return;
-        void flushDraft().then(()=>location.assign(next==='browser'?'/':'/?runtime=rust')).catch(e=>setError(e.message));
+        void flushDraft().then(()=>location.assign(storageURL(next))).catch(e=>setError(e.message));
       }}/>
       <span>Room drafts and named snapshots have separate histories.</span>
     </div>}

@@ -108,14 +108,14 @@ export function measuredWorkspace(sample: Feedback): Workspace {
 }
 
 /** Open a separate simulation view so agent feedback never overwrites editor transforms. */
-export function AgentSession({ endpoint, disabled }: { endpoint: string; disabled: boolean }) {
+export function AgentSession({ client }: { client?: RustClient }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" disabled={disabled} onClick={() => setOpen(true)}>
+      <button type="button" disabled={!client} onClick={() => setOpen(true)}>
         SO-101 agent
       </button>
-      {open && createPortal(<Session endpoint={endpoint} close={() => setOpen(false)} />, document.body)}
+      {open && client && createPortal(<Session client={client} close={() => setOpen(false)} />, document.body)}
     </>
   );
 }
@@ -153,11 +153,10 @@ function describe(e: Entry) {
   return e.receipt || 'Received';
 }
 
-function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
+function Session({ client, close }: { client: RustClient; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null),
     log = useRef<HTMLDivElement>(null);
-  const [client, setClient] = useState<RustClient>(),
-    [machine, setMachine] = useState<Machine>();
+  const [machine, setMachine] = useState<Machine>();
   const [objective, setObjective] = useState(''),
     [run, setRun] = useState<Run>(),
     [error, setError] = useState('');
@@ -165,6 +164,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
   const [busy, setBusy] = useState(false),
     [id, setId] = useState<string | null>(null);
   const [choice, setChoice] = useState(0);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
   const [history, setHistory] = useState<History>();
   const [archive, setArchive] = useState<Run>();
   const [frame, setFrame] = useState(0);
@@ -181,7 +181,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
     run?.sequence === undefined || busy || lost || !!pending || !run || run.status === 'stopping';
   const active = !archive && !!id && (!run || live(run.status));
   useEffect(() => {
-    if (!client || active) return;
+    if (!machine || active) return;
     let current = true;
     client
       .request<History>('/v1/agent/history')
@@ -194,7 +194,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
     return () => {
       current = false;
     };
-  }, [client, active, run?.session_id]);
+  }, [client, machine, active, run?.session_id]);
 
   async function review(sessionId: string) {
     if (!client || busy || active) return;
@@ -218,12 +218,11 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
   }
   useEffect(() => {
     dialog.current?.showModal();
+    setError('');
     let current = true;
     async function connect() {
-      const api = new RustClient(endpoint);
-      const m = await api.request<Machine>('/v1/agent/machine', {});
+      const m = await client.request<Machine>('/v1/agent/machine', {});
       if (current) {
-        setClient(api);
         setMachine(m);
         setObjective(m.objective);
         setId(m.session_id);
@@ -235,7 +234,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
     return () => {
       current = false;
     };
-  }, [endpoint]);
+  }, [client, connectionAttempt]);
   useEffect(() => {
     if (!client || !id) return;
     let current = true,
@@ -335,7 +334,7 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
               ? pending + ' pending'
               : (run?.failure?.replaceAll('_', ' ') ??
                 run?.status ??
-                (machine ? 'Ready' : 'Connecting'))}
+                (machine ? 'Ready' : error ? 'Connection failed' : 'Connecting'))}
         </span>
         {active && (
           <>
@@ -468,6 +467,12 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
             </small>
           )}
           {error && <p role="alert">{error}</p>}
+          {!machine && error && (
+            <>
+              <small>Retry once the workspace service is available. If it was restarted, reload the page.</small>
+              <button onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button>
+            </>
+          )}
           {!archive && !active && machine && (
             <small>
               Starting a session resets the simulation. Live inference uses the host’s provider account.
