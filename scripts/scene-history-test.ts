@@ -130,7 +130,7 @@ try{
       rust.on('dialog',dialog=>dialog.accept());
       await rust.goto(origin+'/?storage=rooms');
       const button=(name:string)=>rust.getByRole('button',{name,exact:true});
-      await button('New room').click();
+      await rust.getByRole('region',{name:'Scene persistence'}).getByRole('button',{name:'New room',exact:true}).click();
       await expect(rust.locator('.rust-inspector')).toHaveCount(0);
       await rust.getByLabel('Scene name',{exact:true}).fill('Workspace checkpoint');
       await button('Save cloud scene').click();
