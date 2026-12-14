@@ -78,7 +78,7 @@ export function SceneEditor(p:EditorProps){
     <header className="app-header"><div className="brand">OPENINDUSTRIES</div>
       {p.header}
     </header>
-    {p.controls}
+    {p.controls&&<div className="rust-controls">{p.controls}</div>}
     <main className="rust-layout" onDragOver={p.drop?e=>e.preventDefault():undefined}
       onDrop={p.drop?e=>{e.preventDefault();p.drop!(Array.from(e.dataTransfer.files));}:undefined}>
       <div ref={p.stageRef} className={'rust-stage stage'+(p.expanded?' stage-expanded':'')}>
@@ -95,13 +95,15 @@ export function SceneEditor(p:EditorProps){
         {p.mode==='mounted'&&p.mounted&&<AttachedCameraControls {...p.mounted}/>}
         {capture&&renderCapture(capture)}
       </div>
-      {p.hierarchy}
-      <aside className="rust-inspector inspector" aria-label="Rust inspector">
-        {timeline&&p.timelineHost?createPortal(timeline,p.timelineHost):timeline}
-        {p.system&&<SystemInspector {...p.system}/>}
-        {p.inspector}
-        {p.part&&<ProjectInspector {...p.part}/>}
-      </aside>
+      <div className="rust-panels">
+        {p.hierarchy}
+        <aside className="rust-inspector inspector" aria-label="Rust inspector">
+          {timeline&&p.timelineHost?createPortal(timeline,p.timelineHost):timeline}
+          {p.system&&<SystemInspector {...p.system}/>}
+          {p.inspector}
+          {p.part&&<ProjectInspector {...p.part}/>}
+        </aside>
+      </div>
     </main>
     {p.footer}
   </div>;

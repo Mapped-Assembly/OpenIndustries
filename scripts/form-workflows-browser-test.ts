@@ -99,17 +99,33 @@ try {
         await page.getByLabel('Animation target').selectOption('-1');
         // Click center after the camera has focused the complete one-part solid.
         const canvas = page.locator('.viewport canvas');
-        // Leave the center visible while the top is clipped. Keyboard focus must
-        // preserve the canvas position between pointerdown and the release raycast.
-        await canvas.evaluate(element=>{
-          const rect=element.getBoundingClientRect();
-          window.scrollBy(0,rect.top+rect.height/4);
-        });
-        const box = await canvas.boundingBox(); assert(box);
-        assert(box.y<0 && box.y+box.height/2>0);
-        await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+        const fixedBox = await canvas.boundingBox(); assert(fixedBox);
+        await page.evaluate(() => window.scrollBy(0, innerHeight));
+        assert.equal(await page.evaluate(() => scrollY), 0, 'The workbench must not scroll the document');
+        assert.deepEqual(await canvas.boundingBox(), fixedBox);
+        await canvas.click({ position: { x: fixedBox.width / 2, y: fixedBox.height / 2 } });
         await expect(page.getByLabel('Animation target')).toHaveValue('0');
-        assert.equal((await canvas.boundingBox())?.y,box.y);
+        assert.deepEqual(await canvas.boundingBox(), fixedBox);
+
+        // Retain the clipped-canvas focus regression in an explicitly scrollable
+        // embedding fixture. The workbench itself no longer overflows the page.
+        await page.getByLabel('Animation target').selectOption('-1');
+        const scrollFixture = await page.addStyleTag({ content: 'body{padding-block:100vh}' });
+        try {
+          await canvas.evaluate(element=>{
+            const rect=element.getBoundingClientRect();
+            window.scrollBy(0,rect.top+rect.height/4);
+          });
+          const box = await canvas.boundingBox(); assert(box);
+          assert(box.y<0 && box.y+box.height/2>0);
+          // Use screen coordinates so Playwright cannot scroll the canvas into view.
+          await page.mouse.click(box.x+box.width/2, box.y+box.height/2);
+          await expect(page.getByLabel('Animation target')).toHaveValue('0');
+          assert.equal((await canvas.boundingBox())?.y,box.y);
+        } finally {
+          await scrollFixture.evaluate(element=>element.remove());
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
       }
       if (scenario.name === 'opencode-missing') await expect(inspector).toContainText('Referenced CAD is unavailable');
       await page.getByLabel(`${doc.name} X position`, { exact: true }).fill('2');
@@ -174,7 +190,8 @@ try {
       await page.screenshot({ path: join(output, `${scenario.name}-desktop.png`) });
       await page.setViewportSize({ width: 390, height: 844 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      // The responsive layout hides the inspector; the timeline exposes the same selector.
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+      // The inspector and timeline scroll below the fixed viewport on narrow screens.
       await page.getByLabel('Animation target').selectOption(String(scenario.parts - 1));
       await expect(page.getByLabel('Animation target')).toHaveValue(String(scenario.parts - 1));
       await page.locator('.viewport').scrollIntoViewIfNeeded();
