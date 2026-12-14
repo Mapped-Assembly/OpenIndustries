@@ -8,7 +8,7 @@ The scene editor now offers **3D**, **2D Plan**, and **POV** views of the same O
 
 1. Open a workspace in the local web editor and choose **POV** from the viewport control.
 2. Click inside the 3D canvas to focus and capture the mouse (pointer lock).
-3. Move with **W / A / S / D** or the arrow keys. Hold **Shift** to walk faster. Move the mouse to look around.
+3. Move with **W / A / S / D** (forward / strafe left / backward / strafe right). Use the **arrow keys** to look left, right, up, or down. Hold **Shift** to walk faster. You can also move the mouse to look around after clicking the scene.
 4. Press **Esc** to release pointer lock; click the canvas again to reenter mouse-look. Click the center reticle to select equipment while locked.
 5. Choose **Reset POV** to return to an initial spawn, or choose **3D** / **2D Plan** to inspect the same scene from another perspective.
 

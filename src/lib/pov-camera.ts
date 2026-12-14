@@ -12,7 +12,7 @@ export type CameraSession = {
 /** Y-up viewpoint; zero yaw looks toward negative world Z. */
 export type PovPose = { position: Point3; yaw: number; pitch: number };
 
-export type PovAction = 'forward' | 'backward' | 'left' | 'right' | 'turnLeft' | 'turnRight' | 'sprint';
+export type PovAction = 'forward' | 'backward' | 'left' | 'right' | 'turnLeft' | 'turnRight' | 'lookUp' | 'lookDown' | 'sprint';
 
 const WALK_SPEED = 1.8;
 const TURN_SPEED = 1.65;
@@ -64,19 +64,23 @@ export function lookPov(pose: PovPose, dx: number, dy: number): PovPose {
  */
 export function stepPov(pose: PovPose, actions: ReadonlySet<PovAction>, seconds: number, room: readonly number[]): PovPose {
   const dt = Math.max(0, Math.min(seconds, 0.05));
-  const turn = Number(actions.has('turnRight')) - Number(actions.has('turnLeft'));
+  const turn = Number(actions.has('turnLeft')) - Number(actions.has('turnRight'));
   const yawRaw = pose.yaw + turn * TURN_SPEED * dt;
   const yaw = Math.atan2(Math.sin(yawRaw), Math.cos(yawRaw));
+  const tilt = Number(actions.has('lookUp')) - Number(actions.has('lookDown'));
+  const pitch = Math.max(-1.48, Math.min(1.48, pose.pitch + tilt * TURN_SPEED * dt));
   const forward = Number(actions.has('forward')) - Number(actions.has('backward'));
   const right = Number(actions.has('right')) - Number(actions.has('left'));
   const length = Math.hypot(forward, right);
-  if (!length || !dt) return { ...pose, yaw };
+  if (!length || !dt) return { ...pose, yaw, pitch };
   const distance = WALK_SPEED * (actions.has('sprint') ? 2 : 1) * dt / length;
-  const dx = (forward * Math.sin(yaw) + right * Math.cos(yaw)) * distance;
-  const dz = (-forward * Math.cos(yaw) + right * Math.sin(yaw)) * distance;
+  // Match Three.js YXZ rotation: positive yaw looks toward negative world X.
+  const dx = (-forward * Math.sin(yaw) + right * Math.cos(yaw)) * distance;
+  const dz = (-forward * Math.cos(yaw) - right * Math.sin(yaw)) * distance;
   return {
     ...pose,
     yaw,
+    pitch,
     position: clampPovPosition([pose.position[0] + dx, pose.position[1], pose.position[2] + dz], room),
   };
 }

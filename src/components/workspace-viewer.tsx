@@ -28,8 +28,8 @@ type Props = {
 };
 
 const keyAction: Record<string, PovAction> = {
-  KeyW: 'forward', ArrowUp: 'forward', KeyS: 'backward', ArrowDown: 'backward',
-  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  KeyW: 'forward', KeyS: 'backward', KeyA: 'left', KeyD: 'right',
+  ArrowUp: 'lookUp', ArrowDown: 'lookDown', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight',
   ShiftLeft: 'sprint', ShiftRight: 'sprint',
 };
 
@@ -130,7 +130,7 @@ export function WorkspaceViewer(props: Props) {
           ? { ...cameraMemory.current.pov, position: clampPovPosition(cameraMemory.current.pov.position, latest.current.workspace.room) }
           : spawn();
         cameraMemory.current.pov = povPose;
-        canvas.setAttribute('aria-label', 'POV scene canvas. Click to look, WASD to move, Escape to release mouse.');
+        canvas.setAttribute('aria-label', 'POV scene canvas. WASD to move, arrow keys to look, click for mouse-look, Escape to release mouse.');
       } else if (next === 'mounted') {
         if (currentMode === 'orbit') rememberOrbit();
         if (povPose) cameraMemory.current.pov = povPose;
@@ -373,6 +373,7 @@ export function WorkspaceViewer(props: Props) {
       canvas.dataset.cameraMode = currentMode;
       canvas.dataset.cameraStatus = cameraAvailable ? 'bound' : 'unbound';
       canvas.dataset.cameraPosition = camera.position.toArray().map(value => value.toFixed(3)).join(',');
+      canvas.dataset.cameraRotation = [camera.rotation.x,camera.rotation.y,camera.rotation.z].map(value=>value.toFixed(6)).join(',');
       if (cameraAvailable) renderer.render(world.scene, camera);
       else renderer.clear();
       frames++;
@@ -473,6 +474,7 @@ export function WorkspaceViewer(props: Props) {
       <div className="oi-pov-reticle" aria-hidden="true">+</div>
       <div className="oi-pov-info" role="status">
         <b>POV · visual navigation only</b>
+        <small>WASD to move · Arrow keys to look</small>
         {notice && <span>{notice}</span>}
         <button type="button" onClick={() => resetPov.current()}>Reset POV</button>
       </div>

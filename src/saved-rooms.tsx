@@ -349,7 +349,7 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
         <button className="fullscreen-toggle" aria-label={isFullscreen?'Exit fullscreen':'Enter fullscreen'} aria-pressed={isFullscreen} onClick={()=>void toggleFullscreen()}>{isFullscreen?'↙ Exit fullscreen':'⛶ Fullscreen'}</button>
         <button className="capture-launch" aria-expanded={captureOpen} onClick={()=>setCaptureOpen(v=>!v)}>GIF studio</button>
         {viewMode==='3d'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Drag to orbit · Right-drag to pan · Scroll to zoom</div>}
-        {viewMode==='pov'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Click scene for mouse-look · WASD / arrows to move · Shift to move faster · Esc releases mouse</div>}
+        {viewMode==='pov'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Click scene for mouse-look · WASD to move · Arrow keys to look · Shift to move faster · Esc releases mouse</div>}
     </>}
     viewer={{
       workspace: workspace,
