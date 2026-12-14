@@ -140,8 +140,9 @@ try {
   await page.locator('.asset').first().click();
   await expect(page.locator('.keyframe')).toHaveCount(3);
   await seek(1); await expect(visible).not.toBeChecked();
+  await closeTimeline(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Animate', exact: true }).click();
+  await openTimeline(page);
   await visible.scrollIntoViewIfNeeded();
   await expect(visible).toBeVisible();
   await key(1, true); await key(1, false);

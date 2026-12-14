@@ -18,6 +18,8 @@ export async function closeTimeline(page:Page){
     const toggle=page.locator('.workspace-toggle');
     if(await toggle.getAttribute('aria-expanded')==='true')await toggle.click();
     await exit.click();
+    await expect(exit).toHaveCount(0);
+    await expect.poll(()=>page.evaluate(()=>document.fullscreenElement===null)).toBe(true);
   }
 }
 
