@@ -60,6 +60,9 @@ main.rust-layout{display:grid;flex:1;min-height:0;min-width:0;overflow:hidden;gr
 .rust-layout #workspace-panel:not(.fullscreen-workspace){grid-column:1;grid-row:2;min-height:0;max-height:none;overscroll-behavior:contain}
 .rust-stage .oi-plan-tools{top:158px}
 .rust-stage .rust-viewport-status{max-height:82px;overflow:auto}
+/* Give FPS its own top-left slot beside the connection card, including wrapped mobile status. */
+.rust-stage:has(.rust-viewport-status) .oi-viewport-fps{top:12px;left:12px;width:64px;text-align:center}
+.rust-stage:has(.oi-viewport-fps) .rust-viewport-status{left:88px;max-width:calc(100% - 100px)}
 @media(max-width:650px){.rust-stage .oi-plan-tools{top:195px}}
 .rust-inspector .dimensions label,.rust-inspector .dimensions input{min-width:0;width:100%}
 .rust-inspector input[type=checkbox]{width:auto}

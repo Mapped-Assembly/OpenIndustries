@@ -25,6 +25,8 @@ jobs:
           npm run test:camera-depth
       - run: npx playwright install --with-deps chromium
       - name: Browser walkthrough, switch, and session restoration
+        env:
+          POV_EVIDENCE_DIR: ${{ runner.temp }}/pov-keyboard
         shell: bash
         run: |
           npm start > /tmp/openindustries-pov.log 2>&1 &
@@ -39,6 +41,12 @@ jobs:
           npm run test:pov-browser
           npm run test:pov-capture-browser
           npm run test:mounted-pov-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pov-keyboard-evidence
+          path: ${{ runner.temp }}/pov-keyboard
+          if-no-files-found: ignore
       - name: Server diagnostic output on failure
         if: failure()
         run: cat /tmp/openindustries-pov.log || true
