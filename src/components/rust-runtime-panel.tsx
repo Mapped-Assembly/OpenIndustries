@@ -9,7 +9,7 @@ import type { RustScene } from '../sdk/rust';
 export type DemoObservation = {version:1;phase:string;scene_revision:number;binding:MachineBinding|null;run_id:string;endpoint?:string;error?:string};
 
 /** Passive runtime view. Never claims ownership, sends commands or advances a scene. */
-export function RustRuntimePanel({scene, connected, onObservation, demo}: {scene: RustScene; connected: boolean; onObservation:(value:RuntimeObservation|null)=>void;demo?:DemoObservation|null}) {
+export function RustRuntimePanel({scene, connected, onObservation, demo, controls=true}: {scene: RustScene; connected: boolean; onObservation:(value:RuntimeObservation|null)=>void;demo?:DemoObservation|null;controls?:boolean}) {
   const [capabilities,setCapabilities]=useState<Capabilities|null>(null);
   const [endpoint,setEndpoint]=useState(location.origin+'/api/runtime-observer');
   const [declaration,setDeclaration]=useState('');
@@ -72,6 +72,8 @@ export function RustRuntimePanel({scene, connected, onObservation, demo}: {scene
   },[demoBinding,demo?.run_id,connected,scene.revision]);
   const live=valid&&fresh;
   useEffect(()=>{onObservation(config&&frame&&capabilities&&valid?{binding:config.binding,frame,capabilities,fresh:live}:null);},[config,frame,capabilities,valid,live,onObservation]);
+  // Installed scenes still consume observed motion when the inspector UI is absent.
+  if(!controls)return null;
   return <section aria-label="Machine runtime" className="rust-runtime-panel">
     <h2>Machine runtime</h2><p>OpenForma owns execution. This panel only observes.</p>
     <label>OpenForma endpoint<input aria-label="Runtime endpoint" value={endpoint} onChange={e=>setEndpoint(e.target.value)}/></label>

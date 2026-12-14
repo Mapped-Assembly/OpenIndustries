@@ -5,8 +5,8 @@ import {PlanViewer} from './plan-viewer';
 import {AttachedCameraControls} from './attached-camera-controls';
 import {CaptureTools} from './capture-tools';
 import {Timeline} from './timeline';
-import {SystemInspector} from './system-inspector';
-import {ProjectInspector} from './project-inspector';
+import type {SystemInspector} from './system-inspector';
+import type {ProjectInspector} from './project-inspector';
 import './rust-workbench.css';
 
 type Mode='3d'|'plan'|'pov'|'mounted';
@@ -69,7 +69,7 @@ interface EditorProps {
   part?:ComponentProps<typeof ProjectInspector>;
 }
 
-/** One viewport, timeline and inspector for browser rooms, offline snapshots and service scenes. */
+/** One full-width viewport and hierarchy for every scene storage destination. */
 export function SceneEditor(p:EditorProps){
   const timeline=p.timeline&&<details open={p.timelineOpen}><summary>Animation timeline</summary><Timeline {...p.timeline}/></details>;
   const capture=p.capture;
@@ -97,13 +97,8 @@ export function SceneEditor(p:EditorProps){
       </div>
       <div className="rust-panels">
         {p.hierarchy}
-        <aside className="rust-inspector inspector" aria-label="Rust inspector">
-          {timeline&&p.timelineHost?createPortal(timeline,p.timelineHost):timeline}
-          {p.system&&<SystemInspector {...p.system}/>}
-          {p.inspector}
-          {p.part&&<ProjectInspector {...p.part}/>}
-        </aside>
       </div>
+      {timeline&&p.timelineHost&&createPortal(timeline,p.timelineHost)}
     </main>
     {p.footer}
   </div>;

@@ -313,6 +313,7 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
       <button disabled={!writable||!caps?.operations.includes('create_region')||!!draft} onClick={createRegion}>New work zone</button>
       <button disabled={!writable||!!draft||!caps?.operations.includes('undo')} onClick={()=>void submit({operation:'undo'},scene!.revision)}>Undo</button>
       <button disabled={!writable||!!draft||!caps?.operations.includes('redo')} onClick={()=>void submit({operation:'redo'},scene!.revision)}>Redo</button>
+      {draft&&<><button disabled={!writable} onClick={()=>void submit(draft.action,draft.revision)}>Apply</button><button disabled={busy} onClick={()=>{setDraft(null);draftRef.current=null;}}>Cancel</button></>}
       <span data-testid="demo-phase">{demoEnabled?`Demo: ${demo?.phase??'starting'}`:null}</span><span data-testid="rust-revision">Revision {scene?.revision??'—'}</span><span data-testid="rust-service-revision">{session.current?.client instanceof OfflineRustScene?'Stored':'Service'} revision {headRevision??'—'}</span><span>{connected?'Connected':'Disconnected'}</span>
     </div>
     {geometryError&&<div role="alert" className="rust-alert">{geometryError}<button disabled={busy} onClick={()=>void refresh(true)}>Retry geometry loading</button></div>}
@@ -320,6 +321,7 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
     {pending&&<div className="rust-alert"><button disabled={busy||readOnly||!caps?.edits_enabled||!caps.operations.includes(String(pending.action.operation))} onClick={()=>void submit(pending.action,pending.expected_scene_revision,pending)}>Retry exact command</button></div>}
     </>}
     overlay={<>
+        {session.current?.client instanceof RustClient&&scene&&<RustRuntimePanel controls={false} demo={demo} key={'runtime/'+session.current.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError} onObservation={setObservation}/>}
         <div className="rust-viewport-status" role="status" aria-live="polite" aria-atomic="true">
           <span>{geometryError?`Connection interrupted · showing revision ${scene?.revision??'—'}`:connected?`Connected · Rust owns revision ${scene?.revision??'—'}`:'Disconnected'}</span>
           {scene&&<span>Active scene · {scene.id} at {session.current?.client.endpoint}</span>}
@@ -349,7 +351,6 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
         {item&&<p>{item.instance_ids.length} components selected. Expand Components to inspect or edit an individual part.</p>}
         {selection?.kind==='instance'&&<p data-testid="selected-asset-version">{scene?.instances.find(i=>i.id===selection.id)?.asset_id} · {scene?.instances.find(i=>i.id===selection.id)?.asset_version!==undefined?'v'+scene.instances.find(i=>i.id===selection.id)!.asset_version:'Imported version'}</p>}
         {session.current?.client instanceof RustClient&&scene&&<RustAssetJobs key={'assets/'+session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
-        {session.current?.client instanceof RustClient&&scene&&<RustRuntimePanel demo={demo} key={'runtime/'+session.current?.client.endpoint+'/'+scene.id} scene={scene} connected={connected&&!geometryError} onObservation={setObservation}/> }
         {node&&<><p>{selection?.kind==='region'?'Planning zone; not physical geometry.':'Asset instance · parent-relative pose'}</p>
           {(['translation_m','rotation_xyz_deg'] as const).map(kind=><fieldset key={kind} disabled={!writable||!caps?.operations.includes(selection?.kind==='instance'?'set_instance_transform':scene?.regions.some(r=>r.id===selection?.id)?'set_region_bounds':'create_region')}>
             <legend>{kind==='translation_m'?'Position (m)':'Rotation (degrees)'}</legend>
@@ -358,7 +359,6 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
           </fieldset>)}
           {region&&<fieldset disabled={!writable}><legend>Region dimensions (m)</legend>{['Width','Depth'].map((label,i)=><label key={label}>{label}<input aria-label={'Region '+label.toLowerCase()} type="number" min=".1" step=".1" value={region.size_xz_m[i]}
             onChange={e=>{const size=[...region.size_xz_m] as [number,number];size[i]=e.target.valueAsNumber;if(size[i]>0)stageTarget(selection!,node.transform,size);}}/></label>)}</fieldset>}
-          <div className="rust-actions"><button disabled={!writable||!draft} onClick={()=>void submit(draft!.action,draft!.revision)}>Apply</button><button disabled={!draft||busy} onClick={()=>{setDraft(null);draftRef.current=null;}}>Cancel</button></div>
 
         </>}
     </>}
