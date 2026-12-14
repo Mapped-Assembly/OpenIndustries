@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import './style.css';
 import './workspace.css';
+import {installedWorkspace} from './lib/service-connection';
 
 const root=createRoot(document.getElementById('root')!);
 
@@ -29,6 +30,6 @@ async function start(url:URL){
     return root.render(<SavedRooms create={create}/>);
   }
   const {RustWorkbench}=await import('./components/rust-workbench');
-  root.render(<RustWorkbench/>);
+  root.render(<RustWorkbench installed={await installedWorkspace()}/>);
 }
 void start(new URL(location.href)).catch(error=>root.render(<p role="alert">{String(error)}</p>));
