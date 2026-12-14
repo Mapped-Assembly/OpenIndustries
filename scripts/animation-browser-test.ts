@@ -1,4 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
+import {openTimeline,closeTimeline} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -47,6 +48,7 @@ try {
   const source = { hardware_ir_version: '0.2', overview: { title: 'Visibility machine' }, mechanical: { render_dimensions: { x_mm: 1000, y_mm: 1000, z_mm: 1000 } } };
   await page.getByLabel('Import files').setInputFiles({ name: 'machine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(source)) });
   await expect(page.locator('.asset')).toHaveCount(1);
+  await openTimeline(page);
   await page.getByLabel('Animation duration').fill('2');
   await page.getByLabel('Loop playback').uncheck();
   const visible = page.getByLabel('Keyframe visible', { exact: true });
@@ -89,15 +91,18 @@ try {
   await expect(page.getByRole('status', { name: 'Local draft status' })).toHaveText('Local draft saved');
   await page.reload();
   await expect(page.locator('.asset')).toHaveCount(1);
+  await openTimeline(page);
   await expect(page.locator('.keyframe')).toHaveCount(3);
   await seek(1); await expect(visible).not.toBeChecked();
   await page.getByLabel('Import files').setInputFiles(join(output, 'room.json'));
   await page.getByRole('dialog', { name: 'Unsaved room changes' }).getByRole('button', { name: 'Discard and continue' }).click();
   await expect(page.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
   await page.locator('.asset').first().click();
+  await openTimeline(page);
   await expect(page.locator('.keyframe')).toHaveCount(3);
   await seek(1); await expect(visible).not.toBeChecked();
 
+  await closeTimeline(page);
   await page.getByRole('button', { name: 'GIF studio', exact: true }).click();
   const studio = page.getByRole('region', { name: 'GIF studio', exact: true });
   await studio.getByLabel('GIF resolution').selectOption('320');
@@ -123,6 +128,7 @@ try {
   await studio.getByLabel('Preview motion').selectOption('sample');
   await expect(studio).toContainText('Synthetic demonstration motion');
   await page.getByRole('button', { name: 'Close GIF studio' }).click();
+  await openTimeline(page);
   // A repeated source gets its own identity, base visibility, and track selection.
   await page.locator('.placement').getByRole('button', { name: 'Duplicate', exact: true }).click();
   await expect(page.locator('.asset')).toHaveCount(2);

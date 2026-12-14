@@ -1,4 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
+import {openTimeline,closeTimeline,expectFullWidthWorkbench} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
 import { readFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -75,9 +76,12 @@ try {
   await placement.getByLabel(`${doc.name} X position`, { exact: true }).fill('1.5');
   await placement.getByLabel(`${doc.name} Y rotation`, { exact: true }).fill('45');
   await page.getByLabel('Width', { exact: true }).fill('9');
+  await expectFullWidthWorkbench(page);
+  await openTimeline(page);
   await page.getByLabel('Keyframe time').fill('1');
   await page.getByLabel('Keyframe position X', { exact: true }).fill('2');
   await page.getByRole('button', { name: 'Add / update keyframe', exact: true }).click();
+  await closeTimeline(page);
   await placement.getByRole('button', { name: 'Duplicate', exact: true }).click();
   const oi = await download('Export OI project', 'project.oi.json');
   assert.equal(oi.json.instances.length, 2);

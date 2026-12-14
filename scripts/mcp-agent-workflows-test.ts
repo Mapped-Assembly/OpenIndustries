@@ -1,4 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
+import {openTimeline} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, writeFile, rm, mkdir } from 'node:fs/promises';
@@ -138,6 +139,7 @@ try {
       const capture = (stage: string) => page.screenshot({ path: join(evidence, `mcp-${run.profile.client}-${stage}.png`), fullPage: true });
       await capture('original');
       await page.locator('.asset').nth(1).click();
+      await openTimeline(page);
       await page.getByLabel('Keyframe time', { exact: true }).fill('5');
       await expect(page.getByLabel('Keyframe position X', { exact: true })).toHaveValue('-4.2');
       await expect(page.getByLabel('Keyframe position Z', { exact: true })).toHaveValue('-5.3');

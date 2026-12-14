@@ -367,6 +367,8 @@ export function WorkspaceViewer(props: Props) {
       canvas.dataset.renderProfile=activeProfile;
       canvas.dataset.renderFrames=String(frames+1);
       canvas.dataset.sceneInstances=String(workspace.items.length);
+      canvas.dataset.selectedInstance=workspace.items[selected]?.id??'';
+      canvas.dataset.selectedPart=String(selectedPart);
       canvas.dataset.gpuGeometryCount=String(world.resourceStats().geometries);
       canvas.dataset.cameraMode = currentMode;
       canvas.dataset.cameraStatus = cameraAvailable ? 'bound' : 'unbound';

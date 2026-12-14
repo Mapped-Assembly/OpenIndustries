@@ -1,4 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
+import {expectFullWidthWorkbench} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -79,24 +80,11 @@ try {
       await expect(page.locator('.asset')).toHaveCount(initialCount, { timeout: 30000 });
       await expect(page.getByRole('button', { name: /Drop files or browse/ })).toBeEnabled();
       const doc = readFormDocument(source, paths[0]);
-      const inspector = page.locator('.inspector');
-      await expect(inspector.getByRole('heading', { name: doc.name, exact: true })).toBeVisible();
-      const metadata = inspector.locator('details').filter({ has: page.locator('summary', { hasText: /^Form project$/ }) });
-      for (const value of [doc.projectId!, doc.project.agent!, doc.project.revision!]) await expect(metadata).toContainText(value);
-      await expect(inspector.locator('.part-select')).toHaveCount(scenario.parts);
-      await inspector.getByText(`Bill of materials (${(doc.project.ir.bom?.length ?? 0)})`, { exact: true }).click();
-      await expect(inspector.locator('.bom-row')).toHaveCount((doc.project.ir.bom?.length ?? 0));
-      await inspector.getByText('Retained source JSON', { exact: true }).click();
-      assert.deepEqual(JSON.parse(await inspector.locator('pre').innerText()), doc.project.ir);
-      await inspector.getByText('Retained source JSON', { exact: true }).click();
-      for (let i = 0; i < scenario.parts; i++) {
-        await inspector.locator('.part-select').nth(i).click();
-        await expect(page.getByLabel('Animation target')).toHaveValue(String(i));
-        await expect(inspector.locator('.part-select').nth(i).locator('xpath=../..')).toHaveAttribute('open', '');
-      }
-      // Exercise the actual canvas raycast independently of inspector buttons.
+      await expectFullWidthWorkbench(page);
+      await expect(page.locator('.asset').first()).toContainText(doc.name);
+      // Exercise the actual canvas raycast; selection is observable on the viewport.
       if (scenario.cad) {
-        await page.getByLabel('Animation target').selectOption('-1');
+        await page.locator('.asset').first().click();
         // Click center after the camera has focused the complete one-part solid.
         const canvas = page.locator('.viewport canvas');
         const fixedBox = await canvas.boundingBox(); assert(fixedBox);
@@ -104,12 +92,12 @@ try {
         assert.equal(await page.evaluate(() => scrollY), 0, 'The workbench must not scroll the document');
         assert.deepEqual(await canvas.boundingBox(), fixedBox);
         await canvas.click({ position: { x: fixedBox.width / 2, y: fixedBox.height / 2 } });
-        await expect(page.getByLabel('Animation target')).toHaveValue('0');
+        await expect(canvas).toHaveAttribute('data-selected-part','0');
         assert.deepEqual(await canvas.boundingBox(), fixedBox);
 
         // Retain the clipped-canvas focus regression in an explicitly scrollable
         // embedding fixture. The workbench itself no longer overflows the page.
-        await page.getByLabel('Animation target').selectOption('-1');
+        await page.locator('.asset').first().click();
         const scrollFixture = await page.addStyleTag({ content: 'body{padding-block:100vh}' });
         try {
           await canvas.evaluate(element=>{
@@ -120,14 +108,14 @@ try {
           assert(box.y<0 && box.y+box.height/2>0);
           // Use screen coordinates so Playwright cannot scroll the canvas into view.
           await page.mouse.click(box.x+box.width/2, box.y+box.height/2);
-          await expect(page.getByLabel('Animation target')).toHaveValue('0');
+          await expect(canvas).toHaveAttribute('data-selected-part','0');
           assert.equal((await canvas.boundingBox())?.y,box.y);
         } finally {
           await scrollFixture.evaluate(element=>element.remove());
           await page.evaluate(() => window.scrollTo(0, 0));
         }
       }
-      if (scenario.name === 'opencode-missing') await expect(inspector).toContainText('Referenced CAD is unavailable');
+      if (scenario.name === 'opencode-missing') await expect(page.locator('.asset').first()).toContainText('2 components');
       await page.getByLabel(`${doc.name} X position`, { exact: true }).fill('2');
       await page.getByLabel(`${doc.name} Y rotation`, { exact: true }).fill('45');
       await page.locator('.placement').first().getByRole('button', { name: 'Duplicate', exact: true }).click();
@@ -175,8 +163,7 @@ try {
         await importFolder(await makeFolder('missing-cad', source, true));
         await expect(page.getByRole('alert')).toHaveCount(0);
         await expect(page.locator('.asset')).toHaveCount(initialCount + 3);
-        await expect(inspector).toContainText('Referenced CAD is unavailable');
-        await expect(inspector.locator('.part-select')).toHaveCount(2);
+        await expect(page.locator('.asset').filter({hasText:'2 components'})).not.toHaveCount(0);
         // Reopen the saved scene to prove recovery retains source identities/layout.
         await page.getByLabel('Import files').setInputFiles(path);
       await page.getByRole('dialog', { name: 'Unsaved room changes' }).getByRole('button', { name: 'Discard and continue' }).click();
@@ -184,23 +171,21 @@ try {
         await expect(page.getByLabel(`${doc.name} X position`, { exact: true })).toHaveValue('2');
       }
       await page.locator('.asset').first().click();
-      await expect(inspector.locator('.part-select')).toHaveCount(scenario.parts);
+      await expect(page.locator('.asset').first()).toContainText(`${scenario.parts} components`);
       await page.locator('.viewport').scrollIntoViewIfNeeded();
       await expect(page.locator('.viewport canvas')).toBeVisible();
       await page.screenshot({ path: join(output, `${scenario.name}-desktop.png`) });
       await page.setViewportSize({ width: 390, height: 844 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-      // The inspector and timeline scroll below the fixed viewport on narrow screens.
-      await page.getByLabel('Animation target').selectOption(String(scenario.parts - 1));
-      await expect(page.getByLabel('Animation target')).toHaveValue(String(scenario.parts - 1));
+      await expectFullWidthWorkbench(page);
       await page.locator('.viewport').scrollIntoViewIfNeeded();
       await page.screenshot({ path: join(output, `${scenario.name}-mobile.png`) });
       assert.deepEqual(errors, [], `${scenario.name}: browser errors`);
       assert.deepEqual(external, [], `${scenario.name}: unexpected external request`);
       assert.deepEqual(failed, [], `${scenario.name}: failed request`);
       await expect(page.locator('vite-error-overlay')).toHaveCount(0);
-      console.log(`PASS browser ${scenario.name}: inspector, selection, placement, export/reopen, error recovery, desktop/mobile`);
+      console.log(`PASS browser ${scenario.name}: sidebar-free selection, placement, retained project metadata/parts, export/reopen, error recovery, desktop/mobile`);
     } finally { await context.close(); }
   }
 } finally {

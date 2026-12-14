@@ -25,7 +25,7 @@ jobs:
           npm run test:form-import
           npm run test:portable-scenes
       - run: npx playwright install --with-deps chromium
-      - name: Browser selection, persistence and real STEP handoff
+      - name: Sidebar-free metadata persistence and real STEP handoff
         run: npm run test:system-inspector-browser
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,4 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
+import {openTimeline,closeTimeline} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
@@ -72,8 +73,10 @@ try {
   await open('Room A'); await expect(page.locator('.asset')).toHaveCount(1); await saved();
   assert.equal(await roomId(), first.scene.id);
   await page.locator('.asset').first().click();
+  await openTimeline(page);
   await page.getByLabel('Keyframe time', { exact: true }).fill('1');
   await expect(page.getByLabel('Keyframe visible', { exact: true })).not.toBeChecked();
+  await closeTimeline(page);
   // Save and continue must open B exactly once, with no second discard prompt.
   let nativePrompts = 0; page.on('dialog', () => nativePrompts++);
   await width.fill('9'); await open('Room B'); await expect(prompt).toBeVisible();
@@ -81,7 +84,7 @@ try {
   await expect(prompt).not.toBeVisible(); await expect(width).toHaveValue('12');
   assert.equal(nativePrompts, 0);
   await open('Room A'); await expect(width).toHaveValue('9');
-  await page.locator('.asset').first().click(); await expect(page.locator('.keyframe')).toHaveCount(1);
+  await page.locator('.asset').first().click();await openTimeline(page);await expect(page.locator('.keyframe')).toHaveCount(1);await closeTimeline(page);
   assert.equal((await repo.open(first.scene.id, [], () => {})).workspace.room[0], 9);
   console.log('PASS saved room switch and independent timeline');
 
@@ -138,7 +141,7 @@ try {
   release.resolve(); await delivered.promise; await page.unroute(openURL);
   await expect(manager.getByLabel('Scene name')).toHaveValue('Missing room');
   await page.locator('.asset').first().click();
-  await expect(page.locator('.inspector')).toContainText(/missing/i);
+  await expect(page.locator('.asset').first()).toContainText('MISSING');
   const missingExport = await exportScene(); assert.equal(missingExport.instances.length, 1); assert.equal(missingExport.bundledAssets.length, 0);
   assert.deepEqual(missingExport.animation, JSON.parse(JSON.stringify(a.animation)));
   await open('Room B'); await expect(width).toHaveValue('12');

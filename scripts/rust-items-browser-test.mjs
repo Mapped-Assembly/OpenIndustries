@@ -45,12 +45,12 @@ try {
   const before=await request('/v1/scenes/room-table');
   await hierarchy.getByRole('button',{name:'robot arm_1',exact:true}).click();
   await expect(hierarchy.getByRole('button',{name:'robot arm_1',exact:true})).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByRole('heading',{name:'robot arm_1',exact:true})).toBeVisible();
+  await expect(page.locator('.rust-inspector')).toHaveCount(0);
   await page.getByRole('button',{name:'2D Plan',exact:true}).click();
   await expect(page.locator('.oi-plan-object.selected')).toHaveCount(3);
   await hierarchy.getByText('Components (3)',{exact:true}).click();
   await hierarchy.getByRole('button',{name:'Forearm',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Forearm',exact:true}).first()).toBeVisible();
+  await expect(hierarchy.getByRole('button',{name:'Forearm',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.oi-plan-object.selected')).toHaveCount(1);
   expect(await request('/v1/scenes/room-table')).toEqual(before);
   await hierarchy.getByRole('button',{name:'table_1',exact:true}).click();
