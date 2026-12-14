@@ -18,6 +18,7 @@ try {
   const canvas = page.locator('.oi-pov-viewport canvas');
   await expect(canvas).toBeVisible();
   await expect.poll(() => canvas.getAttribute('data-camera-mode')).toBe('pov');
+  await expect(page.getByLabel('Viewport frame rate')).toHaveText(/^[1-9]\d* FPS$/);
   const starting = await canvas.getAttribute('data-camera-position');
   assert.ok(starting, 'POV exposes a camera pose for inspection');
   const position=async()=> (await canvas.getAttribute('data-camera-position')).split(',').map(Number);

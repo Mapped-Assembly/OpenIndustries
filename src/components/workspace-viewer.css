@@ -33,3 +33,5 @@
   .oi-pov-viewport .oi-lite-snapshot{bottom:151px}
   .oi-mounted-viewport .oi-lite-snapshot{bottom:88px}
 }
+.oi-viewport-fps{position:absolute;top:42px;left:24px;z-index:3;padding:2px 6px;border-radius:4px;background:#101b16d9;color:#c8ef82;font:11px/16px monospace;font-variant-numeric:tabular-nums;pointer-events:none;user-select:none}
+@media(max-width:650px){.oi-viewport-fps{top:37px;padding:1px 4px;font-size:10px;line-height:12px}}

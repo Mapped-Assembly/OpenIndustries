@@ -56,6 +56,7 @@ try{
   const liteEnd=await metrics();
   assert.ok(liteEnd.frames-liteStart.frames<=3,
     `Lite must idle in static scenes (observed ${liteEnd.frames-liteStart.frames} new frames)`);
+  await expect(page.getByLabel('Viewport frame rate')).toHaveText('0 FPS');
 
   await page.getByRole('button',{name:'Capture Lite PNG'}).click();
   await expect(page.getByRole('link',{name:'Download Lite PNG'})).toBeVisible({timeout:20000});
@@ -83,6 +84,7 @@ try{
   const detailedEnd=await metrics();
   assert.ok(detailedEnd.frames-detailedStart.frames>3,
     'Detailed mode preserves the existing live rendering loop');
+  await expect(page.getByLabel('Viewport frame rate')).toHaveText(/^[1-9]\d* FPS$/);
   await page.screenshot({path:'test-results/lite-kitchen-detailed.png'});
   await page.getByLabel('3D render profile').selectOption('lite');
   await expect.poll(()=>canvas.getAttribute('data-render-profile')).toBe('lite');

@@ -36,6 +36,7 @@ const keyAction: Record<string, PovAction> = {
 /** Interactive view over one evaluated scene; POV never changes workspace contents. */
 export function WorkspaceViewer(props: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const fpsOverlay = useRef<HTMLSpanElement>(null);
   const localCameraSession = useRef<CameraSession>({});
   const held = useRef<Set<PovAction>>(new Set());
   const resetPov = useRef<() => void>(() => {});
@@ -88,6 +89,19 @@ export function WorkspaceViewer(props: Props) {
     let lastRegion = '';
     let outline: THREE.Box3Helper | null = null;
     let scheduled=0;
+    let fpsFrames=0;
+    let fpsStarted=performance.now();
+    const resetFps=():void=>{
+      fpsFrames=0;fpsStarted=performance.now();
+      if(fpsOverlay.current)fpsOverlay.current.textContent='— FPS';
+    };
+    resetFps();
+    // Sample actual renders without waking the demand-driven Lite renderer.
+    const fpsTimer=window.setInterval(()=>{
+      const now=performance.now();
+      if(fpsOverlay.current)fpsOverlay.current.textContent=document.hidden?'— FPS':`${Math.round(fpsFrames*1000/(now-fpsStarted))} FPS`;
+      fpsFrames=0;fpsStarted=now;
+    },500);
     let requestDraw: () => void = () => {};
     const wake=():void=>requestDraw();
     controls.addEventListener('change',wake);
@@ -231,7 +245,7 @@ export function WorkspaceViewer(props: Props) {
       if (action) held.current.delete(action);
     };
     const stopMovement = (): void => { held.current.clear(); touchLook = null; };
-    const onVisibility = (): void => { if (document.hidden) stopMovement(); else requestDraw(); };
+    const onVisibility = (): void => { resetFps();if (document.hidden) stopMovement(); else requestDraw(); };
     const onPointerLockChange = (): void => {
       if (document.pointerLockElement !== canvas) held.current.clear();
     };
@@ -374,7 +388,7 @@ export function WorkspaceViewer(props: Props) {
       canvas.dataset.cameraStatus = cameraAvailable ? 'bound' : 'unbound';
       canvas.dataset.cameraPosition = camera.position.toArray().map(value => value.toFixed(3)).join(',');
       canvas.dataset.cameraRotation = [camera.rotation.x,camera.rotation.y,camera.rotation.z].map(value=>value.toFixed(6)).join(',');
-      if (cameraAvailable) renderer.render(world.scene, camera);
+      if (cameraAvailable) {renderer.render(world.scene, camera);fpsFrames++;}
       else renderer.clear();
       frames++;
       const elapsed=performance.now()-started;
@@ -415,6 +429,7 @@ export function WorkspaceViewer(props: Props) {
       resetPov.current = () => {};
       observer.disconnect();
       cancelAnimationFrame(scheduled);
+      window.clearInterval(fpsTimer);
       requestRender.current=()=>{};
       snapshotRequest.current=()=>{};
       controls.removeEventListener('change',wake);
@@ -457,6 +472,8 @@ export function WorkspaceViewer(props: Props) {
 
   return <div className={`viewport${props.mode === 'pov' ? ' oi-pov-viewport' : ''}${props.mode === 'mounted' ? ' oi-mounted-viewport' : ''}`}
     ref={host} aria-label={props.mode === 'pov' ? 'First-person view of the room' : 'Interactive 3D room'}>
+    <span ref={fpsOverlay} className="oi-viewport-fps" aria-label="Viewport frame rate"
+      title="Rendered frames per second. 3D Lite can idle when the scene is still.">— FPS</span>
     {props.profile === 'lite' && <div className="oi-lite-snapshot" aria-label="Lite snapshot tools">
       <button type="button" aria-label="Capture Lite PNG" onClick={()=>snapshotRequest.current()}>Capture Lite PNG</button>
       {snapshotUrls && snapshot && <>
