@@ -11,9 +11,9 @@ A mounted POV is a **synthetic** perspective camera bound to an existing OpenInd
 3. Optionally choose a declared **Mount frame** (an existing part ID), or use the instance origin.
 4. Adjust **Local offset X/Y/Z (meters)**, **Pitch/Yaw/Roll (degrees)**, and **field of view**. Changes apply only to the camera rig, not scene geometry. The rotation convention is Three.js YXZ with a right-handed Y-up world.
 5. Play/scrub the authored timeline. The mounted camera follows the chosen instance **and part** transform at that exact evaluation time. You can switch to 3D, free POV or 2D Plan without altering scene revisions.
-6. Save the current mount in **GIF studio → POV capture → Save current mounted camera**. Saved mounts retain the parent ID, selected part, immutable asset ID/source digest when available, local pose, and camera clipping. You can use **Use saved POV in viewer** to restore it, or export the PNG/GIF evidence through #105.
+6. Switching back to **Mounted POV** restores the current session's rig. The studio preset/export panel has been removed; programmatic preset and capture contracts are documented in [POV capture](pov-capture.md).
 
-The initial mount offset is 0.12m above the selected instance or part origin. This is only a starting view, **not** an inferred camera location or optical calibration. The active camera binding is transient until explicitly saved to browser-local presets.
+The initial mount offset is 0.12m above the selected instance or part origin. This is only a starting view, **not** an inferred camera location or optical calibration. The active camera binding is session-local.
 
 ## SO-101 Run workspace
 

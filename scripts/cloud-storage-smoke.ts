@@ -1,9 +1,6 @@
-import { oiEnv } from '../server/oi-environment.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
 import { createClient, type Session } from '@supabase/supabase-js';
-import { chromium, expect } from '@playwright/test';
 import { CloudStorage, CLOUD_BUCKET, CLOUD_FILE_LIMIT } from '../src/lib/cloud-storage.ts';
 import { importForm } from '../src/lib/form.ts';
 import { digestBytes } from '../src/lib/scene.ts';
@@ -17,7 +14,6 @@ const adminKey = process.env.SUPABASE_TEST_ADMIN_KEY;
 if (!key || !adminKey) throw new Error('Set SUPABASE_TEST_PUBLIC_KEY and SUPABASE_TEST_ADMIN_KEY for the test project. Keys are never printed.');
 const admin = createClient(url, adminKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const users: { id: string; store: CloudStorage; session: Session }[] = [];
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const scenes: string[] = [];
 const prefix = `astra-storage-${randomUUID()}`;
 const authOptions = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
@@ -35,65 +31,23 @@ async function newUser() {
   user.session = signedIn.data.session;
   return user;
 }
-async function userPage(session: Session) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await context.addInitScript(({ storageKey, session }) => localStorage.setItem(storageKey, JSON.stringify(session)), {
-    storageKey: `sb-${new URL(url).hostname.split('.')[0]}-auth-token`, session,
-  });
-  const page = await context.newPage();
-  page.on('pageerror', error => { throw error; });
-  await page.goto(new URL('/?storage=rooms', oiEnv('BASE_URL') || 'http://127.0.0.1:8787').href);
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'GIF studio', exact: true }).click();
-  await page.getByRole('button', { name: /Asset library/ }).click();
-  return { page, context, cloud: page.getByRole('region', { name: 'Cloud asset storage' }) };
-}
 try {
   const a = await newUser(); const b = await newUser();
-  const { page, cloud, context } = await userPage(a.session);
   const fixture = { hardware_ir_version: '0.2', overview: { title: prefix },
     assembly_metadata: { api_key: 'DO_NOT_UPLOAD_TEST', credential: 'DO_NOT_UPLOAD_TEST' },
     mechanical: { render_dimensions: { x_mm: 1800, y_mm: 800, z_mm: 900 } } };
-  await page.locator('input[aria-label="Import files"]').setInputFiles({ name: 'cloud-test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)) });
-  await page.getByRole('button', { name: 'Save selected asset to library' }).click();
-  await page.getByLabel('GIF resolution').selectOption('320');
-  await page.locator('.capture-panel').getByLabel('Duration').selectOption('2');
-  const card = page.getByRole('article', { name: prefix, exact: true });
-  await expect(card).toBeVisible();
-  await card.getByRole('button', { name: 'Render turntable' }).click();
-  await expect(page.getByRole('status', { name: 'GIF export status' })).toContainText('preview saved', { timeout: 90000 });
-  await cloud.getByRole('button', { name: 'Upload cloud copy' }).click();
-  await expect.poll(async () => {
-    if (await cloud.getByRole('alert').count()) throw new Error(await cloud.getByRole('alert').innerText());
-    return await cloud.getByRole('status').innerText();
-  }, { timeout: 90000 }).toContain('Cloud copy ready');
-  await expect(cloud.getByRole('article')).toHaveCount(1);
-  await cloud.getByRole('button', { name: 'Upload cloud copy' }).click();
-  await expect(cloud.getByRole('status')).toContainText('Cloud copy ready', { timeout: 60000 });
+  // Storage contracts remain supported independently of the retired studio/library UI.
+  const asset=importForm(fixture,'cloud-test.json',prefix);
+  const previewGif=GIFEncoder();previewGif.writeFrame(new Uint8Array([0,1,1,0]),2,2,{palette:[[0,0,0],[255,255,255]],delay:100});previewGif.finish();
+  const entry={id:asset.id,asset,updatedAt:Date.now(),preview:new Blob([new Uint8Array(previewGif.bytes())],{type:'image/gif'})};
+  await a.store.upload(entry,()=>{});
+  await a.store.upload(entry,()=>{});
   const versions = await a.store.list(); assert.equal(versions.length, 1);
   const version = versions[0]; assert.equal(version.state, 'ready');
   const bundle = await a.store.downloadFile(version, 'asset.json');
   assert.equal((await bundle.text()).includes('DO_NOT_UPLOAD_TEST'), false);
   const loaded = await a.store.load(version); assert(loaded.preview); assert.equal(loaded.asset.name, prefix);
-  console.log('PASS actual authenticated UI upload, GIF storage, ready lifecycle, deduplication, and credential-field exclusion.');
-
-  const second = await userPage(a.session);
-  await expect(second.cloud.getByRole('article')).toHaveCount(1);
-  await second.cloud.getByRole('button', { name: 'Load cloud asset into room' }).click();
-  await expect(second.page.locator('.asset')).toHaveCount(1, { timeout: 60000 });
-  await expect(second.cloud.getByAltText('Verified cloud GIF preview')).toBeVisible();
-  await second.page.getByLabel(`${prefix} X position`, { exact: true }).fill('2');
-  await expect(second.page.getByLabel(`${prefix} X position`, { exact: true })).toHaveValue('2');
-  await mkdir('test-results', { recursive: true });
-  await second.page.screenshot({ path: 'test-results/13-cloud-library-after.png' });
-  await second.page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => second.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await second.page.screenshot({ path: 'test-results/13-cloud-library-mobile.png', fullPage: true });
-  await second.page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(second.cloud.getByRole('article')).toHaveCount(0);
-  await expect(second.cloud.getByAltText('Verified cloud GIF preview')).toHaveCount(0);
-  await second.context.close();
-  console.log('PASS separate browser geometry/GIF retrieval, editable cloud instance, and cloud UI cleared on sign-out.');
+  console.log('PASS authenticated upload/download, GIF storage, ready lifecycle, deduplication, and credential-field exclusion.');
 
   const path = a.store.path(version, version.files[0]);
   assert.equal((await b.store.list()).length, 0);
@@ -154,13 +108,11 @@ try {
   // Tampered descriptors must never silently load wrong bytes.
   const tampered = structuredClone(version); tampered.files[0].sha256 = '0'.repeat(64);
   await assert.rejects(() => a.store.downloadFile(tampered, tampered.files[0].name), /integrity/);
-  await cloud.getByRole('button', { name: 'Refresh cloud list' }).click();
-  await expect(cloud.getByRole('article')).toHaveCount(2);
-  await cloud.getByRole('article').filter({ hasText: version.id.slice(0,8) }).getByRole('button', { name: 'Remove cloud copy' }).click();
-  await expect(cloud.getByRole('article')).toHaveCount(1, { timeout: 60000 });
+  assert.equal((await a.store.list()).length,2);
+  await a.store.remove(version);
+  assert.equal((await a.store.list()).length,1);
   assert((await a.store.client.storage.from(CLOUD_BUCKET).info(path)).error);
-  await expect(card).toBeVisible(); // Removing cloud files doesn't delete the device library.
-  console.log('PASS integrity failure and actual cloud deletion retaining local data.');
+  console.log('PASS integrity failure and actual cloud deletion.');
   const deleting = await a.store.client.rpc('begin_asset_file_delete', { p_id: resumed.id });
   assert.equal(deleting.error, null);
   assert((await a.store.client.rpc('finish_asset_file_delete', { p_id: resumed.id })).error);
@@ -179,9 +131,7 @@ try {
   assert.equal(await digestBytes(await (await a.store.downloadFile(withSource, 'source.step')).arrayBuffer()), stepAsset.source.digest);
   await assert.rejects(() => a.store.upload({ id: stepAsset.id, asset: stepAsset, updatedAt: Date.now() }, () => {}, new File(['wrong'], 'cube.stp')), /does not match/);
   console.log('PASS actual original STEP source storage and source-integrity mismatch rejection.');
-  await context.close();
 } finally {
-  await browser.close();
   for (const user of users) {
     for (const id of scenes) await user.store.client.from('scenes').delete().eq('id', id);
     if (user.session) {

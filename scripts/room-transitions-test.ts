@@ -203,20 +203,11 @@ try {
   await expect(page.getByRole('button', { name: 'Enter fullscreen', exact: true })).toBeVisible();
   console.log('PASS duplicate/delete independence, mobile and fullscreen');
 
-  // A cloud asset request belongs to the room in which it started.
+  // The retired studio stays absent when replacing a loaded cloud room.
   await open('Room B'); await expect(width).toHaveValue('12');
-  await page.getByRole('button', { name: 'GIF studio', exact: true }).click();
-  const studio = page.getByRole('region', { name: 'GIF studio', exact: true });
-  await studio.getByRole('button', { name: /Asset library/ }).click();
-  const cloudEntered = deferred(), cloudRelease = deferred(), cloudDelivered = deferred();
-  await page.route('**/storage/v1/object/**', async route => {
-    const response = await route.fetch(); cloudEntered.resolve(); await cloudRelease.promise; await route.fulfill({ response }); cloudDelivered.resolve();
-  });
-  await studio.getByRole('button', { name: 'Load cloud asset into room', exact: true }).first().click(); await cloudEntered.promise;
+  await expect(page.getByRole('button', { name: 'GIF studio', exact: true })).toHaveCount(0);
   await sidebarNew.click(); await expect(page.locator('.asset')).toHaveCount(0);
-  cloudRelease.resolve(); await cloudDelivered.promise; await page.unroute('**/storage/v1/object/**');
-  await expect(studio).not.toBeVisible(); await expect(page.locator('.asset')).toHaveCount(0);
-  console.log('PASS stale cloud-asset result after room replacement');
+  await expect(page.locator('.capture-panel')).toHaveCount(0);
 
   // Account changes invalidate an in-flight result and reset retry/prompt UI.
   const oldEntered = deferred(), oldRelease = deferred(), oldDelivered = deferred();

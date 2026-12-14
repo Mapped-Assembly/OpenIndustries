@@ -1,7 +1,7 @@
 import { oiEnv } from '../server/oi-environment.mjs';
 import {openTimeline,closeTimeline} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -103,31 +103,31 @@ try {
   await seek(1); await expect(visible).not.toBeChecked();
 
   await closeTimeline(page);
-  await page.getByRole('button', { name: 'GIF studio', exact: true }).click();
-  const studio = page.getByRole('region', { name: 'GIF studio', exact: true });
-  await studio.getByLabel('GIF resolution').selectOption('320');
-  await studio.getByLabel('Frame rate').selectOption('10');
-  await studio.getByLabel('Export scope').selectOption('asset');
-  await studio.getByLabel('Preview motion').selectOption('animation');
-  await studio.getByLabel('Animation export end').fill('2');
-  await studio.getByRole('button', { name: 'Render GIF', exact: true }).click();
-  await expect(studio.getByRole('status', { name: 'GIF export status' })).toContainText('GIF ready', { timeout: 60000 });
-  await expect(studio.locator('.capture-result')).toContainText('plays once');
-  const metadata: GifMetadata = JSON.parse(String(await downloaded(page, () => studio.getByRole('link', { name: 'Download review metadata', exact: true }).click(), 'visibility-gif.json')));
+  await expect(page.getByRole('button', { name: 'GIF studio', exact: true })).toHaveCount(0);
+  await expect(page.locator('.capture-panel')).toHaveCount(0);
+  // The render library remains independently covered after retiring the studio UI.
+  const rendered=await page.evaluate(async document=>{
+    const {hydrateManifest,readManifest}=await import('/src/lib/workspace.ts');
+    const {renderGif}=await import('/src/lib/gif.ts');
+    const workspace=hydrateManifest(readManifest(document),[]);
+    const result=await renderGif(workspace.items.map(i=>i.asset),workspace.room,{
+      scope:'asset',assetIndex:0,motion:'animation',size:320,duration:2,fps:10,rangeStart:0,rangeEnd:2,
+    },new AbortController().signal,()=>{},workspace);
+    return {metadata:result.metadata,bytes:Array.from(new Uint8Array(await result.blob.arrayBuffer()))};
+  },exported);
+  const metadata: GifMetadata = rendered.metadata;
+  await writeFile(join(output,'visibility-gif.json'),JSON.stringify(metadata,null,2));
+  await writeFile(join(output,'visibility.gif'),Buffer.from(rendered.bytes));
   assert.equal(metadata.motion, 'animation'); assert.match(metadata.note, /Authored timeline/);
   assert.deepEqual(metadata.animation, exported.animation);
   assert.equal(metadata.frameCount, 20);
   assert.deepEqual(metadata.frames!.map(f => f.instances[0].visible), Array.from({ length: 20 }, (_, i) => i < 10 || i >= 15));
-  const gif = new GifReader(await downloaded(page, () => studio.getByRole('link', { name: 'Download GIF', exact: true }).click(), 'visibility.gif'));
+  const gif = new GifReader(Buffer.from(rendered.bytes));
   assert.equal(gif.numFrames(), 20); assert.equal(gif.loopCount(), null);
   const frames = [0, 10, 11, 15].map(i => { const pixels = Buffer.alloc(320 * 320 * 4); gif.decodeAndBlitFrameRGBA(i, pixels); return pixels; });
   assert(!frames[0].equals(frames[1]), 'Hidden geometry must disappear in encoded pixels');
   assert(frames[1].equals(frames[2]), 'Hidden frames must stay hidden');
   assert(frames[0].equals(frames[3]), 'Showing the instance must restore its geometry');
-  await page.screenshot({ path: join(output, 'authored-gif.png') });
-  await studio.getByLabel('Preview motion').selectOption('sample');
-  await expect(studio).toContainText('Synthetic demonstration motion');
-  await page.getByRole('button', { name: 'Close GIF studio' }).click();
   await openTimeline(page);
   // A repeated source gets its own identity, base visibility, and track selection.
   await page.locator('.placement').getByRole('button', { name: 'Duplicate', exact: true }).click();

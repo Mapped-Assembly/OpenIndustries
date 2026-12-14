@@ -41,21 +41,18 @@ try {
     await expect.poll(()=>canvas.getAttribute('data-camera-status')).toBe('bound');
   }
 
-  // The same mounted viewpoint is consumable by the #105 capture/preset workflow.
-  await page.getByRole('button',{name:'GIF studio',exact:true}).click();
-  const studio=page.getByRole('region',{name:'GIF studio',exact:true});
-  await studio.getByRole('button',{name:'POV capture'}).click();
-  await studio.getByLabel('POV camera name').fill('Robot wrist camera');
-  await studio.getByRole('button',{name:'Save current mounted camera'}).click();
-  await expect(studio.getByRole('status',{name:'POV capture status'})).toContainText('Saved camera');
+  // Mounted controls retain their rig across view changes without the retired studio.
+  await expect(page.getByRole('button',{name:'GIF studio',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'3D',exact:true}).click();
   await expect.poll(()=>page.locator('canvas').getAttribute('data-camera-mode')).toBe('orbit');
-  await studio.getByRole('button',{name:'Use saved POV in viewer'}).click();
+  await page.getByRole('button',{name:'Mounted POV',exact:true}).click();
   await expect.poll(()=>page.locator('canvas').getAttribute('data-camera-mode')).toBe('mounted');
   await expect.poll(()=>page.locator('canvas').getAttribute('data-camera-status')).toBe('bound');
+  await expect(controls.getByLabel('Camera parent instance')).toHaveValue(pinnedParent);
+  await expect(controls.getByLabel('Camera offset X')).toHaveValue('0.6');
+  await expect(controls.getByLabel('Camera yaw')).toHaveValue('30');
 
   // Removing its parent cannot silently move the mounted camera to another item.
-  await studio.getByRole('button',{name:'Close GIF studio'}).click();
   await page.getByRole('button',{name:'Delete instance'}).click();
   await expect(page.locator('.asset')).toHaveCount(0);
   await expect.poll(()=>page.locator('canvas').getAttribute('data-camera-status')).toBe('unbound');
@@ -67,5 +64,5 @@ try {
   await page.getByRole('button',{name:'POV',exact:true}).click();
   await expect.poll(()=>page.locator('canvas').getAttribute('data-camera-mode')).toBe('pov');
   assert.deepEqual(errors,[]);
-  console.log('PASS mounted POV: explicit binding, local offset/angle, saved rig restoration, identity loss, orbit/free POV, no page errors.');
+  console.log('PASS mounted POV: explicit binding, local offset/angle, session rig restoration, identity loss, orbit/free POV, no page errors.');
 }finally {await browser.close();}

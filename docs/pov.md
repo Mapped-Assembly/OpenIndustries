@@ -16,7 +16,7 @@ On touch devices, drag within the canvas to look and hold the onscreen movement/
 
 The top-left FPS overlay reports rendered frames per second, updated twice per second. A still scene in 3D Lite can show **0 FPS** because it only renders when needed.
 
-POV keeps its view position and angle while switching between views **within the current session**. A room replacement or new scene resets the camera. Saved camera presets, synthetic PNG and GIF export are described in [POV capture](pov-capture.md) (#105). Interactive robot-mounted camera controls remain tracked by [#104](https://github.com/Mapped-Assembly/OpenIndustries/issues/104).
+POV keeps its view position and angle while switching between views **within the current session**. A room replacement or new scene resets the camera. The studio UI has been removed; the underlying preset and rendering APIs are described in [POV capture](pov-capture.md) (#105). Interactive robot-mounted camera controls remain tracked by [#104](https://github.com/Mapped-Assembly/OpenIndustries/issues/104).
 
 ## Geometry and safety limits
 

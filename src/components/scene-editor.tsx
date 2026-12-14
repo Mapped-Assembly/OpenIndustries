@@ -3,11 +3,11 @@ import {createPortal} from 'react-dom';
 import {WorkspaceViewer} from './workspace-viewer';
 import {PlanViewer} from './plan-viewer';
 import {AttachedCameraControls} from './attached-camera-controls';
-import {CaptureTools} from './capture-tools';
 import {Timeline} from './timeline';
 import type {SystemInspector} from './system-inspector';
 import type {ProjectInspector} from './project-inspector';
 import './rust-workbench.css';
+import './capture-tools.css';
 
 type Mode='3d'|'plan'|'pov'|'mounted';
 type Profile='lite'|'detailed';
@@ -63,7 +63,6 @@ interface EditorProps {
   viewer?:ComponentProps<typeof WorkspaceViewer>;
   plan?:ComponentProps<typeof PlanViewer>;
   mounted?:ComponentProps<typeof AttachedCameraControls>;
-  capture?:ComponentProps<typeof CaptureTools> & {key:string};
   timeline?:ComponentProps<typeof Timeline>;
   system?:ComponentProps<typeof SystemInspector>;
   part?:ComponentProps<typeof ProjectInspector>;
@@ -72,8 +71,6 @@ interface EditorProps {
 /** One full-width viewport and hierarchy for every scene storage destination. */
 export function SceneEditor(p:EditorProps){
   const timeline=p.timeline&&<details open={p.timelineOpen}><summary>Animation timeline</summary><Timeline {...p.timeline}/></details>;
-  const capture=p.capture;
-  function renderCapture({key,...props}:NonNullable<EditorProps["capture"]>){return <CaptureTools key={key} {...props}/>;}
   return <div className="rust-workbench">
     <header className="app-header"><div className="brand">OPENINDUSTRIES</div>
       {p.header}
@@ -93,7 +90,6 @@ export function SceneEditor(p:EditorProps){
         {p.overlay}
         {p.mode==='plan'&&p.plan?<PlanViewer {...p.plan}/>:p.viewer?<WorkspaceViewer {...p.viewer}/>:p.empty}
         {p.mode==='mounted'&&p.mounted&&<AttachedCameraControls {...p.mounted}/>}
-        {capture&&renderCapture(capture)}
       </div>
       <div className="rust-panels">
         {p.hierarchy}

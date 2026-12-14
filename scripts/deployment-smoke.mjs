@@ -20,15 +20,10 @@ try {
   await page.locator('input[type=file]').setInputFiles({ name: 'cube.stp', mimeType: 'model/step', buffer: Buffer.from(await step.arrayBuffer()) });
   await expect(page.getByRole('heading', { name: 'cube', exact: true })).toBeVisible({ timeout: 120000 });
   await expect(page.locator('.inspector')).toContainText('0.300 × 0.300 × 0.300 m');
-  await page.getByRole('button', { name: 'GIF studio', exact: true }).click();
-  const studio = page.getByRole('region', { name: 'GIF studio', exact: true });
-  await studio.getByLabel('GIF resolution').selectOption('320');
-  await studio.getByLabel('Duration').selectOption('2');
-  await studio.getByRole('button', { name: 'Render GIF', exact: true }).click();
-  await expect(studio.getByRole('status', { name: 'GIF export status' })).toContainText('GIF ready', { timeout: 90000 });
-  await expect.poll(() => studio.getByAltText('Rendered GIF preview').evaluate(img => img.complete && img.naturalWidth === 320)).toBe(true);
+  await expect(page.getByRole('button', { name: 'GIF studio', exact: true })).toHaveCount(0);
+  await expect(page.locator('.capture-panel')).toHaveCount(0);
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/vercel-production.png' });
   expect(errors).toEqual([]);
-  console.log('PASS public production HTTP 200, Auth controls, Form import, hosted STEP/WASM conversion at correct scale, GIF rendering, and zero page errors.');
+  console.log('PASS public production HTTP 200, Auth controls, Form import, hosted STEP/WASM conversion at correct scale, retired studio absence, and zero page errors.');
 } finally { await browser.close(); }

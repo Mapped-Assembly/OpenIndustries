@@ -125,7 +125,7 @@ Open **Import equipment or copy a workspace**. Check the destination endpoint an
 - **Copy cloud scene** resolves an OI link using the configured cloud project. Sign in under **Saved rooms and project files** first for private scenes. A pinned link copies that revision. The copy has independent history.
 - Use **Save scene** on a durable service to keep the result across restarts. Copying leaves the source untouched. Reusing an existing ID fails.
 
-**Export OI project** saves the committed placement of flat imported scenes. Use native scene storage for hierarchy, asset versions, dependencies and regions. **Export Forma project** downloads the selected equipment's source when available. **GIF studio** captures the committed layout, including visible planning overlays. Live runtime motion is separate from the saved layout.
+**Export OI project** saves the committed placement of flat imported scenes. Use native scene storage for hierarchy, asset versions, dependencies and regions. **Export Forma project** downloads the selected equipment's source when available. The GIF studio button and panel have been removed. Live runtime motion is separate from the saved layout.
 
 ## Timeline, room tools and cloud revisions
 
