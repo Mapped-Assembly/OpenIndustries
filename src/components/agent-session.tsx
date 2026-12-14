@@ -6,6 +6,7 @@ import { box } from '../lib/embodied-scene';
 import type { Vec3 } from '../lib/scene';
 import type { Workspace } from '../lib/workspace';
 import { WorkspaceViewer } from './workspace-viewer';
+import { faultDetails, type AgentFault } from './agent-fault';
 import './agent-session.css';
 
 type Choice = { provider: string; model: string };
@@ -43,6 +44,8 @@ type Entry = {
   action?: string;
   ok?: boolean;
   receipt?: string;
+  fault?: AgentFault;
+  declined?: string;
   observation?: Feedback;
 };
 type Run = {
@@ -56,6 +59,7 @@ type Run = {
   sequence: number;
   elapsed: number;
   failure?: string;
+  fault?: AgentFault;
   budget?: {
     requests: number;
     tools: number;
@@ -134,6 +138,9 @@ function describe(e: Entry) {
           ask: 'Question received',
         }[e.ack];
   if (e.objective) return 'You · ' + e.objective;
+  if (e.fault) return 'Execution stopped · ' + e.fault.code.replaceAll('_', ' ');
+  if (e.declined) return 'Closure skipped · ' + e.declined.replaceAll('_', ' ') + '. No motion occurred.';
+  if (e.tool === 'checked_gripper') return 'Check gripper command · ' + (e.action ?? '');
   if (e.tool) return [e.tool.replaceAll('_', ' '), e.action].filter(Boolean).join(' · ');
   if (e.ok === false) return 'Runtime rejected request';
   if (e.observation)
@@ -306,6 +313,9 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
   const displayed = archive ? archive.events.slice(0, frame) : events;
   const shown = archive ?? run;
   const sample = [...displayed].reverse().find((e) => e.observation)?.observation;
+  // Scrubbing before the fault shows only information available at that frame.
+  const fault = displayed.find((e) => e.fault)?.fault ?? (archive ? undefined : run?.fault);
+  const notice = fault && faultDetails(fault, sample?.objects);
   const workspace = useMemo(() => sample && measuredWorkspace(sample), [sample]);
   return (
     <dialog
@@ -364,7 +374,8 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
           )}
           {sample && (
             <small>
-              {sample.time_s.toFixed(2)} s · Body envelopes · Confirmed grasp:{' '}
+              {notice && 'Last displayed measurement · '}
+              {sample.time_s.toFixed(3)} s · Body envelopes · Confirmed grasp:{' '}
               {sample.grasped_object ?? 'none'}
             </small>
           )}
@@ -410,6 +421,13 @@ function Session({ endpoint, close }: { endpoint: string; close: () => void }) {
             <small>
               {shown.choice.provider} · {shown.choice.model} · Scene revision {shown.revision}
             </small>
+          )}
+          {notice && (
+            <div className="agent-fault" role="alert">
+              <strong>{notice.title}</strong>
+              <span>{notice.reason}</span>
+              {notice.details.map((detail) => <small key={detail}>{detail}</small>)}
+            </div>
           )}
           {shown?.history_error && <p role="alert">History could not be saved.</p>}
           {!archive && budget && (

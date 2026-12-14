@@ -176,3 +176,21 @@
 .agent-session > section {
   padding: 0;
 }
+.agent-session .agent-fault {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  color: #ffe3d5;
+  background: #39232a;
+  border-left: 3px solid #ff996e;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.agent-session .agent-fault strong {
+  color: #ffb594;
+}
+.agent-session .agent-fault small {
+  color: #f4ddd5;
+  font-size: 13px;
+  line-height: 1.35;
+}
