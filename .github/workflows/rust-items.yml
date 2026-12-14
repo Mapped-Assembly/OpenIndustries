@@ -45,5 +45,7 @@ jobs:
         if: always()
         with:
           name: logical-item-hierarchy-evidence
-          path: test-results/logical-items/
+          path: |
+            test-results/logical-items/
+            test-results/rust-fps-status-*.png
           if-no-files-found: warn

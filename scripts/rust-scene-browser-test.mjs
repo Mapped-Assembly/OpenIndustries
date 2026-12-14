@@ -41,6 +41,24 @@ try {
   await page.getByRole('button',{name:'Lab workbench',exact:true}).click();
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision 0');
   await expect(page.locator('.rust-inspector')).toHaveCount(0);
+  // The connected-workspace status and FPS badge must have separate HUD space.
+  await mkdir('test-results',{recursive:true});
+  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+    await page.setViewportSize(viewport);
+    for(const mode of ['3D','POV']){
+      await page.getByRole('button',{name:mode,exact:true}).click();
+      await expect(page.getByLabel('Viewport frame rate')).toHaveText(/^\d+ FPS$/);
+      const fps=await page.getByLabel('Viewport frame rate').boundingBox();
+      const status=await page.locator('.rust-viewport-status').boundingBox();
+      const canvas=await page.locator('.viewport canvas').boundingBox();
+      await page.screenshot({path:`test-results/rust-fps-status-${viewport.width}-${mode}.png`});
+      expect(fps.x+fps.width).toBeLessThanOrEqual(status.x);
+      expect(fps.x).toBeGreaterThanOrEqual(canvas.x);
+      expect(fps.y).toBeGreaterThanOrEqual(canvas.y);
+      expect(fps.y+fps.height).toBeLessThanOrEqual(canvas.y+canvas.height);
+    }
+  }
+  await page.setViewportSize({width:1440,height:1000});
   await page.getByRole('button',{name:'2D Plan',exact:true}).click();
   const planX=x=>expect.poll(()=>page.locator('[data-instance-id="table-01"] polygon').evaluate(el=>{
     const points=el.getAttribute('points').split(' ').map(p=>Number(p.split(',')[0]));
