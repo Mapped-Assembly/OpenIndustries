@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
 import { chromium, expect, type Page } from '@playwright/test';
 import { createServer } from 'vite';
-import { meshFingerprint, readSystemInspection } from '../src/lib/system-inspection.ts';
+import { inspectSystem, meshFingerprint, readSystemInspection } from '../src/lib/system-inspection.ts';
 import { hydrateManifest, readManifest } from '../src/lib/workspace.ts';
+import {expectFullWidthWorkbench} from './workbench-browser-helpers';
 
-/** Exercise public import/export, real WebGL picking, IndexedDB recovery and OCCT STEP conversion. */
+/** Keep semantic data intact through the sidebar-free UI, IndexedDB and real OCCT conversion. */
 const server = await createServer({ envFile: false, define: {
   'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(''),
   'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(''),
@@ -40,46 +41,36 @@ async function exportFile(page: Page, filename: string): Promise<ReturnType<type
 try {
   const page = await openPage();
   await importFile(page, 'public/examples/system-inspector.oi.json');
-  const inspector = page.getByRole('region', { name: 'System inspector', exact: true });
-  const components = inspector.getByLabel('Semantic components');
-  const details = inspector.getByRole('article', { name: 'Binding details' });
-  await components.getByRole('button', { name: /Irrigation pump/ }).click();
-  await expect(details).toHaveAttribute('data-binding-status', 'resolved');
-  await expect(details).toContainText('20 W');
-  const initialCamera = await page.locator('canvas').getAttribute('data-camera-position');
-  await details.getByRole('button', { name: 'Locate Irrigation station / Irrigation pump', exact: true }).click();
-  await expect.poll(() => page.locator('canvas').getAttribute('data-camera-position')).not.toBe(initialCamera);
-  await expect(page.locator('.inspector .part-select', { hasText: 'Irrigation pump' }).locator('..').locator('..')).toHaveAttribute('open', '');
-  // Change inspected semantics, then click the centered pump in actual WebGL.
-  // This deliberately tests clicking geometry that was already selected.
-  await components.getByRole('button', { name: /Water tank/ }).click();
-  await expect(details.getByRole('heading', { name: 'Water tank', exact: true })).toBeVisible();
-  const canvas = page.locator('canvas');
-  await expect(canvas).toBeVisible();
-  await canvas.click();
-  await expect(details.getByRole('heading', { name: 'Irrigation pump', exact: true })).toBeVisible();
-  await details.getByRole('button', { name: /Discharges to/ }).click();
-  await expect(details.getByRole('heading', { name: 'Irrigation bed', exact: true })).toBeVisible();
-  await components.getByRole('button', { name: /Irrigation pump/ }).click();
-  await page.screenshot({ path: 'test-results/system-inspector/inspector.png', fullPage: true });
+  await expect(page.locator('.asset')).not.toHaveCount(0);
+  await expectFullWidthWorkbench(page);
+  await expect(page.getByRole('region', {name:'System inspector',exact:true})).toHaveCount(0);
+  await page.locator('.asset').first().click();
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.screenshot({ path: 'test-results/system-inspector/sidebar-free.png', fullPage: true });
   const exported = await exportFile(page, 'roundtrip.oi.json');
   assert.equal(exported.inspection?.systems[0].targets.length, 3);
+  const source=readManifest(JSON.parse(await readFile('public/examples/system-inspector.oi.json','utf8')));
+  assert.deepEqual(exported.inspection,source.inspection);
+  const pump=(await inspectSystem(hydrateManifest(exported,[]))).find(result=>result.binding.semantic.label==='Irrigation pump');
+  assert.equal(pump?.status,'resolved');
   // Reload waits for the same draft persistence path used by normal editing.
   await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
   await page.reload();
-  await expect(components.getByRole('button', { name: /Irrigation pump/ })).toBeVisible();
-  await components.getByRole('button', { name: /Irrigation pump/ }).click();
-  await expect(details).toHaveAttribute('data-binding-status', 'resolved');
+  await expect(page.locator('.asset')).not.toHaveCount(0);
+  assert.deepEqual((await exportFile(page,'reloaded.oi.json')).inspection,exported.inspection);
   // Invalid sidecars are atomic: existing bindings survive a failed import.
   await importFile(page, { name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'oi.system-inspection', version: 99, systems: [] })) });
   await expect(page.getByRole('alert')).toContainText('Invalid system inspection');
-  await expect(components.getByRole('button', { name: /Irrigation pump/ })).toBeVisible();
   await page.getByRole('button', { name: 'Dismiss error' }).click();
+  assert.deepEqual((await exportFile(page,'invalid-preserved.oi.json')).inspection,exported.inspection);
   const stale = structuredClone(exported.inspection!); stale.systems[0].targets[1].sourceDigest = 'b'.repeat(64);
   await importFile(page, { name: 'stale.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(stale)) });
-  await components.getByRole('button', { name: /Irrigation pump/ }).click();
-  await expect(details).toHaveAttribute('data-binding-status', 'stale');
-  await expect(details.getByRole('button', { name: /Locate/ })).toHaveCount(0);
+  await expect(page.locator('footer [role=status]')).toContainText('inspection');
+  const staleExport=await exportFile(page,'stale.oi.json');
+  assert.equal((await inspectSystem(hydrateManifest(staleExport,[]))).find(result=>result.binding.semantic.label==='Irrigation pump')?.status,'stale');
+  await page.setViewportSize({width:390,height:844});
+  await expectFullWidthWorkbench(page);
+  await page.screenshot({path:'test-results/system-inspector/sidebar-free-mobile.png'});
   await page.context().close();
 
   // Real STEP file → browser OCCT worker → exported geometry → binding sidecar → selection.
@@ -96,13 +87,11 @@ try {
   system.targets = [{ bindingId: 'pump', instanceId: item.id, assetId: item.asset.id, sourceDigest: item.asset.source.digest, meshSha256: await meshFingerprint(item.asset), partId: item.asset.parts[0].id }];
   system.annotations = []; readSystemInspection(sidecar);
   await importFile(stepPage, { name: 'block.bindings.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sidecar)) });
-  const stepInspector = stepPage.getByRole('region', { name: 'System inspector', exact: true });
-  await stepInspector.getByRole('button', { name: /Real STEP block/ }).click();
-  await expect(stepInspector.getByRole('article')).toHaveAttribute('data-binding-status', 'resolved');
-  await stepInspector.getByRole('button', { name: /Locate/ }).click();
+  await expect(stepPage.locator('footer [role=status]')).toContainText('inspection');
   const realRoundtrip = await exportFile(stepPage, 'real-step-bound.oi.json');
   assert.equal(realRoundtrip.inspection?.systems[0].manifest.geometry.sha256, item.asset.source.digest);
+  assert.equal((await inspectSystem(hydrateManifest(realRoundtrip,[])))[0].status,'resolved');
   await stepPage.context().close();
   assert.deepEqual(errors, []);
-  console.log('PASS browser: semantic → highlight, real WebGL → semantic, connections, persisted reload/export, atomic invalid/stale sidecars, real OCCT STEP import and sidecar selection.');
+  console.log('PASS sidebar-free desktop/mobile, semantic metadata and binding resolution after export/reload, atomic invalid/stale sidecars, real OCCT STEP import and bound geometry.');
 } finally { await browser.close(); await server.close(); }
