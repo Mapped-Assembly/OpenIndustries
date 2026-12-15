@@ -269,6 +269,7 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
     const value={scene:next,action:{operation:'create_region',region},revision:scene.revision};
     setDraft(value);draftRef.current=value;setSelection({kind:'region',id});setSelectedPart(-1);setMode('plan');
   }
+  const selectedAsset=selection?.kind==='instance'?shown?.instances.find(i=>i.id===selection.id):undefined;
   const region=shown?.regions.find(r=>r.id===selection?.id);
   const handle=shown&&region?resizeHandle(shown,region.id):null;
   const move=(i:number,x:number,z:number)=>{const target=projection!.targets[i];stageTarget(target,moveInPlan(shown!,target,x,z));};
@@ -370,6 +371,12 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
           <div className="scene-status">
             <span className={connected&&!geometryError?'online':''}>{geometryError?'Connection interrupted':connected?'Connected':'Disconnected'}</span>
             <span data-testid="rust-revision">Revision {scene?.revision??'—'}</span>
+            {selectedAsset?.asset_version!==undefined&&<span data-testid="selected-asset-version">
+              {selectedAsset.name} · v{selectedAsset.asset_version}
+            </span>}
+            {scene?.dependencies?.some(d=>d.kind==='runtime')&&<span data-testid="runtime-freshness">
+              {connected&&!geometryError&&!motionError&&observation?.fresh?'Live observation':'Not live'}
+            </span>}
             <span hidden={headRevision===(scene?.revision??null)} data-testid="rust-service-revision">{session.current?.client instanceof OfflineRustScene?'Stored':'Service'} revision {headRevision??'—'}</span>
             {demoEnabled&&<span data-testid="demo-phase">Demo: {demo?.phase??'starting'}</span>}
           </div>
@@ -398,7 +405,6 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
         </>}
         <h2>{item?.name??node?.name??'Inspector'}</h2>
         {item&&<p>{item.instance_ids.length} components selected. Expand Components to inspect or edit an individual part.</p>}
-        {selection?.kind==='instance'&&<p data-testid="selected-asset-version">{scene?.instances.find(i=>i.id===selection.id)?.asset_id} · {scene?.instances.find(i=>i.id===selection.id)?.asset_version!==undefined?'v'+scene.instances.find(i=>i.id===selection.id)!.asset_version:'Imported version'}</p>}
         {session.current?.client instanceof RustClient&&scene&&<RustAssetJobs key={'assets/'+session.current.client.endpoint+'/'+scene.id} client={session.current.client} scene={scene} selected={scene.instances.find(i=>selection?.kind==='instance'&&i.id===selection.id)} enabled={writable&&!draft} onApplied={async id=>{await refresh(true,true);if(id&&latest.current?.instances.some(i=>i.id===id))setSelection({kind:'instance',id});}}/>}
         {node&&<><p>{selection?.kind==='region'?'Planning zone; not physical geometry.':'Asset instance · parent-relative pose'}</p>
           {(['translation_m','rotation_xyz_deg'] as const).map(kind=><fieldset key={kind} disabled={!writable||!caps?.operations.includes(selection?.kind==='instance'?'set_instance_transform':scene?.regions.some(r=>r.id===selection?.id)?'set_region_bounds':'create_region')}>

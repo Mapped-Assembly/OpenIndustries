@@ -7,6 +7,7 @@ import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {chromium,expect} from '@playwright/test';
+import {movePlan} from './rust-plan-editing.mjs';
 import {RustClient,RustSceneSession} from '../dist-sdk/rust.js';
 const archive=process.env.FORMA_WORKSPACE_ARCHIVE;
 if(!archive)throw new Error('Set FORMA_WORKSPACE_ARCHIVE');
@@ -91,7 +92,10 @@ try{
  await revision(3);
  await page.getByRole('button',{name:'Edited table',exact:true}).click();
  await page.getByRole('button',{name:'Edit mode',exact:true}).click();
- await page.getByLabel('X position',{exact:true}).fill('2.5');
+ await movePlan(page,instance.id,2.5,0);
+ await expect(page.getByRole('button',{name:'Apply',exact:true})).toBeEnabled();
+ await revision(3);
+ assert.deepEqual((await snapshot()).instances.find(i=>i.id===instance.id).transform,instance.transform);
  await page.getByRole('button',{name:'Apply',exact:true}).click();
  await revision(4);
  const changed=structuredClone(specification);changed.operations[0].size.x_mm=1600;
@@ -188,11 +192,24 @@ try{
  await page.goto(info.url);await revision(7);
  await page.getByRole('button',{name:'Edited table',exact:true}).click();
  await expect(page.getByTestId('selected-asset-version')).toContainText('v1');
- await expect(page.getByLabel('X position',{exact:true})).toHaveValue('2.5');
+ // Read the selected geometry in the metric plan after a full workspace restart.
+ await page.getByRole('button',{name:'2D Plan',exact:true}).click();
+ const selectedBounds=async id=>{
+  const shape=page.locator(`[data-instance-id="${id}"].selected polygon`);
+  await expect(shape).toBeVisible();
+  return shape.evaluate(polygon=>{
+   const box=polygon.getBBox();
+   return {centerX:box.x+box.width/2,width:box.width};
+  });
+ };
+ const tableBounds=await selectedBounds(instance.id);
+ assert.ok(Math.abs(tableBounds.centerX-2.5)<1e-5,JSON.stringify(tableBounds));
+ assert.ok(Math.abs(tableBounds.width-1.6)<1e-5,JSON.stringify(tableBounds));
  await page.getByRole('button',{name:'Reference table',exact:true}).click();
  await expect(page.getByTestId('selected-asset-version')).toContainText('v0');
  await page.getByRole('button',{name:'Zone · Reference work zone',exact:true}).click();
- await expect(page.getByLabel('Region width')).toHaveValue('0.7');
+ const zoneBounds=await selectedBounds(zone.id);
+ assert.ok(Math.abs(zoneBounds.width-.7)<1e-5,JSON.stringify(zoneBounds));
  await expect(page.getByTestId('runtime-freshness')).toContainText('Not live');
  await page.screenshot({path:path.join(evidence,'06-reopened.png'),fullPage:true});
  assert.deepEqual(errors,[]);await stop();
