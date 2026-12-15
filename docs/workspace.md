@@ -5,7 +5,7 @@
 1. Generate projects in Form separately, then import the compiled JSON and any companion STEP files into OpenIndustries.
 2. Select a scene instance. Edit its base XYZ position and rotation, rename it, duplicate it, change visibility, or delete it. Undo/redo retains up to 50 workspace edits. Reset puts that instance at the world origin with zero rotation.
 3. Choose **Animate**. Select the whole instance or a component target. Set a time, edit keyframe position/rotation and whole-instance visibility, and click **Add / update keyframe**. A key at the same time is replaced. Existing key buttons seek to their time; their delete buttons remove them.
-4. Play/pause, scrub, or reset to the base layout. **GIF studio → Authored timeline animation** exports a selected time range (up to 4 seconds), with per-frame instance visibility and instance/component transforms in the review JSON. Ordinary turntables use the currently previewed pose, or base poses when the timeline is reset.
+4. Play/pause, scrub, or reset to the base layout. Export scene JSON to preserve the authored timeline. The GIF studio export panel has been removed; the render library still supports authored-animation export with per-frame visibility and transforms.
 5. Sign in, choose **Save / open scenes**, and save a named cloud scene. **Include cloud geometry** uploads missing asset bundles so another browser can reopen the room. Clear that checkbox for metadata-only saves. Open saved scenes explicitly from the list after refreshing.
 6. **Export scene JSON** produces a portable manifest with bundled geometry and tracks. Import that JSON through the normal file picker to reopen it without cloud services.
 
@@ -66,7 +66,7 @@ The inspector presents labeled overview/source data, severity-tagged validation,
 
 ## Form animation feedback
 
-GIF studio's authored-animation export records the evaluated frame poses. **Send feedback to Form** stores those poses, the animation manifest, source identities, and a user instruction in `.astra/feedback/latest.json`. The local OpenCode command `/form-feedback` consumes that package and calls Form's `form.opencode.update_project` MCP tool. OpenIndustries then reimports the revised compiled project for another animation review. The package is scrubbed for credential-like fields and is not sent to cloud automatically.
+The feedback API accepts evaluated frame poses, the animation manifest, source identities, and a user instruction for `.astra/feedback/latest.json`. Its former **Send feedback to Form** studio control has been removed. The local OpenCode command `/form-feedback` can still consume an existing review package and call Form's `form.opencode.update_project` MCP tool. The package is scrubbed for credential-like fields and is not sent to cloud automatically.
 
 ## CLI room transfer
 

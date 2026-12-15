@@ -1,5 +1,6 @@
 import { sceneTools } from '../server/mcp-scene-contract.mjs';
 import { oiEnv } from '../server/oi-environment.mjs';
+import {openTimeline} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -210,7 +211,7 @@ try {
       await expect(page.locator('.asset').filter({ hasText: 'MISSING' })).toHaveCount(0);
       await expect(page.getByLabel('Width', { exact: true })).toHaveValue('24.384');
       await expect(page.getByLabel('Local draft status')).toHaveText('Link workspace · not autosaved');
-      await page.locator('.asset').nth(1).click(); await page.getByLabel('Keyframe time', { exact: true }).fill('5');
+      await page.locator('.asset').nth(1).click();await openTimeline(page); await page.getByLabel('Keyframe time', { exact: true }).fill('5');
       await expect(page.getByLabel('Keyframe position X', { exact: true })).toHaveValue('-4.2');
       await expect(page.getByLabel('Keyframe position Z', { exact: true })).toHaveValue('-5.3');
       await page.getByRole('button', { name: 'Play animation', exact: true }).click();

@@ -19,7 +19,7 @@
 
 OpenIndustries (OI) is an embeddable spatial SDK and local browser workbench for fabrication shops, manufacturing spaces, laboratories, and embodied-agent applications. OI represents the space and renders live state; [OpenForma](https://github.com/Mapped-Assembly/OpenForma) executes supported machine actions; your agent chooses what to do next from observations and execution receipts.
 
-**Verified package combination:** [open-industries 0.2.0](https://www.npmjs.com/package/open-industries) + [OpenForma 0.4.3](https://pypi.org/project/openforma/0.4.3/). Local rendering and execution need no Supabase account or cloud storage. [Release notes](docs/releases/npm-0.2.0.md) · [Reproducible benchmark](benchmarks/installed-consumer/README.md)
+**Release line:** [open-industries 0.3.0](https://www.npmjs.com/package/open-industries/v/0.3.0) and [OpenForma 0.4.8](https://pypi.org/project/openforma/0.4.8/). Local rendering and execution need no Supabase account or cloud storage. [Release notes](docs/releases/npm-0.3.0.md) · [Historical released-package benchmark](benchmarks/installed-consumer/README.md)
 
 The [Rust scene editor](docs/rust-edit-mode.md) opens at `/`. Choose offline Rust/WASM or a shared FormaRust service. Both support timeline editing and portable project changes. Choose **Saved rooms and project files** for draft recovery, local revisions and cloud links in the same editor.
 
@@ -56,7 +56,7 @@ To make your own layout, open the [saved rooms](http://127.0.0.1:5173/?storage=r
 
 1. Choose **Space brief / local demo**, select a maker, manufacturing, or biofab space, and click **Build space layout**. This creates a preset layout with labeled equipment placeholders and a material-flow animation.
 2. Or choose **Import project** / **Drop files or browse** to open your own Form JSON, STEP model, or saved OpenIndustries scene.
-3. Adjust the room and equipment, then use **Animate**, **GIF studio**, or **Export scene JSON** to inspect and share the result.
+3. Adjust the room and equipment, then use **Animate** or **Export scene JSON** to inspect and share the result.
 
 You can import, edit, animate, and export locally without signing in. Optional cloud features use GitHub sign-in and a configured Supabase backend; the workbench itself runs on your machine.
 
@@ -126,7 +126,7 @@ For example, a robot tending a press needs supported grasp, carry, release, and 
 | Inspect a design | View available components, bill of materials (BOM), validation findings, and source/project metadata. |
 | Author motion | Add position and rotation keyframes for equipment or components, then play or scrub the timeline. |
 | Export a visual review | Render GIFs of a room, a floor section, or a selected asset, with companion JSON recording spatial and animation context. |
-| Reuse equipment | Save geometry and previews in a device asset library and add them to another layout. |
+| Reuse equipment | Import equipment from Forma, STEP, or portable OI projects. |
 | Save and reopen | Export portable scene JSON, restore local drafts, or save named cloud scenes with revision history, comparison, and restore. |
 | Work with agents locally | Use optional Form/MCP workflows to author equipment, create or [atomically mutate saved scene objects](docs/scene-mutations.md) from an external agent, and return animation feedback to Form. |
 
@@ -136,6 +136,10 @@ The public SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`, `sen
 <summary><strong>Equipment authoring, project transfer and robot geometry</strong></summary>
 
 ### Generate and transfer projects in OpenIndustries
+
+The native workbench groups downloads under **Export…**: **Back up workspace** (`.forma.zip`, or `.rust.json` for browser storage), **Share scene** (`.oi.json` for flat imported layouts), and **Export selected equipment** (`.forma.json`). Each option describes its contents. See [workspace backups](docs/native-scene-packages.md).
+
+The saved-room editor retains these project-file actions:
 
 - **Generate Forma project → Build with Form** checks the local Forma installation before enabling generation. Choose **Deterministic demo** for a sample without credentials, or **Live generation** with your server-configured provider and model. The resulting equipment is added to the current room, with its design, BOM, and validation data retained.
 - **Export selected Forma project** downloads the selected equipment as `.forma.json`, using the same Hardware IR shape as Forma's JSON export. Referenced STEP/CAD files remain separate; room placement and animation belong to the OI project.
@@ -190,8 +194,8 @@ The agent decision loop is supplied by your application. A fixed task sequence v
 Use Node.js 22.16 or newer. The released-package benchmark used Python 3.12.
 
 ```bash
-npm install open-industries@0.2.0
-python -m pip install "openforma[control,robot-sim]==0.4.3"
+npm install open-industries@0.3.0
+python -m pip install "openforma[control,robot-sim]==0.4.8"
 ```
 
 Follow the [independent consumer quickstart](benchmarks/installed-consumer/README.md) to load the machine declarations, start the host, build the browser viewer, and run the E2E checks. Add your agent's decision loop using the [control API](docs/sdk/runtime-openforma.md) and [read-only synchronization](docs/sdk/runtime-sync.md). The control guide retains historical pre-release evidence; the consumer quickstart documents the verified released-package setup.
@@ -208,7 +212,7 @@ npm install open-industries
 
 The SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`,
 `sensors`, `runtime`, and `openforma` subpaths. See the
-[0.2.0 release notes](docs/releases/npm-0.2.0.md),
+[0.3.0 release notes](docs/releases/npm-0.3.0.md),
 [scene/assets SDK guide](docs/sdk/scene-assets.md), and
 [viewport lifecycle and synthetic camera captures](docs/sdk/viewport.md).
 The [OpenForma adapter guide](docs/sdk/runtime-openforma.md) covers ownership,
@@ -245,6 +249,8 @@ npm run dev
 
 Open <http://127.0.0.1:5173>. The development command starts both Vite and the local API server. To view the bundled example, open <http://127.0.0.1:5173/?scene=cleanroom>.
 
+The SO-101 launcher is hidden by default while [workspace agent integration](https://github.com/Mapped-Assembly/OpenIndustries/issues/176) is in progress. To show it, append `?agent=so101` to the installed workspace URL or `&agent=so101` to a URL that already has a query string. The launcher requires a connected FormaRust service with the SO-101 example configured. Showing it does not start a session.
+
 Python, provider API keys, and Supabase configuration are optional for local imports, room editing, animation, the device library, and exports.
 
 To serve a production build locally:
@@ -279,7 +285,7 @@ Only public Supabase browser configuration belongs in `VITE_` variables. Provide
 | Option | Where it lives | Best for |
 | --- | --- | --- |
 | Automatic local draft | The current browser/device | Returning to work after a refresh. This is separate from a cloud save. |
-| Device asset library | The current browser/device | Reusing equipment and its GIF previews across layouts. |
+| Existing device asset library | The current browser/device | Stored geometry and previews are retained; the studio/library UI has been removed. |
 | Portable scene JSON | A file you export | Reopening or transferring a scene with its geometry and animation, without cloud services. |
 | Local persistent scenes (MCP) | SQLite metadata/revisions and local geometry files | Local is the default; set `OI_SCENE_TOOLS_ENABLED=true` to enable scene tools; [setup](docs/mcp-scenes.md#local-persistence-without-supabase) and [live browser synchronization](docs/local-scene-sync.md) with explicit commits and [revision conflict recovery](docs/scene-conflicts.md). No cloud credentials needed. |
 | Cloud scene | Your signed-in Supabase account | Saving named scenes across devices. Enable **Include cloud geometry** when saving if the other device needs the models. |

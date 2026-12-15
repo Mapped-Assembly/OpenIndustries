@@ -8,13 +8,14 @@ The existing public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are 
 
 For a local Supabase stack, explicitly enable `[storage]` and `[storage.s3_protocol]` in your local configuration before starting it. Core's default local configuration keeps those services disabled. The integration test can target a separate Supabase project via environment variables.
 
-## Workflow
+## Storage API
 
-1. Import an asset, save it in **GIF studio → Asset library**, and optionally render a preview.
-2. In **Cloud files**, select the local entry and click **Upload cloud copy**. Nothing uploads automatically when signing in or importing.
-3. The upload includes `asset.json` (normalized geometry, retained Form project data with credential fields removed, and optional preview metadata) and `preview.gif` when available. For standalone STEP imports, you can optionally attach the **original STEP file**; its SHA-256 must match the imported source. The file is stored as `source.step`.
-4. On another browser signed into the same account, open the cloud library and **Load cloud asset into room**. Downloads are hash/size-verified before use. GIFs and original STEP attachments can also be explicitly retrieved/downloaded.
-5. **Remove cloud copy** removes that immutable version's files and file metadata. It does not delete local library entries, room instances, or the core asset metadata row. Changed geometry/preview/source attachments create new versions; exact retries reuse the existing version.
+The GIF studio and asset-library panel have been removed from the editor. Existing local and cloud records are retained; `CloudStorage` remains available to the scene repository and programmatic integrations.
+
+1. `upload` accepts an asset/library entry and an optional original STEP file. Nothing uploads automatically when signing in or importing.
+2. Uploads include `asset.json` (normalized geometry and retained Form data with credential fields removed) and `preview.gif` when available. Original STEP bytes must match the imported source digest and are stored as `source.step`.
+3. `load` and `downloadFile` verify hashes and sizes before returning geometry, previews or source files.
+4. `remove` deletes an immutable version's files and metadata, not local library entries, room instances or the core asset row. Changed content creates a new version; exact retries reuse the existing version.
 
 The full original binary STEP is currently attachable for standalone STEP assets. Form geometry and retained compiled data are preserved in the JSON bundle; resolving/uploading additional companion source artifacts belongs to the fuller artifact pipeline (#20). This is not automatic room/animation cloud persistence (#27).
 

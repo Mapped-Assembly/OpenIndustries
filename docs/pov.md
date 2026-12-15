@@ -8,13 +8,15 @@ The scene editor now offers **3D**, **2D Plan**, and **POV** views of the same O
 
 1. Open a workspace in the local web editor and choose **POV** from the viewport control.
 2. Click inside the 3D canvas to focus and capture the mouse (pointer lock).
-3. Move with **W / A / S / D** or the arrow keys. Hold **Shift** to walk faster. Move the mouse to look around.
+3. Move with **W / A / S / D** (forward / strafe left / backward / strafe right). Use the **arrow keys** to look left, right, up, or down. Hold **Shift** to walk faster. You can also move the mouse to look around after clicking the scene.
 4. Press **Esc** to release pointer lock; click the canvas again to reenter mouse-look. Click the center reticle to select equipment while locked.
 5. Choose **Reset POV** to return to an initial spawn, or choose **3D** / **2D Plan** to inspect the same scene from another perspective.
 
 On touch devices, drag within the canvas to look and hold the onscreen movement/turn controls. Controls stop on pointer release, canceled touch, canvas blur, tab visibility loss, or viewport unmount.
 
-POV keeps its view position and angle while switching between views **within the current session**. A room replacement or new scene resets the camera. Saved camera presets, synthetic PNG and GIF export are described in [POV capture](pov-capture.md) (#105). Interactive robot-mounted camera controls remain tracked by [#104](https://github.com/Mapped-Assembly/OpenIndustries/issues/104).
+The top-left FPS overlay reports rendered frames per second, updated twice per second. A still scene in 3D Lite can show **0 FPS** because it only renders when needed.
+
+POV keeps its view position and angle while switching between views **within the current session**. A room replacement or new scene resets the camera. The studio UI has been removed; the underlying preset and rendering APIs are described in [POV capture](pov-capture.md) (#105). Interactive robot-mounted camera controls remain tracked by [#104](https://github.com/Mapped-Assembly/OpenIndustries/issues/104).
 
 ## Geometry and safety limits
 

@@ -1,0 +1,5 @@
+.export-menu-option+.export-menu-option{border-top:1px solid #354638;margin-top:8px;padding-top:8px}
+.export-menu-option button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;font-weight:600}
+.export-menu-option button small{flex:none;font-size:11px;font-weight:400;color:inherit}
+.export-menu-option p{margin:6px 10px 10px;font-size:12px;line-height:1.5;color:#b8c7b5}
+.export-menu-option button:focus-visible{outline:2px solid #c8ef82;outline-offset:2px}

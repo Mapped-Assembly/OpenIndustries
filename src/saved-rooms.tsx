@@ -2,15 +2,12 @@ import {SceneEditor,SceneStorage,usePlayback} from './components/scene-editor';
 import { useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { createPortal,flushSync } from 'react-dom';
 import { ImportService } from './lib/imports';
-import type { Asset,Vec3 } from './lib/scene';
+import type { Vec3 } from './lib/scene';
 import { appendAssets,emptyWorkspace,hydrateManifest,readManifest,type Workspace } from './lib/workspace';
 import { preserveAuthWorkspace,restoreAuthWorkspace } from './lib/auth-workspace';
 import { useUserId } from './lib/use-user';
 import type { RoomDestination,RoomTransitionHandle } from './lib/room-transition';
 import type { SavedScene } from './lib/scene-repository';
-import type { FloorRegion } from './lib/gif';
-import type { GifMetadata } from './lib/gif';
-import { makeAnimationFeedback } from './lib/animation-feedback';
 import { readSamplingPlan, type SamplingRoomPlan } from './lib/cleanroom';
 import { SPACE_BRIEFS, buildSpace, inferSpaceBrief, type SpaceBriefKey } from './lib/space-builder';
 import { AuthControls } from './components/auth-controls';
@@ -29,6 +26,7 @@ import { supabase } from './lib/supabase';
 import { readSceneLink } from './lib/scene-links';
 import { downloadSharedGeometry, openSceneLink, publicSceneClient } from './lib/scene-link-loader';
 import { connectUserClient } from './lib/cloud-session';
+import {storageURL} from './lib/service-connection';
 
 import type {sceneFactory} from '@forma/runtime';
 import {RustProjectSession} from './lib/rust-project-session';
@@ -56,7 +54,6 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
   const stage=useRef<HTMLDivElement>(null);const input=useRef<HTMLInputElement>(null);const folderInput=useRef<HTMLInputElement>(null);
   const oiInput=useRef<HTMLInputElement>(null);
   const [fullscreen,setFullscreen]=useState(false);const[expanded,setExpanded]=useState(false);const[workspaceVisible,setWorkspaceVisible]=useState(false);
-  const [captureOpen,setCaptureOpen]=useState(false);const[captureRegion,setCaptureRegion]=useState<FloorRegion|null>(null);
   const isFullscreen=fullscreen||expanded;const restoreAfterPicker=useRef(false);
   const workspaceSlot=useRef<HTMLDivElement>(null);
   const [workspaceHost]=useState(()=>{const host=document.createElement('div');host.style.display='contents';return host;});
@@ -106,7 +103,7 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
     replace(destination.workspace);
     session.current={...session.current,roomId:destination.roomId,currentScene:destination.scene};
     setRoomId(destination.roomId);acceptSavedScene(destination.scene);
-    setCaptureOpen(false);setCaptureRegion(null);setBusy(false);setError('');setDraftRecovery(null);
+    setBusy(false);setError('');setDraftRecovery(null);
     if(destination.selected!==undefined)setSelected(destination.selected);
     if(destination.message)setStatus(destination.message);
   }
@@ -145,7 +142,7 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
   useEffect(()=>{
     if(!cloudLinkMode)return;
     let active=true;
-    setBusy(true);setError('');setLinkedScene(null);setCurrentScene(null);setCaptureOpen(false);replace(emptyWorkspace());
+    setBusy(true);setError('');setLinkedScene(null);setCurrentScene(null);replace(emptyWorkspace());
     setStatus('Opening scene link…');
     void (async()=>{
       const link=readSceneLink(new URL(location.href))!;
@@ -209,11 +206,6 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
   function openFilePicker(folder=false,oi=false){restoreAfterPicker.current=document.fullscreenElement===stage.current;if(isFullscreen)flushSync(()=>setExpanded(true));(oi?oiInput:folder?folderInput:input).current?.click();}
   function finishFilePicker(){const restore=restoreAfterPicker.current;restoreAfterPicker.current=false;if(!restore)return;if(document.fullscreenElement===stage.current){setExpanded(false);return;}void stage.current?.requestFullscreen?.().then(()=>setExpanded(false)).catch(()=>{});}
   useEffect(()=>{const elements=[input.current,folderInput.current,oiInput.current];if(folderInput.current)folderInput.current.webkitdirectory=true;for(const el of elements)el?.addEventListener('cancel',finishFilePicker);return()=>{for(const el of elements)el?.removeEventListener('cancel',finishFilePicker);};});
-  function addAsset(asset:Asset,cloudVersionId?:string){
-    try { change(appendAssets(latestWorkspace.current,[asset],cloudVersionId)); } catch(e) { setError((e as Error).message);return; }
-    setError('');
-    setSelected(workspace.items.length);setSelectedPart(-1);setTime(null);setPlaying(false);setStatus(`Added ${asset.name} from library`);
-  }
   async function adoptAnonymousDraft(){
     if(!owner)return;
     const account=owner,scope=getScope();
@@ -271,14 +263,6 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
       if(!valid())return;const current=latestWorkspace.current;change(appendAssets(current,next));setSelected(current.items.length);setSelectedPart(-1);setTime(null);setPlaying(false);setStatus(`Form ${request.mode} project imported`);
     }catch(e){if(valid()){setError((e as Error).message);setStatus('Generation failed');}}finally{if(valid())setBusy(false);}
   }
-  async function sendAnimationFeedback(review: GifMetadata, instruction: string) {
-    const scope=getScope();
-    const feedback = makeAnimationFeedback(workspace, review, instruction);
-    const response = await fetch('/api/form/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(feedback) });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error ?? 'Could not send animation feedback.');
-    if(scope===getScope())setStatus(data.message ?? 'Animation feedback saved for Form.');
-  }
   function buildDemoSpace() {
     const result=buildSpace(inferSpaceBrief(spaceRequirements)||spaceKey,spaceRequirements);
     sceneControls.current?.requestSwitch('Build a generated layout',()=>({workspace:result.workspace,scene:null,roomId:crypto.randomUUID(),selected:result.movingIndex,message:`Built ${result.brief.label} layout with ${result.workspace.items.length} Form equipment envelopes. Replace envelopes with Form-authored equipment when ready.`}));
@@ -332,7 +316,7 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
     controls={<div className="rust-connection">
       <SceneStorage value="rooms" disabled={busy} select={next=>{
         if(next==='rooms')return;
-        void flushDraft().then(()=>location.assign(next==='browser'?'/':'/?runtime=rust')).catch(e=>setError(e.message));
+        void flushDraft().then(()=>location.assign(storageURL(next))).catch(e=>setError(e.message));
       }}/>
       <span>Room drafts and named snapshots have separate histories.</span>
     </div>}
@@ -346,9 +330,8 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
         <div className="stage-label"><span className="dot"/> {viewMode==='plan'?'2D PLAN / X-Z':viewMode==='pov'?'FIRST-PERSON POV':viewMode==='mounted'?'ATTACHED CAMERA POV':'PERSPECTIVE VIEW'} <span>METERS</span></div>
         {isFullscreen&&<button className="workspace-toggle" aria-controls="workspace-panel" aria-expanded={workspaceVisible} onClick={()=>setWorkspaceVisible(v=>!v)}>{workspaceVisible?'Hide workspace':'Show workspace'}</button>}
         <button className="fullscreen-toggle" aria-label={isFullscreen?'Exit fullscreen':'Enter fullscreen'} aria-pressed={isFullscreen} onClick={()=>void toggleFullscreen()}>{isFullscreen?'↙ Exit fullscreen':'⛶ Fullscreen'}</button>
-        <button className="capture-launch" aria-expanded={captureOpen} onClick={()=>setCaptureOpen(v=>!v)}>GIF studio</button>
         {viewMode==='3d'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Drag to orbit · Right-drag to pan · Scroll to zoom</div>}
-        {viewMode==='pov'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Click scene for mouse-look · WASD / arrows to move · Shift to move faster · Esc releases mouse</div>}
+        {viewMode==='pov'&&<div className="hint">{time!==null?`ANIMATION ${time.toFixed(2)}s · `:''}Click scene for mouse-look · WASD to move · Arrow keys to look · Shift to move faster · Esc releases mouse</div>}
     </>}
     viewer={{
       workspace: workspace,
@@ -356,7 +339,7 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
       selectedPart: selectedPart,
       time: time,
       focus: focus,
-      region: captureRegion,
+      region: null,
       mode: viewMode==='pov'?'pov':viewMode==='mounted'?'mounted':'orbit',
       profile: renderProfile,
       sceneKey: `${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`,
@@ -382,28 +365,6 @@ export function SavedRooms({create}:{create:Awaited<ReturnType<typeof sceneFacto
       onRigChange: setMountedRig,
       sceneKey: `${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`,
       sceneRevision: currentScene?.revision??localSync.view.loaded??localScene?.revision??null
-    }}
-    capture={{
-      key: `${owner}:${roomId}:${roomOperation.current}`,
-      open: captureOpen,
-      assets: assets,
-      room: workspace.room,
-      selected: selected,
-      close: ()=>setCaptureOpen(false),
-      onRegion: setCaptureRegion,
-      addAsset: addAsset,
-      workspace: workspace,
-      time: time,
-      roomOperation: roomOperation.current,
-      onFeedback: sendAnimationFeedback,
-      cameraSession: cameraSession,
-      sceneKey: `${owner??'guest'}:${currentScene?.id??linkedScene?.id??localScene?.id??roomId}`,
-      sceneRevision: currentScene?.revision??localSync.view.loaded??localScene?.revision??null,
-      viewMode: viewMode,
-      renderProfile: renderProfile,
-      onActivatePov: ()=>{setViewMode('pov');setFocus(n=>n+1);},
-      mountedRig: mountedRig,
-      onActivateMounted: rig=>{setMountedRig(rig);setViewMode('mounted');}
     }}
     timeline={{
       workspace: workspace,

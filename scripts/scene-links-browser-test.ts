@@ -1,4 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
+import {openTimeline} from './workbench-browser-helpers';
 import assert from 'node:assert/strict';
 import { randomUUID, createHash } from 'node:crypto';
 import { chromium, expect, type BrowserContext } from '@playwright/test';
@@ -78,7 +79,7 @@ try{
   await expect(page.getByLabel('Scene link',{exact:true})).toContainText('Linked animation · revision 1');
   await expect(page.locator('.asset')).toContainText('Animated fixture');
   await expect(page.locator('.asset')).not.toContainText('MISSING');
-  await page.locator('.asset').click();await page.getByLabel('Keyframe time',{exact:true}).fill('1');
+  await page.locator('.asset').click();await openTimeline(page);await page.getByLabel('Keyframe time',{exact:true}).fill('1');
   await expect(page.getByLabel('Keyframe position X',{exact:true})).toHaveValue('1');
   await page.getByLabel('Width',{exact:true}).fill('12');
   await page.getByRole('button',{name:'Play animation',exact:true}).click();await expect(page.getByRole('button',{name:'Pause animation',exact:true})).toBeVisible();
@@ -107,7 +108,7 @@ try{
   }
   // A clean browser receives both the saved geometry and the same authored motion.
   const fresh=await context();const copied=await fresh.newPage();await copied.goto(new URL(share.url,base).href);
-  await expect(copied.getByLabel('Scene link',{exact:true})).toContainText('revision 1');await copied.locator('.asset').click();await copied.getByLabel('Keyframe time',{exact:true}).fill('1');
+  await expect(copied.getByLabel('Scene link',{exact:true})).toContainText('revision 1');await copied.locator('.asset').click();await openTimeline(copied);await copied.getByLabel('Keyframe time',{exact:true}).fill('1');
   await expect(copied.getByLabel('Keyframe position X',{exact:true})).toHaveValue('1');
   await mkdir('test-results',{recursive:true});await copied.screenshot({path:'test-results/scene-link.png',fullPage:true});
   const signed=await context(owner);const privatePage=await signed.newPage();await privatePage.goto(new URL(saved.head_url,base).href);
