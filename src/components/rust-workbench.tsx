@@ -2,6 +2,7 @@ import {AgentSession} from "./agent-session";
 import {rememberServiceConnection, storageURL, validServiceEndpoint, type InstalledWorkspace} from '../lib/service-connection';
 import {ItemMembership} from "./item-membership";
 import {SceneEditor,SceneStorage,usePlayback} from './scene-editor';
+import {ExportMenu} from './export-menu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RustClient, RustError, renderScene, loadSceneGeometry, moveInPlan, resizeHandle, resizeInPlan,
   type Command, type Pose, type RustScene, type RustCapabilities, type Target } from '../lib/rust-scene';
@@ -291,18 +292,37 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
     <RustWorkspaceImport offline={offline} disabled={busy||readOnly||!!draft||!!pending} create={load=>void connect(undefined,false,false,load)} progress={setStatus}/>
     <div className="rust-toolbar">
       <button onClick={()=>void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(e=>setError(e.message))}>Fullscreen</button>
-      {session.current?.client instanceof OfflineRustScene&&<button disabled={!scene||!!draft||!!pending||!!geometryError} onClick={()=>downloadProject(JSON.stringify(scene),scene!.id+'.rust.json')}>Download offline snapshot</button>}
-      <button type="button" disabled={!(session.current?.client instanceof RustClient)||!connected||busy||!!draft||!!pending||!!geometryError} onClick={()=>void exportNativePackage()}>Export native package</button>
+      <ExportMenu actions={[
+        session.current?.client instanceof OfflineRustScene?{
+          label:'Back up workspace',format:'.rust.json',
+          description:'Save this browser workspace as an offline snapshot, including hierarchy and work zones.',
+          disabled:!scene||!!draft||!!pending||!!geometryError,
+          run:()=>downloadProject(JSON.stringify(scene),scene!.id+'.rust.json'),
+        }:{
+          label:'Back up workspace',format:'.forma.zip',
+          description:'Native scene with hierarchy, work zones, exact asset versions and attached files. Restore into an empty service workspace.',
+          disabled:!(session.current?.client instanceof RustClient)||!connected||busy||!!draft||!!pending||!!geometryError,
+          run:()=>void exportNativePackage(),
+        },
+        {
+          label:'Share scene',format:'.oi.json',
+          description:portable?'Portable room layout and displayed geometry. Opens in OI without signing in.':'Available for flat imported scenes. Use a workspace backup for hierarchy, work zones or versioned assets.',
+          disabled:!portable||!!draft||!!pending||!!geometryError,
+          run:()=>{try{downloadProject(oiProjectJSON(projection!.workspace),projectFilename(scene!.id,'oi'));}catch(e){setError((e as Error).message);}},
+        },
+        {
+          label:'Export selected equipment',format:'.forma.json',
+          description:projection?.workspace.items[selected]?.asset.formProject?'Selected equipment design and BOM for Forma. Referenced CAD files stay separate.':'Select equipment with a Forma source design to export its design and BOM.',
+          disabled:!projection?.workspace.items[selected]?.asset.formProject,
+          run:()=>{
+            const asset=projection!.workspace.items[selected].asset;
+            try{downloadProject(formaProjectJSON(asset),projectFilename(asset.name,'forma'));}catch(e){setError((e as Error).message);}
+          },
+        },
+      ]}/>
       <label title="Import into an empty shared service workspace. The scene ID, revisions and pinned assets are preserved.">Import native package<input aria-label="Import native package" type="file" accept=".forma.zip,.zip" disabled={offline||busy||readOnly} onChange={e=>{
         const file=e.target.files?.[0];e.target.value='';if(file)void connect(undefined,false,false,undefined,file);
       }}/></label>
-      <button disabled={!portable||!!draft||!!pending||!!geometryError} title="Portable OI supports flat imported scenes. Use Save scene for Rust hierarchy, regions, bindings or versioned assets." onClick={()=>{
-        try{downloadProject(oiProjectJSON(projection!.workspace),projectFilename(scene!.id,'oi'));}catch(e){setError((e as Error).message);}
-      }}>Export OI project</button>
-      <button disabled={!projection?.workspace.items[selected]?.asset.formProject} onClick={()=>{
-        const asset=projection!.workspace.items[selected].asset;
-        try{downloadProject(formaProjectJSON(asset),projectFilename(asset.name,'forma'));}catch(e){setError((e as Error).message);}
-      }}>Export Forma project</button>
       <button disabled={!connected||readOnly||busy||!!pending} aria-pressed={edit} onClick={()=>{setEdit(v=>!v);setDraft(null);}}>Edit mode</button>
       <label><input type="checkbox" checked={readOnly} onChange={e=>{setReadOnly(e.target.checked);setDraft(null);setEdit(false);}}/>Read-only session</label>
       <button disabled={!writable||!caps?.operations.includes('create_region')||!!draft} onClick={createRegion}>New work zone</button>
