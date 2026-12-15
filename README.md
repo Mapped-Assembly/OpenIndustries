@@ -249,6 +249,8 @@ npm run dev
 
 Open <http://127.0.0.1:5173>. The development command starts both Vite and the local API server. To view the bundled example, open <http://127.0.0.1:5173/?scene=cleanroom>.
 
+The SO-101 launcher is hidden by default while [workspace agent integration](https://github.com/Mapped-Assembly/OpenIndustries/issues/176) is in progress. To show it, append `?agent=so101` to the installed workspace URL or `&agent=so101` to a URL that already has a query string. The launcher requires a connected FormaRust service with the SO-101 example configured. Showing it does not start a session.
+
 Python, provider API keys, and Supabase configuration are optional for local imports, room editing, animation, the device library, and exports.
 
 To serve a production build locally:
