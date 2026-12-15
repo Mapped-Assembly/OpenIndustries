@@ -19,7 +19,7 @@
 
 OpenIndustries (OI) is an embeddable spatial SDK and local browser workbench for fabrication shops, manufacturing spaces, laboratories, and embodied-agent applications. OI represents the space and renders live state; [OpenForma](https://github.com/Mapped-Assembly/OpenForma) executes supported machine actions; your agent chooses what to do next from observations and execution receipts.
 
-**Verified package combination:** [open-industries 0.2.0](https://www.npmjs.com/package/open-industries) + [OpenForma 0.4.3](https://pypi.org/project/openforma/0.4.3/). Local rendering and execution need no Supabase account or cloud storage. [Release notes](docs/releases/npm-0.2.0.md) · [Reproducible benchmark](benchmarks/installed-consumer/README.md)
+**Release line:** [open-industries 0.3.0](https://www.npmjs.com/package/open-industries/v/0.3.0) and [OpenForma 0.4.8](https://pypi.org/project/openforma/0.4.8/). Local rendering and execution need no Supabase account or cloud storage. [Release notes](docs/releases/npm-0.3.0.md) · [Historical released-package benchmark](benchmarks/installed-consumer/README.md)
 
 The [Rust scene editor](docs/rust-edit-mode.md) opens at `/`. Choose offline Rust/WASM or a shared FormaRust service. Both support timeline editing and portable project changes. Choose **Saved rooms and project files** for draft recovery, local revisions and cloud links in the same editor.
 
@@ -194,8 +194,8 @@ The agent decision loop is supplied by your application. A fixed task sequence v
 Use Node.js 22.16 or newer. The released-package benchmark used Python 3.12.
 
 ```bash
-npm install open-industries@0.2.0
-python -m pip install "openforma[control,robot-sim]==0.4.3"
+npm install open-industries@0.3.0
+python -m pip install "openforma[control,robot-sim]==0.4.8"
 ```
 
 Follow the [independent consumer quickstart](benchmarks/installed-consumer/README.md) to load the machine declarations, start the host, build the browser viewer, and run the E2E checks. Add your agent's decision loop using the [control API](docs/sdk/runtime-openforma.md) and [read-only synchronization](docs/sdk/runtime-sync.md). The control guide retains historical pre-release evidence; the consumer quickstart documents the verified released-package setup.
@@ -212,7 +212,7 @@ npm install open-industries
 
 The SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`,
 `sensors`, `runtime`, and `openforma` subpaths. See the
-[0.2.0 release notes](docs/releases/npm-0.2.0.md),
+[0.3.0 release notes](docs/releases/npm-0.3.0.md),
 [scene/assets SDK guide](docs/sdk/scene-assets.md), and
 [viewport lifecycle and synthetic camera captures](docs/sdk/viewport.md).
 The [OpenForma adapter guide](docs/sdk/runtime-openforma.md) covers ownership,
