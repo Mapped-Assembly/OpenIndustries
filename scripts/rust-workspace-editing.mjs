@@ -10,7 +10,7 @@ export async function checkWorkspaceEditing(page,base){
   await button('Apply').click();await revision(1);
   await button('Undo').click();await revision(2);
   await button('Redo').click();await revision(3);
-  const document=await downloadJSON(page,'Export OI project');
+  const document=await downloadJSON(page,'Share scene');
   expect(document.instances).toHaveLength(1);
   expect(document.instances[0].rotation[1]).toBe(35);
   await button('New work zone').click();

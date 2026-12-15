@@ -1,0 +1,104 @@
+.rust-toolbar,.scene-fields,.tool-group,.read-only,.autosave,.scene-status {
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.rust-toolbar {
+  padding:7px 16px;
+  border-bottom:1px solid #354638;
+  background:#131d19;
+  font-size:13px;
+  white-space:nowrap;
+}
+.rust-toolbar :where(button:not(.export-menu-option button,.rust-transfer button)),.read-only {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:36px;
+  padding:0 9px;
+  border:1px solid transparent;
+  color:#d8e4dc;
+  background:transparent;
+  font-weight:500;
+  border-radius:6px;
+}
+.rust-toolbar :is(button:enabled:hover,button[aria-expanded=true],.read-only:hover) {
+  background:#293b31;
+  color:#c8ef82;
+  border-color:#435846;
+}
+.rust-toolbar :is(button[aria-pressed=true],button.apply-edit){
+  color:#18221b;
+  background:#c8ef82;
+}
+.rust-toolbar button:disabled{cursor:not-allowed;opacity:.45}
+.rust-toolbar :focus-visible{outline:2px solid #c8ef82;outline-offset:1px}
+.rust-toolbar svg{flex:none}
+.rust-toolbar .tool-chevron{color:#95ae9e}
+.tool-group{border-left:1px solid #39493f;padding-left:10px;margin-left:6px}
+.tool-group.view-tools{margin-left:auto}
+.scene-fields{min-width:0;gap:6px}
+.scene-fields label{min-width:0;margin:0}
+.scene-fields :is(input,select){height:34px;margin:0;font-size:12px;text-overflow:ellipsis}
+.rust-toolbar>.scene-fields label{width:clamp(104px,9vw,174px)}
+.rust-toolbar>.scene-fields label:first-child{width:188px}
+.rust-toolbar>.scene-fields label:has([aria-label="Rust endpoint"]){width:166px}
+.rust-toolbar>.scene-fields label>span,.tool-group .menu-text{
+  position:absolute;
+  width:1px;height:1px;
+  clip-path:inset(50%);overflow:hidden;
+}
+.read-only,.autosave{margin:0;font-size:12px;color:#acbfaf;gap:6px}
+.read-only input{width:15px;height:15px;accent-color:#c8ef82;margin:0}
+.autosave{padding:0 7px}
+.scene-status{gap:4px 10px;flex-wrap:wrap}
+.scene-status .online{color:#c8ef82}
+.scene-status .online:before{content:'';display:inline-block;width:6px;height:6px;border-radius:100%;background:currentColor;margin-right:6px;vertical-align:middle}
+.endpoint-hint{display:block;font-size:12px;padding:6px 16px;white-space:normal}
+.toolbar-popover {
+  position:fixed;inset:auto;margin:0;
+  width:min(360px,calc(100vw - 16px));
+  padding:8px;overflow:auto;overscroll-behavior:contain;white-space:normal;
+  border:1px solid #53654c;border-radius:9px;background:#141d19;color:#e1eadf;
+  box-shadow:0 12px 32px #0008;
+}
+.toolbar-popover .scene-fields,.more-tools:popover-open,.rust-transfer fieldset,.import-menu:popover-open {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px;
+}
+.toolbar-popover .scene-fields{padding:4px}
+.toolbar-popover .scene-fields :is(input,select){margin-top:4px}
+.toolbar-popover label{margin:0;font-size:13px}
+.rust-toolbar .toolbar-popover:is(.more-tools,:has(.scene-fields)) :is(button,.read-only){justify-content:start;width:100%}
+.more-tools{width:min(224px,calc(100vw - 16px))}
+.rust-transfer{border-top:1px solid #354638;padding-top:12px}
+.rust-transfer summary{cursor:pointer;color:#c8ef82}
+.rust-transfer fieldset{border:none;padding:0;margin:0;min-width:0}
+.rust-transfer input[type=file],.import-menu input[type=file]{width:100%}
+.scene-trigger{min-width:50px;max-width:210px;flex:1}
+.scene-caption{overflow:hidden;text-overflow:ellipsis}
+/* Keep Import, Export and Edit labelled until only icons fit. */
+@media (max-width:1659px){
+  .rust-toolbar>button .tool-text,.rust-toolbar>.scene-fields .tool-text,.tool-chevron,
+  .tool-group>button:not([aria-pressed],[popovertarget]) .tool-text{display:none}
+  .rust-toolbar{gap:2px;padding-inline:8px}
+  .tool-group{gap:2px;padding-left:5px;margin-left:3px}
+}
+@media (min-width:1410px) and (max-width:1659px){
+  .rust-toolbar:not(:has(.apply-edit)) :is(.scene-fields,button[aria-label="Save scene"]) .tool-text{display:inline}
+}
+@media (max-width:879px), (min-width:1160px) and (max-width:1299px){
+  .tool-group>button .tool-text{display:none}
+}
+@media (max-width:749px){
+  .rust-toolbar .autosave{display:none}
+}
+@media (max-width:659px){
+  .rust-toolbar{padding:5px 6px;gap:1px}
+  .rust-toolbar :where(button:not(.export-menu-option button,.rust-transfer button)){min-height:40px;padding-inline:8px}
+  .rust-toolbar .scene-trigger{margin-right:auto}
+  .rust-toolbar .tool-group{border:0;margin:0;padding:0;gap:1px}
+}
+@media (max-width:380px){
+  .rust-toolbar :where(button:not(.export-menu-option button,.rust-transfer button)){padding-inline:6px}
+}

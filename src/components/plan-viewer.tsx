@@ -37,7 +37,7 @@ export function PlanViewer({ workspace, selected, selectedInstances, time, readO
   const pointer = useRef<Gesture | null>(null);
   const resizing = useRef(false);
   const cancelGesture=useRef(onCancelGesture);cancelGesture.current=onCancelGesture;
-  useEffect(()=>{const cancel=(event:KeyboardEvent)=>{if(event.key==='Escape'){pointer.current=null;resizing.current=false;setPreview(null);cancelGesture.current?.();}};window.addEventListener('keydown',cancel);return()=>window.removeEventListener('keydown',cancel);},[]);
+  useEffect(()=>{const cancel=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!document.querySelector(':popover-open')){pointer.current=null;resizing.current=false;setPreview(null);cancelGesture.current?.();}};window.addEventListener('keydown',cancel);return()=>window.removeEventListener('keydown',cancel);},[]);
   useEffect(()=>{if(readOnly){pointer.current=null;resizing.current=false;setPreview(null);}},[readOnly]);
   const gridId = useId().replace(/:/g, '-');
   const [size, setSize] = useState({ width: 900, height: 600 });

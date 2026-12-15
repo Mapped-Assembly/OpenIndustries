@@ -1,6 +1,8 @@
 # Native scene package transfer
 
-**Export native package** transfers the current authoritative Rust scene as `.forma.zip`, including its exact registered STEP/STL asset versions and attached manufacturing files. It remains available for native regions, hierarchy and filesystem-versioned assets, unlike the older **Export OI project** action. Dirty previews, unresolved geometry and pending commands block export; a concurrent revision change is rejected by the service.
+**Export… → Back up workspace** transfers the current authoritative Rust scene as `.forma.zip`, including its exact registered STEP/STL asset versions and attached manufacturing files. It remains available for native regions, hierarchy and filesystem-versioned assets, unlike **Export… → Share scene** (`.oi.json`). Dirty previews, unresolved geometry and pending commands block export; a concurrent revision change is rejected by the service.
+
+In browser storage, **Back up workspace** downloads an offline `.rust.json` snapshot instead. **Export selected equipment** downloads the selected Forma design as `.forma.json`; referenced CAD files remain separate. Each export option shows its format and scope in the menu.
 
 **Import native package** uploads the ZIP directly to FormaRust and opens the returned scene ID. It requires a fresh shared service workspace with no scenes, jobs or assets. It preserves the package ID and revisions rather than merging or renaming content. Existing workspaces are rejected; files are never substituted by a newer asset version. Offline Rust/WASM package transfer is not implemented.
 

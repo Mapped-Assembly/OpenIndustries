@@ -43,7 +43,7 @@ instance, new scene database, or source-format migration is required.
   viewport. Local head scene edits remain drafts until explicitly committed.
   Switching view mode never commits anything.
 - **Export SVG** downloads an image of the current view. For a complete editable
-  scene, use the existing **Export OI project** action instead.
+  scene, use **Export… → Share scene** in the native workbench (**Export OI project** in saved rooms).
 
 ## Verification
 

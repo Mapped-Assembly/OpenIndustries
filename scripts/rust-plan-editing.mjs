@@ -20,6 +20,7 @@ export async function movePlan(page,id,dx,dz){
 }
 
 export async function downloadJSON(page,name){
+  if(name==='Back up workspace'||name==='Share scene')await page.getByRole('button',{name:'Export…',exact:true}).click();
   const pending=page.waitForEvent('download');
   await page.getByRole('button',{name,exact:true}).click();
   return JSON.parse(await readFile(await (await pending).path(),'utf8'));

@@ -137,6 +137,10 @@ The public SDK exposes typed ESM `scene`, `assets`, `space-ir`, `renderer`, `sen
 
 ### Generate and transfer projects in OpenIndustries
 
+The native workbench groups downloads under **Export…**: **Back up workspace** (`.forma.zip`, or `.rust.json` for browser storage), **Share scene** (`.oi.json` for flat imported layouts), and **Export selected equipment** (`.forma.json`). Each option describes its contents. See [workspace backups](docs/native-scene-packages.md).
+
+The saved-room editor retains these project-file actions:
+
 - **Generate Forma project → Build with Form** checks the local Forma installation before enabling generation. Choose **Deterministic demo** for a sample without credentials, or **Live generation** with your server-configured provider and model. The resulting equipment is added to the current room, with its design, BOM, and validation data retained.
 - **Export selected Forma project** downloads the selected equipment as `.forma.json`, using the same Hardware IR shape as Forma's JSON export. Referenced STEP/CAD files remain separate; room placement and animation belong to the OI project.
 - **Export OI project** downloads a portable `.oi.json` containing the room, available equipment geometry, instance names/transforms/visibility, retained Forma design data, and animation. **Import OI project** opens it on a fresh browser without an account. Unsaved room changes are protected by the existing save/discard/cancel prompt.
@@ -244,6 +248,8 @@ npm run dev
 ```
 
 Open <http://127.0.0.1:5173>. The development command starts both Vite and the local API server. To view the bundled example, open <http://127.0.0.1:5173/?scene=cleanroom>.
+
+The SO-101 launcher is hidden by default while [workspace agent integration](https://github.com/Mapped-Assembly/OpenIndustries/issues/176) is in progress. To show it, append `?agent=so101` to the installed workspace URL or `&agent=so101` to a URL that already has a query string. The launcher requires a connected FormaRust service with the SO-101 example configured. Showing it does not start a session.
 
 Python, provider API keys, and Supabase configuration are optional for local imports, room editing, animation, the device library, and exports.
 
