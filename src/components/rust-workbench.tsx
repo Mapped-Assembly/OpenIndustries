@@ -35,12 +35,15 @@ import { portableDocument } from '../lib/rust-workspace-import';
 type Draft = {scene:RustScene;action:Record<string,unknown>;revision:number};
 /** Connect the shared editor to offline snapshots or a FormaRust service. */
 export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
-  const demoEnabled=new URLSearchParams(location.search).get('demo')==='1';
+  const query=new URLSearchParams(location.search);
+  const demoEnabled=query.get('demo')==='1';
+  // Temporary opt-in while workspace agent controls are integrated in #176.
+  const showAgent=query.get('agent')==='so101';
   const [demo,setDemo]=useState<DemoObservation|null>(null);
-  const [offline,setOffline]=useState(new URLSearchParams(location.search).get('storage')==='browser'||(!installed&&!location.search&&!demoEnabled));
+  const [offline,setOffline]=useState(query.get('storage')==='browser'||(!installed&&!location.search&&!demoEnabled));
   const [savedIds,setSavedIds]=useState<string[]>([]);
-  const [endpoint,setEndpoint]=useState(installed?.endpoint??new URLSearchParams(location.search).get('endpoint')??'');
-  const [sceneId,setSceneId]=useState(installed?.scene_id??new URLSearchParams(location.search).get('scene')??'room-table');
+  const [endpoint,setEndpoint]=useState(installed?.endpoint??query.get('endpoint')??'');
+  const [sceneId,setSceneId]=useState(installed?.scene_id??query.get('scene')??'room-table');
   const serviceClient=useMemo(()=>validServiceEndpoint(endpoint)?new RustClient(endpoint,installed?.workspace_id):undefined,[endpoint,installed?.workspace_id]);
   const [scene,setScene]=useState<RustScene|null>(null),[caps,setCaps]=useState<RustCapabilities|null>(null);
   useEffect(()=>{
@@ -301,7 +304,7 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
     <button title="Fullscreen" aria-label="Fullscreen" onClick={()=>void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(e=>setError(e.message))}><Maximize size={17}/><span className="menu-text">Fullscreen</span></button>
   </>;
   return <SceneEditor
-    header={(installed||!offline)&&<AgentSession key={endpoint} client={serviceClient}/>}
+    header={showAgent&&!offline&&<AgentSession key={endpoint} client={serviceClient}/>}
     mode={mode} setMode={setMode} profile={profile} setProfile={setProfile}
     controls={<>
     <div className="rust-toolbar" role="group" aria-label="Workspace controls">
@@ -356,7 +359,7 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
       </div>
       {mobile?<ToolbarPopover label="More actions" icon={Ellipsis} group="More actions" className="more-tools">{editing}{view}</ToolbarPopover>:<div className="tool-group view-tools">{view}</div>}
     </div>
-      {!installed&&!offline&&!validServiceEndpoint(endpoint)&&<small className="endpoint-hint" role="status">Enter the service endpoint, including its port, from the workspace launcher to enable the SO-101 agent.</small>}
+      {showAgent&&!installed&&!offline&&!validServiceEndpoint(endpoint)&&<small className="endpoint-hint" role="status">Enter the service endpoint, including its port, from the workspace launcher to enable the SO-101 agent.</small>}
     {geometryError&&<div role="alert" className="rust-alert">{geometryError}<button disabled={busy} onClick={()=>void refresh(true)}>Retry geometry loading</button></div>}
     {error&&<div role="alert" className="rust-alert">{error}</div>}
     {pending&&<div className="rust-alert"><button disabled={busy||readOnly||!caps?.edits_enabled||!caps.operations.includes(String(pending.action.operation))} onClick={()=>void submit(pending.action,pending.expected_scene_revision,pending)}>Retry exact command</button></div>}

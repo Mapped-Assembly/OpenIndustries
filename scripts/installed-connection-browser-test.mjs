@@ -88,9 +88,12 @@ try {
     await expect(target.getByText('Connected', {exact:true})).toBeVisible({timeout:30000});
     await expect(target.getByRole('textbox', {name:'Rust endpoint'})).toHaveCount(0);
     await expect(target.getByRole('button', {name:'Connect', exact:true})).toHaveCount(0);
-    await expect(target.getByRole('button', {name:'SO-101 agent', exact:true})).toBeEnabled();
+    const agent = target.getByRole('button', {name:'SO-101 agent', exact:true});
+    if (new URL(target.url()).searchParams.get('agent') === 'so101') await expect(agent).toBeEnabled();
+    else await expect(agent).toHaveCount(0);
   }
   async function agentReady(target = page) {
+    await expect(target.getByRole('button', {name:'SO-101 agent', exact:true})).toBeEnabled();
     await target.getByRole('button', {name:'SO-101 agent', exact:true}).click();
     const dialog = target.locator('dialog.agent-session');
     await expect(dialog.getByRole('status')).toHaveText('Ready', {timeout:30000});
@@ -98,13 +101,16 @@ try {
     await expect(dialog.getByRole('button', {name:'Start session', exact:true})).toBeDisabled();
     await dialog.getByRole('button', {name:'Close', exact:true}).click();
   }
+  const agentURL = ready.url + '?agent=so101';
   await page.goto(ready.url);
   await connected();
-  await agentReady();
   await page.reload();
   await connected();
+  await page.goto(agentURL);
+  await connected();
+  await agentReady();
   // Explicit stale launcher parameters cannot override the current workspace's own service.
-  await page.goto(ready.url + '?endpoint=http://127.0.0.1:1&scene=stale&connect=0');
+  await page.goto(agentURL + '&endpoint=http://127.0.0.1:1&scene=stale&connect=0');
   await connected();
   await agentReady();
   await page.goto(ready.url);
@@ -117,6 +123,9 @@ try {
   await expect(page.getByRole('combobox', {name:'Scene storage'})).toHaveValue('browser');
   await page.getByRole('combobox', {name:'Scene storage'}).selectOption('service');
   await connected();
+  await page.screenshot({path:path.join(evidence, 'bare-url-connected.png')});
+  await page.goto(agentURL);
+  await connected();
   // Editor-only read-only state must not disable the independent simulation viewer.
   await page.getByRole('checkbox', {name:'Read-only session'}).check();
   await expect(page.getByRole('button', {name:'Edit mode', exact:true})).toBeDisabled();
@@ -125,9 +134,10 @@ try {
   const fresh = await context.newPage();
   await fresh.goto(ready.url);
   await connected(fresh);
+  await fresh.goto(agentURL);
+  await connected(fresh);
   await agentReady(fresh);
   await fresh.close();
-  await page.screenshot({path:path.join(evidence, 'bare-url-connected.png')});
   // Preserve one concrete scene revision across a real graceful restart.
   await page.getByRole('button', {name:'Edit mode', exact:true}).click();
   await page.getByRole('button', {name:'New work zone', exact:true}).click();
@@ -141,8 +151,10 @@ try {
   await page.goto(initial.url);
   await connected();
   await expect(page.getByTestId('rust-revision')).toHaveText('Revision 1');
-  await agentReady();
   await page.screenshot({path:path.join(evidence, 'same-url-after-restart.png')});
+  await page.goto(agentURL);
+  await connected();
+  await agentReady();
   await page.setViewportSize({width:390,height:844});
   await agentReady();
   await page.screenshot({path:path.join(evidence, 'mobile-connected.png')});

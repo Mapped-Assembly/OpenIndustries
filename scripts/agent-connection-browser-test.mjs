@@ -63,6 +63,11 @@ try {
   await page.goto(origin + '/?runtime=rust');
   const agent = page.getByRole('button', {name:'SO-101 agent', exact:true});
   const endpointInput = page.getByRole('textbox', {name:'Rust endpoint'});
+  await expect(endpointInput).toHaveValue('');
+  await expect(agent).toHaveCount(0);
+  await expect(page.getByText('to enable the SO-101 agent')).toHaveCount(0);
+  const agentURL = origin + '/?runtime=rust&agent=so101';
+  await page.goto(agentURL);
   await expect(agent).toBeDisabled();
   await expect(endpointInput).toHaveValue('');
   await expect(page.getByText('Enter the service endpoint, including its port, from the workspace launcher')).toBeVisible();
@@ -85,11 +90,13 @@ try {
   await expect(endpointInput).toHaveValue(endpoint);
   await expect(page.getByRole('textbox', {name:'Rust scene ID'})).toHaveValue('connection-check');
 
+  await expect(agent).toBeEnabled();
+
   // Standalone OI has no hidden tab cache; the URL is its explicit configuration.
-  await page.goto(origin + '/?runtime=rust');
+  await page.goto(agentURL);
   await expect(endpointInput).toHaveValue('');
   await expect(agent).toBeDisabled();
-  await page.goto(origin + '/?runtime=rust&endpoint=' + encodeURIComponent('http://127.0.0.1:'));
+  await page.goto(agentURL + '&endpoint=' + encodeURIComponent('http://127.0.0.1:'));
   await expect(endpointInput).toHaveValue('http://127.0.0.1:');
   await expect(agent).toBeDisabled();
   await endpointInput.fill(endpoint);
@@ -122,6 +129,7 @@ try {
   await denied.goto(origin + '/?runtime=rust&endpoint=' + encodeURIComponent(endpoint) + '&scene=connection-check');
   await denied.getByRole('button', {name:'Connect', exact:true}).click();
   await expect(denied.getByText('Connected', {exact:true})).toBeVisible();
+  await expect(denied.getByRole('button', {name:'SO-101 agent', exact:true})).toHaveCount(0);
   await denied.reload();
   await expect(denied.getByRole('textbox', {name:'Rust endpoint'})).toHaveValue(endpoint);
   await denied.close();

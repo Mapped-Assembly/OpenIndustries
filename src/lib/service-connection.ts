@@ -48,6 +48,7 @@ export function storageURL(storage: 'rooms' | 'browser' | 'service'): string {
   if (storage === 'service') url.searchParams.set('runtime', 'rust');
   else url.searchParams.set('storage', storage);
   const query = new URLSearchParams(location.search);
+  if (query.get('agent') === 'so101') url.searchParams.set('agent', 'so101');
   const endpoint = query.get('endpoint') ?? '';
   if (validServiceEndpoint(endpoint)) {
     url.searchParams.set('endpoint', endpoint);
