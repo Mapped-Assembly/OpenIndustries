@@ -18,12 +18,8 @@ export async function checkWorkspaceMigration(browser,origin,endpoint,request,fi
     await page.getByRole('button',{name:'Export OI project'}).click();
     const exported=JSON.parse(await readFile(await (await download).path(),'utf8'));
     expect(exported.instances.map(i=>i.id)).toEqual(imported.instances.map(i=>i.id));
-    await page.getByRole('button',{name:'GIF studio',exact:true}).click();
-    await page.getByLabel('GIF resolution').selectOption('320');
-    await page.locator('.capture-panel').getByLabel('Duration').selectOption('2');
-    await page.getByRole('button',{name:'Render GIF',exact:true}).click();
-    await expect(page.getByText('Download GIF',{exact:true})).toBeVisible({timeout:90000});
-    await page.getByLabel('Close GIF studio').click();
+    await expect(page.getByRole('button',{name:'GIF studio',exact:true})).toHaveCount(0);
+    await expect(page.locator('.capture-panel')).toHaveCount(0);
     await page.evaluate(async manifest=>{
       const {hydrateManifest,readManifest}=await import('/src/lib/workspace.ts');
       const {saveWorkspaceDraft}=await import('/src/lib/workspace-draft.ts');

@@ -1,4 +1,5 @@
 import { oiEnv } from '../server/oi-environment.mjs';
+import {withRenderPage} from './lib/render-browser-harness.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -54,19 +55,20 @@ try{
   await timeline.getByLabel('Keyframe time',{exact:true}).fill('0');await timeline.getByRole('button',{name:'Add / update keyframe'}).click();
   await timeline.getByLabel('Keyframe time',{exact:true}).fill('2');await timeline.getByLabel('Keyframe position Y',{exact:true}).fill('.4');await timeline.getByRole('button',{name:'Add / update keyframe'}).click();
   await timeline.getByRole('button',{name:'Reset to base layout'}).click();
-  await page.getByRole('button',{name:'GIF studio',exact:true}).click();
-  const studio=page.getByRole('region',{name:'GIF studio',exact:true});
-  await studio.getByLabel('GIF resolution').selectOption('320');await studio.getByLabel('Duration').selectOption('2');await studio.getByLabel('Preview motion').selectOption('animation');
-  await studio.getByLabel('Animation export start').fill('0');await studio.getByLabel('Animation export end').fill('2');
-  await studio.getByRole('button',{name:'Render GIF',exact:true}).click();
-  await expect(studio.getByRole('status',{name:'GIF export status'})).toContainText('GIF ready',{timeout:90000});
-  const metadata=JSON.parse((await downloaded(page,()=>studio.getByRole('link',{name:'Download review metadata'}).click())).toString());
+  await expect(page.getByRole('button',{name:'GIF studio',exact:true})).toHaveCount(0);
+  const exported=await downloaded(page,()=>page.getByRole('button',{name:'Export scene JSON'}).click());const manifest=JSON.parse(exported.toString());assert.equal(manifest.animation.tracks.length,2);assert.equal(manifest.instances[0].position[0],2);
+  const rendered=await withRenderPage(browser,renderPage=>renderPage.evaluate(async document=>{
+    const {hydrateManifest,readManifest}=await import('/src/lib/workspace.ts');
+    const {renderGif}=await import('/src/lib/gif.ts');
+    const workspace=hydrateManifest(readManifest(document),[]);
+    const result=await renderGif(workspace.items.map(i=>i.asset),workspace.room,{scope:'room',assetIndex:0,motion:'animation',size:320,duration:2,fps:10,rangeStart:0,rangeEnd:2},new AbortController().signal,()=>{},workspace);
+    return {metadata:result.metadata,bytes:Array.from(new Uint8Array(await result.blob.arrayBuffer()))};
+  },manifest));
+  const metadata=rendered.metadata;
   assert.equal(metadata.motion,'animation');assert.equal(metadata.frameCount,20);assert.equal(metadata.frames[10].time,1);assert.equal(metadata.frames[10].instances[0].position[0],3);
   const partPose=Object.values(metadata.frames[10].instances[0].parts)[0] as any;assert.equal(partPose.position[1],.2);
-  const bytes=await downloaded(page,()=>studio.getByRole('link',{name:'Download GIF',exact:true}).click());const gif=new GifReader(bytes);assert.equal(gif.numFrames(),20);
+  const gif=new GifReader(Buffer.from(rendered.bytes));assert.equal(gif.numFrames(),20);
   const pixelsA=Buffer.alloc(320*320*4),pixelsB=Buffer.alloc(320*320*4);gif.decodeAndBlitFrameRGBA(0,pixelsA);gif.decodeAndBlitFrameRGBA(10,pixelsB);assert(!pixelsA.equals(pixelsB));
-  await page.getByRole('button',{name:'Close GIF studio'}).click();
-  const exported=await downloaded(page,()=>page.getByRole('button',{name:'Export scene JSON'}).click());const manifest=JSON.parse(exported.toString());assert.equal(manifest.animation.tracks.length,2);assert.equal(manifest.instances[0].position[0],2);
   console.log('PASS authored instance/component animation, shared GIF frame coordinates, decoded moving GIF, and immutable base layout.');
 
   await page.getByLabel('Scene name',{exact:true}).fill(prefix);

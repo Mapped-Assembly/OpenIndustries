@@ -15,7 +15,6 @@ import { RustItemHierarchy } from './rust-item-hierarchy';
 import { RustAssetJobs } from './rust-asset-jobs';
 
 import { RustWorkspaceImport } from './rust-workspace-import';
-import type { FloorRegion } from '../lib/gif';
 import { downloadProject, formaProjectJSON, oiProjectJSON, projectFilename } from '../lib/project-files';
 
 import type { CameraSession } from '../lib/pov-camera';
@@ -26,9 +25,8 @@ import { OfflineRustScene, offlineSceneIds } from '../lib/offline-rust-scene';
 import { RustProjectTools } from './rust-project-tools';
 import { RustCloudScenes } from './rust-cloud-scenes';
 import { initializeSupabase } from '../lib/supabase';
-import { appendAssets, type Workspace } from '../lib/workspace';
+import type { Workspace } from '../lib/workspace';
 import { portableDocument } from '../lib/rust-workspace-import';
-import { makeAnimationFeedback } from '../lib/animation-feedback';
 
 type Draft = {scene:RustScene;action:Record<string,unknown>;revision:number};
 /** Connect the shared editor to offline snapshots or a FormaRust service. */
@@ -118,10 +116,8 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
   else returnUrl.searchParams.set('endpoint',session.current?.client.endpoint??endpoint);
   const portable=scene && !scene.regions.length && !scene.items?.length && !scene.dependencies?.length &&
     !scene.instances.some(i=>i.parent_id||i.asset_version!==undefined);
-  const [capture,setCapture]=useState(false);
-  const [captureRegion,setRegion]=useState<FloorRegion|null>(null);
   async function connect(file?:File,openSaved=false,newScene=false,load?:()=>Promise<unknown>,nativePackage?:File) {
-    if(locked.current)return;locked.current=true;setBusy(true);setError('');setStatus('');setCapture(false);
+    if(locked.current)return;locked.current=true;setBusy(true);setError('');setStatus('');
     const token=++sequence.current;
     let opening:OfflineRustScene|undefined;
     let openingId=sceneId;
@@ -295,7 +291,6 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
     <RustWorkspaceImport offline={offline} disabled={busy||readOnly||!!draft||!!pending} create={load=>void connect(undefined,false,false,load)} progress={setStatus}/>
     <div className="rust-toolbar">
       <button onClick={()=>void (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(e=>setError(e.message))}>Fullscreen</button>
-      <button disabled={!scene||!!draft||!!pending||!!geometryError} onClick={()=>setCapture(true)}>GIF studio</button>
       {session.current?.client instanceof OfflineRustScene&&<button disabled={!scene||!!draft||!!pending||!!geometryError} onClick={()=>downloadProject(JSON.stringify(scene),scene!.id+'.rust.json')}>Download offline snapshot</button>}
       <button type="button" disabled={!(session.current?.client instanceof RustClient)||!connected||busy||!!draft||!!pending||!!geometryError} onClick={()=>void exportNativePackage()}>Export native package</button>
       <label title="Import into an empty shared service workspace. The scene ID, revisions and pinned assets are preserved.">Import native package<input aria-label="Import native package" type="file" accept=".forma.zip,.zip" disabled={offline||busy||readOnly} onChange={e=>{
@@ -374,7 +369,7 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
       time: observation?null:time,
       focus: 0,
       focusSelection: false,
-      region: captureRegion,
+      region: null,
       onSelect: select,
       selectedInstances: selectedInstances,
       profile: profile,
@@ -401,30 +396,6 @@ export function RustWorkbench({installed}: {installed?: InstalledWorkspace}) {
       onRigChange: setRig,
       sceneKey: sceneKey,
       sceneRevision: scene.revision
-    }:undefined}
-    capture={capture&&scene&&projection&&!draft&&!pending&&!geometryError?{
-      key: scene.id+':'+scene.revision,
-      open: true,
-      workspace: projection.workspace,
-      assets: projection.workspace.items.map(i=>i.asset),
-      room: projection.workspace.room,
-      cameraSession: camera,
-      sceneKey: sceneKey,
-      sceneRevision: scene.revision,
-      viewMode: mode,
-      mountedRig: rig,
-      onActivatePov: ()=>setMode('pov'),
-      onActivateMounted: next=>{setRig(next);setMode('mounted');},
-      selected: selected,
-      close: ()=>setCapture(false),
-      onRegion: setRegion,
-      renderProfile: profile,
-      time: time,
-      addAsset: canReplace?(asset,version)=>changeWorkspace(appendAssets(projection.workspace,[asset],version)):undefined,
-      onFeedback: async(review,instruction)=>{
-            const response=await fetch('/api/form/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(makeAnimationFeedback(projection.workspace,review,instruction))});
-            if(!response.ok)throw new Error('Could not save feedback for Forma.');
-          }
     }:undefined}
     timeline={scene&&projection?{
       workspace: projection.workspace,

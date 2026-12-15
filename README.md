@@ -56,7 +56,7 @@ To make your own layout, open the [saved rooms](http://127.0.0.1:5173/?storage=r
 
 1. Choose **Space brief / local demo**, select a maker, manufacturing, or biofab space, and click **Build space layout**. This creates a preset layout with labeled equipment placeholders and a material-flow animation.
 2. Or choose **Import project** / **Drop files or browse** to open your own Form JSON, STEP model, or saved OpenIndustries scene.
-3. Adjust the room and equipment, then use **Animate**, **GIF studio**, or **Export scene JSON** to inspect and share the result.
+3. Adjust the room and equipment, then use **Animate** or **Export scene JSON** to inspect and share the result.
 
 You can import, edit, animate, and export locally without signing in. Optional cloud features use GitHub sign-in and a configured Supabase backend; the workbench itself runs on your machine.
 
@@ -126,7 +126,7 @@ For example, a robot tending a press needs supported grasp, carry, release, and 
 | Inspect a design | View available components, bill of materials (BOM), validation findings, and source/project metadata. |
 | Author motion | Add position and rotation keyframes for equipment or components, then play or scrub the timeline. |
 | Export a visual review | Render GIFs of a room, a floor section, or a selected asset, with companion JSON recording spatial and animation context. |
-| Reuse equipment | Save geometry and previews in a device asset library and add them to another layout. |
+| Reuse equipment | Import equipment from Forma, STEP, or portable OI projects. |
 | Save and reopen | Export portable scene JSON, restore local drafts, or save named cloud scenes with revision history, comparison, and restore. |
 | Work with agents locally | Use optional Form/MCP workflows to author equipment, create or [atomically mutate saved scene objects](docs/scene-mutations.md) from an external agent, and return animation feedback to Form. |
 
@@ -279,7 +279,7 @@ Only public Supabase browser configuration belongs in `VITE_` variables. Provide
 | Option | Where it lives | Best for |
 | --- | --- | --- |
 | Automatic local draft | The current browser/device | Returning to work after a refresh. This is separate from a cloud save. |
-| Device asset library | The current browser/device | Reusing equipment and its GIF previews across layouts. |
+| Existing device asset library | The current browser/device | Stored geometry and previews are retained; the studio/library UI has been removed. |
 | Portable scene JSON | A file you export | Reopening or transferring a scene with its geometry and animation, without cloud services. |
 | Local persistent scenes (MCP) | SQLite metadata/revisions and local geometry files | Local is the default; set `OI_SCENE_TOOLS_ENABLED=true` to enable scene tools; [setup](docs/mcp-scenes.md#local-persistence-without-supabase) and [live browser synchronization](docs/local-scene-sync.md) with explicit commits and [revision conflict recovery](docs/scene-conflicts.md). No cloud credentials needed. |
 | Cloud scene | Your signed-in Supabase account | Saving named scenes across devices. Enable **Include cloud geometry** when saving if the other device needs the models. |
