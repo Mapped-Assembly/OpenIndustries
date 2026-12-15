@@ -7,6 +7,7 @@ export async function checkWorkspaceMigration(browser,origin,endpoint,request,fi
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   try {
     await page.goto(origin+'/?runtime=rust&endpoint='+encodeURIComponent(endpoint)+'&scene=equipment');
+    await page.getByRole('button',{name:'Import…',exact:true}).click();
     await page.getByText('Import equipment or copy a workspace').click();
     const upload=page.getByLabel('Import Forma or STEP files');
     await upload.setInputFiles(['scripts/fixtures/form-import/hardware-ir-0.2.json','scripts/fixtures/form-workflows/opencode/models/block.step']);
@@ -20,6 +21,8 @@ export async function checkWorkspaceMigration(browser,origin,endpoint,request,fi
     await mkdir('test-results',{recursive:true});
     for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
       await page.setViewportSize(viewport);
+      const toolbar=page.getByRole('group',{name:'Workspace controls'});
+      await expect.poll(()=>toolbar.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.offsetHeight<=60)).toBe(true);
       await trigger.focus();await page.keyboard.press('Enter');
       await expect(menu).toBeVisible();
       await expect(menu.getByRole('button',{name:'Back up workspace',exact:true})).toBeFocused();
@@ -58,8 +61,10 @@ export async function checkWorkspaceMigration(browser,origin,endpoint,request,fi
       await saveWorkspaceDraft(hydrateManifest(readManifest(manifest),[]),null,'migration-source');
     },fixture);
     await page.getByLabel('Rust scene ID').fill('draft-copy');
+    await page.getByRole('button',{name:'Import…',exact:true}).click();
     await page.getByRole('button',{name:'Copy active browser draft'}).click();
     await expect(page.getByRole('button',{name:'Lab workbench',exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Import…',exact:true}).click();
     await page.getByRole('button',{name:'Copy active browser draft'}).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByRole('button',{name:'Lab workbench',exact:true})).toBeVisible();
