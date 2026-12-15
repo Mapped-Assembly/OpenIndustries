@@ -36,7 +36,7 @@ type Storage='browser'|'service'|'rooms';
 
 /** Select a storage destination without copying or publishing the current scene. */
 export function SceneStorage({value,disabled,select}:{value:Storage;disabled:boolean;select:(next:Storage)=>void}){
-  return <label>Scene storage<select disabled={disabled} value={value} onChange={e=>select(e.target.value as Storage)}>
+  return <label><span>Scene storage</span><select title="Scene storage" disabled={disabled} value={value} onChange={e=>select(e.target.value as Storage)}>
     <option value="browser">Offline Rust/WASM</option>
     <option value="service">Shared FormaRust service</option>
     <option value="rooms">Saved rooms and project files</option>

@@ -5,10 +5,7 @@
 .rust-panels{display:contents}
 .rust-workbench header{height:60px;gap:20px}.rust-workbench a{color:#c8ef82;margin-left:auto}
 .rust-connection{display:flex;gap:12px;align-items:end;padding:10px 20px;border-bottom:1px solid #354638;flex-wrap:wrap}
-.rust-connection label{margin:0}.rust-connection label:first-child{flex:1;min-width:220px}.rust-import{max-width:220px}
-.rust-toolbar{display:flex;gap:8px;padding:10px 20px;align-items:center;flex-wrap:wrap}
-.rust-toolbar label{display:flex;align-items:center;gap:6px;margin:0}.rust-toolbar input{width:auto;margin:0}
-.rust-toolbar span{font-size:12px}.rust-toolbar button[aria-pressed=true]{border-color:#c8ef82;color:#c8ef82}
+.rust-connection label{margin:0}.rust-connection label:first-child{flex:1;min-width:220px}
 main.rust-layout{display:grid;flex:1;min-height:0;min-width:0;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,clamp(90px,22%,180px));height:auto}
 .rust-stage{grid-column:1;grid-row:1;position:relative;min-width:0;min-height:0;background:#192322}
 .rust-stage>p{padding:108px 30px 30px}.rust-stage .oi-plan-tools{top:108px}.rust-stage .oi-plan-legend{bottom:36px}
@@ -39,10 +36,6 @@ main.rust-layout{display:grid;flex:1;min-height:0;min-width:0;overflow:hidden;gr
 .rust-item-card img,.rust-item-card .rust-item-placeholder{margin:0;aspect-ratio:3/2}
 .rust-item-card>span:last-child{height:64px;margin:0;line-height:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 
-.rust-transfer{padding:8px 20px}
-.rust-transfer summary{cursor:pointer}
-.rust-transfer fieldset{display:flex;align-items:end;gap:12px;flex-wrap:wrap;border:0;padding:8px 0}
-.rust-transfer label{margin:0}
 .rust-inspector details{margin:10px 0;border-bottom:1px solid #354638;padding-bottom:10px}
 .rust-inspector summary{cursor:pointer;font-weight:600;padding:6px 0}
 .rust-inspector details fieldset{min-width:0}
@@ -63,6 +56,9 @@ main.rust-layout{display:grid;flex:1;min-height:0;min-width:0;overflow:hidden;gr
 /* Give FPS its own top-left slot beside the connection card, including wrapped mobile status. */
 .rust-stage:has(.rust-viewport-status) .oi-viewport-fps{top:12px;left:12px;width:64px;text-align:center}
 .rust-stage:has(.oi-viewport-fps) .rust-viewport-status{left:88px;max-width:calc(100% - 100px)}
-@media(max-width:650px){.rust-stage .oi-plan-tools{top:195px}}
+@media(max-width:650px){
+  .rust-stage .oi-plan-tools{top:195px}
+  .rust-stage .viewport:not(.oi-pov-viewport,.oi-mounted-viewport) .oi-lite-snapshot{bottom:54px}
+}
 .rust-inspector .dimensions label,.rust-inspector .dimensions input{min-width:0;width:100%}
 .rust-inspector input[type=checkbox]{width:auto}
