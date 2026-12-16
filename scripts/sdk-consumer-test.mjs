@@ -4,6 +4,7 @@ import { mkdtemp, readFile, writeFile, copyFile, rm, access } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
+import { inspectRuntime, requireOperation } from './wasm-profile.mjs';
 
 const root = process.cwd();
 const consumer = await mkdtemp(join(tmpdir(), 'oi-sdk-consumer-'));
@@ -28,6 +29,10 @@ try {
   console.log('Installing packed artifact in', consumer);
   run(npm, ['install', '--no-audit', '--no-fund', join(consumer, packed.filename), 'typescript@5.9.3', '@types/node@22']);
   await assert.rejects(access(join(consumer, 'node_modules/@supabase/supabase-js')));
+  assert.ok(packed.bundled.includes('@forma/runtime'));
+  const profile = await inspectRuntime(join(consumer, 'node_modules/open-industries/node_modules/@forma/runtime'), 'npm');
+  requireOperation(profile, 'advance');
+  assert.throws(() => requireOperation(profile, 'dispatch'), {code: 'UNSUPPORTED_CAPABILITY'});
   await copyFile(join(root, 'packages/space-ir/fixtures/SPACE-001.json'), join(consumer, 'space.json'));
   await writeFile(join(consumer, 'consumer.mjs'), `
 import assert from 'node:assert/strict';

@@ -1,0 +1,1207 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "Mapped-Assembly/OpenIndustries",
+    "revision": "ee3de7e2a4d39637fb2b2335144ca1bef8faca97",
+    "command": "node --import tsx scripts/export-resource-events.mjs --write"
+  },
+  "instance_id": "instance-1",
+  "rule": {
+    "module_id": "resource-work-cell",
+    "module_version": "fixture-v1",
+    "schema_version": 1
+  },
+  "resources": [
+    {
+      "id": "copper",
+      "dimension": "mass",
+      "unit": "g"
+    },
+    {
+      "id": "polymer",
+      "dimension": "mass",
+      "unit": "g"
+    },
+    {
+      "id": "dirt",
+      "dimension": "mass",
+      "unit": "g"
+    },
+    {
+      "id": "energy",
+      "dimension": "energy",
+      "unit": "mJ"
+    },
+    {
+      "id": "kit",
+      "dimension": "count",
+      "unit": "count"
+    }
+  ],
+  "lots": [
+    {
+      "id": "feed-1",
+      "kind": "feed",
+      "attributes": {
+        "grade": null,
+        "contamination": "mixed"
+      }
+    },
+    {
+      "id": "charge-1",
+      "kind": "charge",
+      "attributes": {}
+    },
+    {
+      "id": "kit-1",
+      "kind": "consumable",
+      "attributes": {}
+    }
+  ],
+  "accounts": [
+    {
+      "id": "stock",
+      "kind": "stock",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [],
+      "requirements": {}
+    },
+    {
+      "id": "cargo",
+      "kind": "cargo",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [
+        {
+          "unit": "g",
+          "quantity": 10000
+        }
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "wip",
+      "kind": "wip",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [],
+      "requirements": {}
+    },
+    {
+      "id": "product",
+      "kind": "output",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [],
+      "requirements": {
+        "grade": "fixture-copper",
+        "contamination": "clean"
+      }
+    },
+    {
+      "id": "waste",
+      "kind": "waste",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [],
+      "requirements": {}
+    },
+    {
+      "id": "energy",
+      "kind": "stock",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [],
+      "requirements": {}
+    },
+    {
+      "id": "spent",
+      "kind": "spent",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [],
+      "requirements": {}
+    },
+    {
+      "id": "spill",
+      "kind": "spill",
+      "owner_id": "alice",
+      "job_id": null,
+      "capacities": [],
+      "requirements": {}
+    },
+    {
+      "id": "hold-1",
+      "kind": "reserved",
+      "owner_id": "alice",
+      "job_id": "job-1",
+      "capacities": [],
+      "requirements": {}
+    },
+    {
+      "id": "hold-2",
+      "kind": "reserved",
+      "owner_id": "alice",
+      "job_id": "job-2",
+      "capacities": [],
+      "requirements": {}
+    }
+  ],
+  "cases": [
+    {
+      "id": "last-kit-restart",
+      "opening": {
+        "revision": 1,
+        "simulation_time_ms": 1000,
+        "balances": {
+          "stock/feed-1/copper": 6000,
+          "stock/feed-1/polymer": 3500,
+          "stock/feed-1/dirt": 500,
+          "energy/charge-1/energy": 10000000,
+          "stock/kit-1/kit": 1
+        },
+        "reservations": [],
+        "principal_id": "alice",
+        "command_time_ms": 2000
+      },
+      "steps": [
+        {
+          "command": {
+            "command_id": "pick-1",
+            "instance_id": "instance-1",
+            "expected_revision": 1,
+            "action": "resource",
+            "payload": {
+              "id": "reserve-1",
+              "kind": "reserve",
+              "reservation_id": "kit-hold-1",
+              "source": "stock",
+              "holding": "hold-1",
+              "items": [
+                {
+                  "lot_id": "kit-1",
+                  "resource_id": "kit",
+                  "unit": "count",
+                  "quantity": 1
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "revision": 2,
+            "totals": {
+              "copper": 6000,
+              "polymer": 3500,
+              "dirt": 500,
+              "energy": 10000000,
+              "kit": 1
+            },
+            "events": [
+              {
+                "command_id": "pick-1",
+                "position": 0,
+                "kind": "resource-operation",
+                "operation_id": "reserve-1"
+              }
+            ]
+          },
+          "state": {
+            "revision": 2,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "hold-1/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "command_id": "pick-2",
+            "instance_id": "instance-1",
+            "expected_revision": 1,
+            "action": "resource",
+            "payload": {
+              "id": "reserve-2",
+              "kind": "reserve",
+              "reservation_id": "kit-hold-2",
+              "source": "stock",
+              "holding": "hold-2",
+              "items": [
+                {
+                  "lot_id": "kit-1",
+                  "resource_id": "kit",
+                  "unit": "count",
+                  "quantity": 1
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "error": "CONFLICT",
+            "events": []
+          },
+          "state": {
+            "revision": 2,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "hold-1/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "command_id": "pick-2",
+            "instance_id": "instance-1",
+            "expected_revision": 2,
+            "action": "resource",
+            "payload": {
+              "id": "reserve-2",
+              "kind": "reserve",
+              "reservation_id": "kit-hold-2",
+              "source": "stock",
+              "holding": "hold-2",
+              "items": [
+                {
+                  "lot_id": "kit-1",
+                  "resource_id": "kit",
+                  "unit": "count",
+                  "quantity": 1
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "error": "INVALID_TRANSITION",
+            "events": []
+          },
+          "state": {
+            "revision": 2,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "hold-1/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "interrupt_before_receipt": {
+              "command_id": "release-1",
+              "instance_id": "instance-1",
+              "expected_revision": 2,
+              "action": "resource",
+              "payload": {
+                "id": "release",
+                "kind": "cancel",
+                "reservation_id": "kit-hold-1"
+              }
+            }
+          },
+          "receipt": {
+            "error": "INTERRUPTED",
+            "events": []
+          },
+          "state": {
+            "revision": 2,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "hold-1/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "action": "reopen"
+          },
+          "receipt": {
+            "reopened": true
+          },
+          "state": {
+            "revision": 2,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "hold-1/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "command_id": "release-1",
+            "instance_id": "instance-1",
+            "expected_revision": 2,
+            "action": "resource",
+            "payload": {
+              "id": "release",
+              "kind": "cancel",
+              "reservation_id": "kit-hold-1"
+            }
+          },
+          "receipt": {
+            "revision": 3,
+            "totals": {
+              "copper": 6000,
+              "polymer": 3500,
+              "dirt": 500,
+              "energy": 10000000,
+              "kit": 1
+            },
+            "events": [
+              {
+                "command_id": "release-1",
+                "position": 0,
+                "kind": "resource-operation",
+                "operation_id": "release"
+              }
+            ]
+          },
+          "state": {
+            "revision": 3,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "stock/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "cancelled"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "command_id": "pick-1",
+            "instance_id": "instance-1",
+            "expected_revision": 1,
+            "action": "resource",
+            "payload": {
+              "id": "reserve-1",
+              "kind": "reserve",
+              "reservation_id": "kit-hold-1",
+              "source": "stock",
+              "holding": "hold-1",
+              "items": [
+                {
+                  "lot_id": "kit-1",
+                  "resource_id": "kit",
+                  "unit": "count",
+                  "quantity": 1
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "revision": 2,
+            "totals": {
+              "copper": 6000,
+              "polymer": 3500,
+              "dirt": 500,
+              "energy": 10000000,
+              "kit": 1
+            },
+            "events": []
+          },
+          "state": {
+            "revision": 3,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "stock/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "cancelled"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "command_id": "pick-1",
+            "instance_id": "instance-1",
+            "expected_revision": 1,
+            "action": "resource",
+            "payload": {
+              "id": "reserve-2",
+              "kind": "reserve",
+              "reservation_id": "kit-hold-2",
+              "source": "stock",
+              "holding": "hold-2",
+              "items": [
+                {
+                  "lot_id": "kit-1",
+                  "resource_id": "kit",
+                  "unit": "count",
+                  "quantity": 1
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "error": "COMMAND_ID_REUSED",
+            "events": []
+          },
+          "state": {
+            "revision": 3,
+            "simulation_time_ms": 2000,
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "stock/kit-1/kit": 1
+            },
+            "reservations": [
+              {
+                "id": "kit-hold-1",
+                "source": "stock",
+                "holding": "hold-1",
+                "job_id": "job-1",
+                "principal_id": "alice",
+                "state": "cancelled"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cargo-capacity",
+      "opening": {
+        "balances": {
+          "stock/feed-1/copper": 6000,
+          "stock/feed-1/polymer": 3500,
+          "stock/feed-1/dirt": 500,
+          "energy/charge-1/energy": 10000000,
+          "stock/kit-1/kit": 1
+        },
+        "reservations": [],
+        "cargo_capacities": [
+          {
+            "unit": "g",
+            "quantity": 9999
+          }
+        ]
+      },
+      "steps": [
+        {
+          "command": {
+            "context": {
+              "instance_id": "instance-1",
+              "command_id": "haul",
+              "principal_id": "alice",
+              "job_id": "job-1",
+              "simulation_time_ms": 2000,
+              "rule": {
+                "module_id": "resource-work-cell",
+                "module_version": "fixture-v1",
+                "schema_version": 1
+              }
+            },
+            "operation": {
+              "id": "load",
+              "kind": "transfer",
+              "source": "stock",
+              "destination": "cargo",
+              "items": [
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "copper",
+                  "unit": "g",
+                  "quantity": 6000
+                },
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "polymer",
+                  "unit": "g",
+                  "quantity": 3500
+                },
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "dirt",
+                  "unit": "g",
+                  "quantity": 500
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "error": "CAPACITY_EXCEEDED"
+          },
+          "state": {
+            "balances": {
+              "stock/feed-1/copper": 6000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "stock/kit-1/kit": 1
+            },
+            "reservations": []
+          }
+        },
+        {
+          "command": {
+            "context": {
+              "instance_id": "instance-1",
+              "command_id": "haul",
+              "principal_id": "alice",
+              "job_id": "job-1",
+              "simulation_time_ms": 2100,
+              "rule": {
+                "module_id": "resource-work-cell",
+                "module_version": "fixture-v1",
+                "schema_version": 1
+              }
+            },
+            "operation": {
+              "id": "load",
+              "kind": "transfer",
+              "source": "stock",
+              "destination": "cargo",
+              "items": [
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "copper",
+                  "unit": "g",
+                  "quantity": 6000
+                },
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "polymer",
+                  "unit": "g",
+                  "quantity": 3500
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "effects": [
+              "load"
+            ]
+          },
+          "state": {
+            "balances": {
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "stock/kit-1/kit": 1,
+              "cargo/feed-1/copper": 6000,
+              "cargo/feed-1/polymer": 3500
+            },
+            "reservations": []
+          }
+        },
+        {
+          "command": {
+            "context": {
+              "instance_id": "instance-1",
+              "command_id": "haul",
+              "principal_id": "alice",
+              "job_id": "job-1",
+              "simulation_time_ms": 2200,
+              "rule": {
+                "module_id": "resource-work-cell",
+                "module_version": "fixture-v1",
+                "schema_version": 1
+              }
+            },
+            "operation": {
+              "id": "load",
+              "kind": "transfer",
+              "source": "stock",
+              "destination": "cargo",
+              "items": [
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "copper",
+                  "unit": "g",
+                  "quantity": 6000
+                },
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "polymer",
+                  "unit": "g",
+                  "quantity": 3500
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "effects": []
+          },
+          "state": {
+            "balances": {
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "stock/kit-1/kit": 1,
+              "cargo/feed-1/copper": 6000,
+              "cargo/feed-1/polymer": 3500
+            },
+            "reservations": []
+          }
+        },
+        {
+          "command": {
+            "context": {
+              "instance_id": "instance-1",
+              "command_id": "haul",
+              "principal_id": "alice",
+              "job_id": "job-1",
+              "simulation_time_ms": 2300,
+              "rule": {
+                "module_id": "resource-work-cell",
+                "module_version": "fixture-v1",
+                "schema_version": 1
+              }
+            },
+            "operation": {
+              "id": "load",
+              "kind": "transfer",
+              "source": "stock",
+              "destination": "cargo",
+              "items": [
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "copper",
+                  "unit": "g",
+                  "quantity": 6000
+                },
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "polymer",
+                  "unit": "g",
+                  "quantity": 3500
+                },
+                {
+                  "lot_id": "feed-1",
+                  "resource_id": "dirt",
+                  "unit": "g",
+                  "quantity": 500
+                }
+              ]
+            }
+          },
+          "receipt": {
+            "error": "OPERATION_ID_REUSED"
+          },
+          "state": {
+            "balances": {
+              "stock/feed-1/dirt": 500,
+              "energy/charge-1/energy": 10000000,
+              "stock/kit-1/kit": 1,
+              "cargo/feed-1/copper": 6000,
+              "cargo/feed-1/polymer": 3500
+            },
+            "reservations": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "copper-recovery",
+      "opening": {
+        "cursor_ms": 1000,
+        "observed_at_ms": 1000,
+        "jobs": [
+          {
+            "id": "job-1",
+            "state": "queued",
+            "reason": null,
+            "phase_index": 0,
+            "phase_work_ms": 0,
+            "completed_steps": 0
+          },
+          {
+            "id": "job-2",
+            "state": "queued",
+            "reason": null,
+            "phase_index": 0,
+            "phase_work_ms": 0,
+            "completed_steps": 0
+          }
+        ],
+        "balances": {
+          "stock/feed-1/copper": 6000,
+          "stock/feed-1/polymer": 3500,
+          "stock/feed-1/dirt": 500,
+          "energy/charge-1/energy": 10000000,
+          "stock/kit-1/kit": 1
+        },
+        "reservations": [],
+        "definitions": [
+          {
+            "id": "job-1",
+            "owner_id": "alice",
+            "priority": 0,
+            "dependencies": [],
+            "phases": [
+              {
+                "id": "recover-copper",
+                "duration_ms": 2000,
+                "interruptions": [
+                  "pause",
+                  "resume",
+                  "recover",
+                  "retreat",
+                  "cancel"
+                ]
+              },
+              {
+                "id": "allocate-residue",
+                "duration_ms": 2000,
+                "interruptions": [
+                  "pause",
+                  "resume",
+                  "recover",
+                  "retreat",
+                  "cancel"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "job-2",
+            "owner_id": "alice",
+            "priority": 10,
+            "dependencies": [],
+            "phases": [
+              {
+                "id": "recover-copper",
+                "duration_ms": 2000,
+                "interruptions": [
+                  "pause",
+                  "resume",
+                  "recover",
+                  "retreat",
+                  "cancel"
+                ]
+              },
+              {
+                "id": "allocate-residue",
+                "duration_ms": 2000,
+                "interruptions": [
+                  "pause",
+                  "resume",
+                  "recover",
+                  "retreat",
+                  "cancel"
+                ]
+              }
+            ]
+          }
+        ],
+        "quantum_ms": 1000
+      },
+      "steps": [
+        {
+          "command": {
+            "action": "advance",
+            "wall_ms": 3000,
+            "budget": 1
+          },
+          "receipt": {
+            "effects": [
+              {
+                "command_id": "job-2:step:0",
+                "job_id": "job-2",
+                "at_ms": 2000,
+                "operation": {
+                  "holding": "hold-2",
+                  "id": "job-2:step:0:reserve",
+                  "items": [
+                    {
+                      "lot_id": "feed-1",
+                      "quantity": 6000,
+                      "resource_id": "copper",
+                      "unit": "g"
+                    },
+                    {
+                      "lot_id": "feed-1",
+                      "quantity": 3500,
+                      "resource_id": "polymer",
+                      "unit": "g"
+                    },
+                    {
+                      "lot_id": "feed-1",
+                      "quantity": 500,
+                      "resource_id": "dirt",
+                      "unit": "g"
+                    }
+                  ],
+                  "kind": "reserve",
+                  "reservation_id": "job-2:reservation",
+                  "source": "stock"
+                }
+              },
+              {
+                "command_id": "job-2:step:0",
+                "job_id": "job-2",
+                "at_ms": 2000,
+                "operation": {
+                  "destination": "spent",
+                  "id": "job-2:step:0:energy",
+                  "items": [
+                    {
+                      "lot_id": "charge-1",
+                      "quantity": 1000000,
+                      "resource_id": "energy",
+                      "unit": "mJ"
+                    }
+                  ],
+                  "kind": "spend",
+                  "source": "energy"
+                }
+              }
+            ]
+          },
+          "state": {
+            "cursor_ms": 2000,
+            "observed_at_ms": 3000,
+            "jobs": [
+              {
+                "id": "job-1",
+                "state": "waiting-for-resource",
+                "reason": "feedstock:need-10000-g",
+                "phase_index": 0,
+                "phase_work_ms": 0,
+                "completed_steps": 0
+              },
+              {
+                "id": "job-2",
+                "state": "running",
+                "reason": null,
+                "phase_index": 0,
+                "phase_work_ms": 1000,
+                "completed_steps": 1
+              }
+            ],
+            "balances": {
+              "energy/charge-1/energy": 9000000,
+              "stock/kit-1/kit": 1,
+              "hold-2/feed-1/copper": 6000,
+              "hold-2/feed-1/polymer": 3500,
+              "hold-2/feed-1/dirt": 500,
+              "spent/charge-1/energy": 1000000
+            },
+            "reservations": [
+              {
+                "id": "job-2:reservation",
+                "source": "stock",
+                "holding": "hold-2",
+                "job_id": "job-2",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "action": "advance",
+            "wall_ms": 1500,
+            "budget": 1
+          },
+          "receipt": {
+            "effects": [
+              {
+                "command_id": "job-2:step:1",
+                "job_id": "job-2",
+                "at_ms": 3000,
+                "operation": {
+                  "destination": "spent",
+                  "id": "job-2:step:1:energy",
+                  "items": [
+                    {
+                      "lot_id": "charge-1",
+                      "quantity": 1000000,
+                      "resource_id": "energy",
+                      "unit": "mJ"
+                    }
+                  ],
+                  "kind": "spend",
+                  "source": "energy"
+                }
+              },
+              {
+                "command_id": "job-2:step:1",
+                "job_id": "job-2",
+                "at_ms": 3000,
+                "operation": {
+                  "id": "job-2:step:1:product",
+                  "items": [
+                    {
+                      "lot_id": "feed-1",
+                      "quantity": 3000,
+                      "resource_id": "copper",
+                      "unit": "g"
+                    }
+                  ],
+                  "kind": "use",
+                  "lots": [
+                    {
+                      "attributes": {
+                        "contamination": "clean",
+                        "grade": "fixture-copper"
+                      },
+                      "id": "job-2:product",
+                      "kind": "product"
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "account_id": "product",
+                      "lot_id": "job-2:product",
+                      "quantity": 3000,
+                      "resource_id": "copper",
+                      "unit": "g"
+                    }
+                  ],
+                  "reservation_id": "job-2:reservation"
+                }
+              }
+            ]
+          },
+          "state": {
+            "cursor_ms": 3000,
+            "observed_at_ms": 3000,
+            "jobs": [
+              {
+                "id": "job-1",
+                "state": "waiting-for-resource",
+                "reason": "feedstock:need-10000-g",
+                "phase_index": 0,
+                "phase_work_ms": 0,
+                "completed_steps": 0
+              },
+              {
+                "id": "job-2",
+                "state": "running",
+                "reason": null,
+                "phase_index": 1,
+                "phase_work_ms": 0,
+                "completed_steps": 2
+              }
+            ],
+            "balances": {
+              "energy/charge-1/energy": 8000000,
+              "stock/kit-1/kit": 1,
+              "hold-2/feed-1/copper": 3000,
+              "hold-2/feed-1/polymer": 3500,
+              "hold-2/feed-1/dirt": 500,
+              "spent/charge-1/energy": 2000000,
+              "product/job-2:product/copper": 3000
+            },
+            "reservations": [
+              {
+                "id": "job-2:reservation",
+                "source": "stock",
+                "holding": "hold-2",
+                "job_id": "job-2",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "action": "advance",
+            "wall_ms": 3000,
+            "budget": 1
+          },
+          "receipt": {
+            "effects": []
+          },
+          "state": {
+            "cursor_ms": 3000,
+            "observed_at_ms": 3000,
+            "jobs": [
+              {
+                "id": "job-1",
+                "state": "waiting-for-resource",
+                "reason": "feedstock:need-10000-g",
+                "phase_index": 0,
+                "phase_work_ms": 0,
+                "completed_steps": 0
+              },
+              {
+                "id": "job-2",
+                "state": "running",
+                "reason": null,
+                "phase_index": 1,
+                "phase_work_ms": 0,
+                "completed_steps": 2
+              }
+            ],
+            "balances": {
+              "energy/charge-1/energy": 8000000,
+              "stock/kit-1/kit": 1,
+              "hold-2/feed-1/copper": 3000,
+              "hold-2/feed-1/polymer": 3500,
+              "hold-2/feed-1/dirt": 500,
+              "spent/charge-1/energy": 2000000,
+              "product/job-2:product/copper": 3000
+            },
+            "reservations": [
+              {
+                "id": "job-2:reservation",
+                "source": "stock",
+                "holding": "hold-2",
+                "job_id": "job-2",
+                "principal_id": "alice",
+                "state": "open"
+              }
+            ]
+          }
+        },
+        {
+          "command": {
+            "action": "cancel",
+            "job_id": "job-2",
+            "principal_id": "alice",
+            "at_ms": 3000
+          },
+          "receipt": {
+            "effects": [
+              {
+                "command_id": "job-2:stop:2",
+                "job_id": "job-2",
+                "at_ms": 3000,
+                "operation": {
+                  "id": "job-2:stop:2",
+                  "kind": "cancel",
+                  "reservation_id": "job-2:reservation"
+                }
+              }
+            ]
+          },
+          "state": {
+            "cursor_ms": 3000,
+            "observed_at_ms": 3000,
+            "jobs": [
+              {
+                "id": "job-1",
+                "state": "waiting-for-resource",
+                "reason": "feedstock:need-10000-g",
+                "phase_index": 0,
+                "phase_work_ms": 0,
+                "completed_steps": 0
+              },
+              {
+                "id": "job-2",
+                "state": "cancelled",
+                "reason": "operator:cancel",
+                "phase_index": 1,
+                "phase_work_ms": 0,
+                "completed_steps": 2
+              }
+            ],
+            "balances": {
+              "energy/charge-1/energy": 8000000,
+              "stock/kit-1/kit": 1,
+              "spent/charge-1/energy": 2000000,
+              "product/job-2:product/copper": 3000,
+              "stock/feed-1/copper": 3000,
+              "stock/feed-1/polymer": 3500,
+              "stock/feed-1/dirt": 500
+            },
+            "reservations": [
+              {
+                "id": "job-2:reservation",
+                "source": "stock",
+                "holding": "hold-2",
+                "job_id": "job-2",
+                "principal_id": "alice",
+                "state": "cancelled"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
