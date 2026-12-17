@@ -118,6 +118,8 @@ It is not a minimal headless distribution. The final release workflow, optional
 app dependency policy, registry authorization and version bump remain part 6.
 The optional [runtime/OpenForma adapter](runtime-openforma.md) is a separate public subpath. No Python physics is bundled.
 
+See [WASM distribution profiles](wasm-profiles.md) for the packed runtime checks.
+
 Run `npm run test:sdk` for SDK fixtures plus a fresh temporary tarball consumer.
 The consumer runs normal install scripts, imports all five subpaths without DOM
 globals, roundtrips a compiled SpaceIR scene, checks strict NodeNext declarations,

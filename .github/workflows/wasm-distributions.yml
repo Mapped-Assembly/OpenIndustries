@@ -1,0 +1,39 @@
+name: Published WASM distributions
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/wasm-distributions.yml'
+      - 'scripts/wasm-*.mjs'
+      - 'scripts/sdk-consumer-test.mjs'
+      - 'vendor/forma-runtime-*.tgz'
+      - 'package.json'
+      - 'package-lock.json'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Check both historical artifacts in a clean directory
+        run: |
+          cd "$(mktemp -d)"
+          npm pack --silent --ignore-scripts open-industries@0.3.0
+          release=https://github.com/Mapped-Assembly/OpenForma/releases/download/openforma-v0.4.8
+          curl -fsSL --retry 3 "$release/workspace.json" -o workspace.json
+          curl -fsSL --retry 3 "$release/forma-workspace-linux-x86_64.tar.gz" -o workspace.tar.gz
+          node "$GITHUB_WORKSPACE/scripts/wasm-distribution-test.mjs" \
+            open-industries-0.3.0.tgz workspace.json workspace.tar.gz > "$RUNNER_TEMP/wasm-profiles.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-profiles
+          path: ${{ runner.temp }}/wasm-profiles.json
+          if-no-files-found: error
