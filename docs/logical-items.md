@@ -19,4 +19,14 @@ Use actual instance IDs and preserve other inventory entries when replacing the 
 
 Requires FormaRust commit `d57ec44d467427e143d0e11a548becfd64c5455e` or its merged successor for item commands. The dedicated CI workflow pins this implementation and exercises three recognizable fixture thumbnails, whole-item and component selection, distinct repeated assemblies, mobile layout, and existing editor behavior. Fixture geometry is synthetic UI acceptance data, not a physical robot specification.
 
-In Edit mode, expand **Group components**, enter a name, select instances and choose **Create group**. Undo, redo and ungroup work offline and on the shared service. Keep a native snapshot for grouped scenes. Portable OI export requires ungrouping first.
+Check `GET /v1/scenes/{id}/capabilities` before submitting membership edits. The
+coordinated FormaRust candidate `21d7ed434ad6e07d31646656559b6afc5e95d0e3`
+does not advertise `set_items`. With `FORMA_SERVICE_BIN` pointing to that build,
+run `node scripts/rust-items-browser-test.mjs --expect-unsupported` to check
+rejection, unchanged state and individual selection. Omit the flag on the CI
+runtime to require successful membership writes and the full hierarchy checks.
+The candidate's WASM also rejects grouped 0.4.0 snapshots. With its bindings
+installed and the dashboard built, run `npm run test:rust-offline-browser -- --production --expect-unsupported`
+to verify rejection and preservation of the previous scene. The development
+snapshot must pass the same test without `--expect-unsupported`.
+Keep a native snapshot for grouped scenes. Portable OI export requires ungrouping first.

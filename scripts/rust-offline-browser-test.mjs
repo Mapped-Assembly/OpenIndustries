@@ -77,34 +77,46 @@ try {
   await expect(page.getByRole('alert')).toContainText('already exists');
   await revision(10);
   // Hierarchical native snapshots retain explicit group membership without an inspector.
-  const grouped=await downloadJSON(page,'Back up workspace');
+  const original=await downloadJSON(page,'Back up workspace');
+  const grouped=structuredClone(original);
   grouped.id='grouped-bench';grouped.revision=0;grouped.schema_version='0.4.0';
   grouped.items=[{id:'bench',name:'Bench assembly',instance_ids:['table-01']}];
   await page.getByLabel('Rust scene ID').fill('grouped-bench');
   await page.getByLabel('Load OI scene file').setInputFiles({name:'grouped.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(grouped))});
-  try{await revision(0);}catch(error){console.error(await page.getByRole('alert').allTextContents());throw error;}
-  await expect(button('Bench assembly')).toBeVisible();
-  await button('Export…').click();
-  const exports=page.getByRole('group',{name:'Export options'});
-  await expect(exports.getByRole('button',{name:'Share scene',exact:true})).toBeDisabled();
-  await expect(exports).toContainText('Use a workspace backup');
-  await expect(exports.getByRole('button',{name:'Export selected equipment',exact:true})).toBeDisabled();
-  await page.keyboard.press('Escape');
-  expect((await downloadJSON(page,'Back up workspace')).items).toEqual(grouped.items);
+  const unsupported=process.argv.includes('--expect-unsupported');
+  if(unsupported){
+    await expect(page.getByRole('alert')).toContainText('unknown field `items`');
+    await revision(10);
+    expect(await downloadJSON(page,'Back up workspace')).toEqual(original);
+  }else{
+    try{await revision(0);}catch(error){console.error(await page.getByRole('alert').allTextContents());throw error;}
+    await expect(button('Bench assembly')).toBeVisible();
+    await button('Export…').click();
+    const exports=page.getByRole('group',{name:'Export options'});
+    await expect(exports.getByRole('button',{name:'Share scene',exact:true})).toBeDisabled();
+    await expect(exports).toContainText('Use a workspace backup');
+    await expect(exports.getByRole('button',{name:'Export selected equipment',exact:true})).toBeDisabled();
+    await page.keyboard.press('Escape');
+    expect((await downloadJSON(page,'Back up workspace')).items).toEqual(grouped.items);
+  }
+  const saved=unsupported?original:grouped;
+  const selected=button(unsupported?'Lab workbench':'Bench assembly');
   await page.reload();
-  await page.getByLabel('Saved offline scenes').selectOption('grouped-bench');
-  await button('Open offline scene').click();await revision(0);
-  await button('Bench assembly').click();
-  await expect(button('Bench assembly')).toHaveAttribute('aria-pressed','true');
+  const picker=page.getByLabel('Saved offline scenes');
+  if(unsupported)await expect(picker.locator('option[value="grouped-bench"]')).toHaveCount(0);
+  await picker.selectOption(saved.id);
+  await button('Open offline scene').click();await revision(saved.revision);
+  await selected.click();
+  await expect(selected).toHaveAttribute('aria-pressed','true');
   // Storage switches keep the named snapshot separate from the active room draft.
   await page.getByLabel('Scene storage').selectOption('rooms');
   await expect(page.getByLabel('Scene storage')).toHaveValue('rooms');
   await expect(page.getByLabel('Local draft status')).toHaveText('Local draft saved');
   await expect(page.locator('.asset')).toHaveCount(0);
   await page.getByLabel('Scene storage').selectOption('browser');
-  await page.getByLabel('Saved offline scenes').selectOption('grouped-bench');
-  await button('Open offline scene').click();await revision(0);
-  expect((await downloadJSON(page,'Back up workspace')).items).toEqual(grouped.items);
+  await picker.selectOption(saved.id);
+  await button('Open offline scene').click();await revision(saved.revision);
+  expect(await downloadJSON(page,'Back up workspace')).toEqual(saved);
   expect(errors).toEqual([]);expect(requests).toEqual([]);
-  console.log('PASS offline Rust plan edits, undo/redo, cross-tab updates, grouped snapshot import/reopen, collision protection and storage navigation without a service.');
+  console.log('PASS offline Rust plan edits, undo/redo, cross-tab updates, collision protection and storage navigation:',unsupported?'grouped snapshot rejected without data loss':'grouped snapshot imported and reopened');
 }finally{await browser.close();await server.close();}

@@ -53,6 +53,7 @@ try{
     await page.goto(origin+'/?runtime=rust&endpoint='+encodeURIComponent(endpoint)+'&scene=shared');
     await page.getByRole('button',{name:'Connect',exact:true}).click();
     await page.getByRole('button',{name:'Lab workbench',exact:true}).click();
+    await page.getByRole('button',{name:'2D Plan',exact:true}).click();
     await expect(page.getByTestId('rust-revision')).toHaveText('Revision 0');
   }
   const options={endpoint,workspaceId,sceneId:'shared'};
@@ -78,12 +79,20 @@ try{
   failure(await call(mcp({...env,OI_RUST_WORKSPACE_ID:'wrong'}),'snapshot'),'IDENTITY_MISMATCH');
   const receipt=await call(agent,'command',command);assert.equal(receipt.isError,undefined,JSON.stringify(receipt));
   assert.deepEqual(await call(agent,'command',command),receipt);
-  if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('rust-revision')).toHaveText('Revision 1',{timeout:10000});await expect(page.getByLabel('X position',{exact:true})).toHaveValue('4');}
+  async function checkPlacement(revision,x){
+    const {expect}=await import('@playwright/test');
+    await expect(page.getByTestId('rust-revision')).toHaveText('Revision '+revision,{timeout:10000});
+    const footprint=page.locator('[data-instance-id="table-01"].selected polygon');
+    await expect(footprint).toBeVisible();
+    const center=await footprint.evaluate(p=>{const b=p.getBBox();return b.x+b.width/2;});
+    expect(center).toBeCloseTo(x,5);
+  }
+  if(page)await checkPlacement(1,4);
   const seen=await sdk.snapshot();assert.equal(seen.scene.revision,1);assert.deepEqual(seen.scene.instances[0].transform,action.transform);
   failure(await call(agent,'command',{...command,command_id:'stale'}),'REVISION_CONFLICT');
   await sdk.command('sdk-move',1,{...action,transform:{...action.transform,translation_m:[3,0,1]}});
   assert.equal((await call(agent,'snapshot')).structuredContent.scene.revision,2);
-  if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('rust-revision')).toHaveText('Revision 2',{timeout:10000});await expect(page.getByLabel('X position',{exact:true})).toHaveValue('3');await browser.close();browser=undefined;}
+  if(page){await checkPlacement(2,3);await browser.close();browser=undefined;}
   failure(await call(agent,'save',{expected_scene_revision:1}),'REVISION_CONFLICT');
   assert.equal((await call(agent,'save',{expected_scene_revision:2})).isError,undefined);
   await stop(service);

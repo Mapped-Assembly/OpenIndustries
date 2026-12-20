@@ -17,7 +17,7 @@ async function waitForUI() {
   for(let n=0;n<100;n++){try {if((await fetch(origin)).ok)return;}catch{} await new Promise(r=>setTimeout(r,100));}
   throw new Error('UI did not start: '+logs);
 }
-try {
+async function testHierarchy() {
   const lines=createInterface({input:service.stdout});
   let timer;
   const [line]=await Promise.race([once(lines,'line'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rust service did not report readiness: '+logs)),15000);service.once('error',reject);service.once('exit',code=>reject(new Error('Rust service exited before readiness: '+code+' '+logs)));})]);
@@ -29,7 +29,15 @@ try {
   const {logicalItemsFixture}=await import('./fixtures/rust-scene/logical-items.mjs');
   const fixture=logicalItemsFixture();
   await request('/v1/scenes',{format:'oi',scene_id:'room-table',document:fixture.document});
-  await request('/v1/scenes/room-table/commands',{schema_version:'0.1.0',command_id:'items',scene_id:'room-table',expected_scene_revision:0,action:{operation:'set_items',items:fixture.items}});
+  const unsupported=process.argv.includes('--expect-unsupported');
+  const {capabilities}=await request('/v1/scenes/room-table/capabilities');
+  console.log('Scene capabilities:',JSON.stringify(capabilities));
+  expect(capabilities.operations).toContain('set_instance_transform');
+  expect(capabilities.operations.includes('set_items')).toBe(!unsupported);
+  const assign=()=>request('/v1/scenes/room-table/commands',{schema_version:'0.1.0',command_id:'items',scene_id:'room-table',expected_scene_revision:0,action:{operation:'set_items',items:fixture.items}});
+  const original=await request('/v1/scenes/room-table');
+  if(unsupported)await expect(assign()).rejects.toThrow(/unknown variant `set_items`/);
+  else await assign();
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,
     args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
@@ -38,6 +46,23 @@ try {
   await page.goto(origin+'/?runtime=rust&endpoint='+encodeURIComponent(endpoint)+'&scene=room-table');
   await page.getByRole('button',{name:'Connect',exact:true}).click();
   const hierarchy=page.getByRole('complementary',{name:'Assets and work zones'});
+  if(unsupported){
+    await expect(page.getByTestId('rust-revision')).toHaveText('Revision 0');
+    await expect(hierarchy.locator('.rust-item-card')).toHaveCount(original.scene.instances.length);
+    await page.getByRole('button',{name:'Edit mode',exact:true}).click();
+    await expect(
+      page.locator('summary').filter({ hasText: /^Group components$/ })
+    ).toHaveCount(0);
+    await expect(page.getByRole('button',{name:/^(Create group|Ungroup )/})).toHaveCount(0);
+    await hierarchy.getByRole('button',{name:'Forearm',exact:true}).click();
+    await page.getByRole('button',{name:'2D Plan',exact:true}).click();
+    await expect(page.locator('.oi-plan-object.selected')).toHaveCount(1);
+    expect(await request('/v1/scenes/room-table')).toEqual(original);
+    expect(errors).toEqual([]);
+    expect(legacyRequests).toEqual([]);
+    console.log('PASS unsupported membership: rejected write, unchanged scene, individual selection only.');
+    return;
+  }
   await expect(hierarchy.locator('.rust-item-card')).toHaveCount(3);
   await expect(hierarchy.locator('img')).toHaveCount(3);
   const images=await hierarchy.locator('img').evaluateAll(images=>images.map(i=>i.src));
@@ -77,7 +102,8 @@ try {
   await expect(hierarchy.getByRole('button',{name:'robot arm_2',exact:true})).toHaveAttribute('aria-pressed','true');
   expect(errors).toEqual([]);
   console.log('PASS explicit three-item thumbnails, component inspection, group selection, mobile layout, distinct repeated assemblies and unchanged scene state.');
-}finally{
+}
+try{await testHierarchy();}finally{
   await browser?.close();
   for(const child of [service,ui])if(child.exitCode===null)child.kill();
 }

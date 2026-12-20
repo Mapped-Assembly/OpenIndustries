@@ -89,11 +89,12 @@ another executor, feedback store or physics solver.
 
 ## Passive dashboard
 
-Configure `OI_RUNTIME_OBSERVER_ENDPOINT=http://127.0.0.1:8001` on OI, connect the Rust
-scene, paste the binding into Machine runtime and click Observe machine. Enter an
-action run ID for its upstream receipt. The panel separates commanded, simulated
-and measured values; missing measurements stay unknown. Stop observing does not
-stop a machine. A changed epoch requires an explicitly reviewed new binding.
+Configure `OI_RUNTIME_OBSERVER_ENDPOINT=http://127.0.0.1:8001` on OI. In demo
+mode (`demo=1`), the launcher supplies the reviewed binding and run ID through
+`/api/demo`. The workbench shows observation freshness and projects joint motion.
+Read detailed telemetry and receipts through the SDK; the current workbench has
+no manual observer panel. Missing feedback stays unknown. A changed epoch
+requires an explicitly reviewed new binding.
 
 The same-origin `/api/runtime-observer` bridge is available in Vite and the OI
 backend. It only forwards allowlisted GET capabilities/state/action reads to one
