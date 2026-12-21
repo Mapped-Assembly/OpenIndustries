@@ -15,14 +15,12 @@ forma-service serve --port 0 --data-dir ./scene-state \
 
 Start this OI build with `npm run dev` and open `http://127.0.0.1:5173/?runtime=rust`. Enter the printed service endpoint and a scene ID. Use **New empty scene**, **Connect**, **Open saved scene**, or the existing OI file import. The full installed one-command launcher is #14; this does not claim to ship it.
 
-1. Turn on **Edit mode**. The inspector's **Generate / edit assets** section starts with an explicitly labeled table declaration example. Change the name/declaration or use the first-box width control; the actual installed author executes the declaration.
-2. Click **Generate asset**. Observe queued/running/progress and terminal success, failure or cancellation. Authoring success leaves the scene unchanged.
-3. Click **Apply authored version**. Rust validates and commits it. OI loads the exact registered geometry automatically, then installs the complete new snapshot. The generated instance becomes selected.
-4. **Add another instance** explicitly creates a second instance pinned to the same immutable version, offset in its current parent frame. It does not regenerate the asset.
-5. Select the original in the viewport or hierarchy and click **Edit selected asset**. OI reads that exact version's verified source declaration. Change the width or other declaration fields and click **Submit asset edit**, then **Apply authored version**.
-6. Only the captured selected instance changes version. The inspector and hierarchy show its pin. Camera, instance placement and valid instance selection remain intact; raw triangle/part-index selection is cleared on geometry replacement because it is not semantic mapping evidence.
+The current workbench observes authoring; it has no generate/edit inspector.
+Use a write-enabled `RustSceneSession` for the same workspace and scene:
 
-Placement and work-zone controls continue to issue normal Rust layout commands. Design authoring uses `/v1/jobs`; publication uses `/publications`. Read-only mode, layout drafts, disabled service capabilities and an out-of-date display disable new asset mutations.
+1. Call `submitAssetJob` with a declaration, then inspect `assetJob`. Authoring success leaves the scene unchanged.
+2. Call `publishAsset` to insert the result. To add another instance without regenerating CAD, publish the registered version with a distinct instance ID.
+3. Select the original by name in the hierarchy and check its version in the viewport status. Read its exact `assetSpecification`, submit an edit scoped to its ID and base version, and publish the result. The other instance stays pinned. Camera, placement and selection are preserved.
 
 ## Versions, rendering and failures
 
@@ -34,11 +32,11 @@ STL positions are converted from Z-up millimeters to Y-up meters with `[x,z,-y]/
 
 All required meshes must load before a displayed snapshot changes. If loading fails after publication, the old display stays intact and OI separately reports its displayed revision and the newer service revision, with **Retry geometry loading**. A display failure never rolls back the already committed server scene. Automatic polling can also recover once the exact files become available.
 
-A stale publication shows **Reapply to current revision** after refreshing from Rust. Reapplication reuses the authored result and creates a new publication attempt; it does not regenerate CAD. Transport-uncertain authoring/publication/copy requests retain their original payload and ID for **Retry exact request**. Cancel authoring is available for queued/running work; failed and cancelled jobs never enter the scene.
+A stale publication requires reviewing the current revision and creating a new publication attempt with the same authored result. For a lost response retry the exact original payload and ID. Use `cancelAssetJob` for queued/running work; failed and cancelled jobs never enter the scene.
 
 Unresolved dependencies show affected entity IDs, stable reasons and remediation from #12. Runtime-bound replacement remains blocked without a refresh adapter. Semantic mapping is not inferred in the browser. There is no free-form LLM provider in this build: structured declarations work independently of a chat framework.
 
-The panel tracks its current request in this UI session. Reconnecting/reloading does not enumerate or resume all historical jobs; workspace job recovery/navigation remains part of #15. Geometry files and authoritative job states stay owned by the service and configured workspace.
+Geometry files and authoritative job states stay owned by the service and configured workspace.
 
 ## Verification
 

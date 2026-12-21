@@ -16,7 +16,7 @@ process.env.FORMA_RUNTIME_ADAPTER_TOKEN=randomBytes(32).toString('hex');
 const root=await mkdtemp(path.join(tmpdir(),'oi-articulated-')),evidence=process.env.OI_EVIDENCE_DIR??'test-results/rust-articulated';
 await mkdir(evidence,{recursive:true});
 const origin='http://127.0.0.1:'+Number(process.env.OI_TEST_PORT??5192),children=[];
-let rust,host,browser,bound,pump,page,pumping=false,port=0;
+let rust,host,browser,bound,pump,page,observer,pumping=false,port=0;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 /** Launch an existing host and await its structured readiness line. */
 async function launch(command,args){
@@ -62,9 +62,8 @@ try{
   for(let n=0;n<100;n++){try{if((await fetch(origin)).ok)break;}catch{}await pause(100);}
   const {chromium,expect}=await import('@playwright/test');browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});page=await browser.newPage({viewport:{width:1700,height:1200}});
   page.on('request',r=>{if(r.url().includes('/api/runtime-observer/'))observed.push({method:r.method(),url:r.url()});});
-  await page.goto(origin+'/?runtime=rust&endpoint='+encodeURIComponent(service.endpoint)+'&scene=articulated');await page.getByRole('button',{name:'Connect',exact:true}).click();
-  await page.getByRole('button',{name:'forearm · v0',exact:true}).click();
-  await page.getByLabel('Runtime endpoint',{exact:true}).fill(origin+'/api/runtime-observer');await page.getByLabel('Runtime binding',{exact:true}).fill(JSON.stringify(binding));await page.getByRole('button',{name:'Observe machine',exact:true}).click();await expect(page.getByTestId('runtime-freshness')).toHaveText('Live observation',{timeout:15000});
+  const {observe}=await import('./rust-observer-browser.mjs');
+  observer=await observe(page,origin,service.endpoint,'articulated','forearm',binding,3);
   await expect(page.getByTestId('runtime-motion')).toBeVisible();await page.screenshot({path:path.join(evidence,'01-articulated-bound.png'),fullPage:true});
  }
  /** Execute through the declared action and check an independent world-coordinate oracle. */
@@ -76,11 +75,12 @@ try{
   assert.equal(receipt.status,'completed');assert.equal(receipt.feedback_source,'simulated');
   assert(samples.every(f=>Object.values(f.telemetry.axes).every(a=>a.measured===null)));
   const saved=(await scene.snapshot()).scene;assert.equal(saved.revision,expectedRevision);assert.deepEqual(saved.instances.map(i=>i.transform),rest);
-  if(page){const {expect}=await import('@playwright/test');await page.getByLabel('Runtime run ID',{exact:true}).fill(ack.run_id);await expect(page.getByTestId('runtime-receipt')).toContainText('completed');
-   for(const [axis,value] of Object.entries(parameters))await expect(page.getByTestId('runtime-'+axis+'-simulated')).toHaveText(String(value));
+  if(page){const {expect}=await import('@playwright/test');await observer.receipt(ack.run_id,'completed');
+   const {axes}=await observer.telemetry();
+   for(const [axis,value] of Object.entries(parameters))assert.equal(axes[axis].simulated,value);
    const angle=parameters.shoulder*Math.PI/180,expected=[-.15+.25*Math.cos(angle),.15,-.25*Math.sin(angle)];
    await expect.poll(async()=>{const actual=JSON.parse(await page.getByTestId('runtime-motion').getAttribute('data-world-positions'));return Math.max(...actual.forearm.map((v,i)=>Math.abs(v-expected[i])));}).toBeLessThan(1e-8);
-   await page.getByTestId('runtime-receipt').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(evidence,image),fullPage:true});
+   await page.screenshot({path:path.join(evidence,image),fullPage:true});
   }
   await stopHeartbeats();return {receipt,samples};
  }
@@ -102,7 +102,7 @@ try{
  await assert.rejects(scene.command('undo-retirement',4,{operation:'undo'}),e=>e.code==='NOTHING_TO_UNDO');
  await scene.publishAsset({...replacement,command_id:'publish-edited',expected_scene_revision:4});
  let snapshot=(await scene.snapshot()).scene;assert.equal(snapshot.instances.find(i=>i.id==='forearm').asset_version,1);assert.equal(snapshot.instances.find(i=>i.id==='upper').asset_version,0);
- if(page){const {expect}=await import('@playwright/test');await expect(page.getByRole('button',{name:'forearm · v1',exact:true})).toBeVisible({timeout:10000});await expect(page.getByTestId('runtime-motion')).toHaveCount(0);await page.screenshot({path:path.join(evidence,'03-detached-edited.png'),fullPage:true});await page.getByRole('button',{name:'Stop observing',exact:true}).click();await page.getByLabel('Runtime run ID',{exact:true}).fill('');}
+ if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('selected-asset-version')).toContainText('forearm · v1',{timeout:10000});await expect(page.getByTestId('runtime-motion')).toHaveCount(0);await page.screenshot({path:path.join(evidence,'03-detached-edited.png'),fullPage:true});observer.view.binding=null;observer.view.run_id='';}
  await stop(host);
  const restarted=await launch(controlBin,['--host','127.0.0.1','--port',String(port),'--machine-package',machineFile]);host=restarted.child;
  for(let n=0;n<100;n++){const check=new OpenFormaClient(machine);try{await check.connect();break;}catch(error){if(n===99)throw error;await pause(50);}finally{check.dispose();}}
@@ -110,7 +110,7 @@ try{
  const rebound=await bindSceneAssembly(scene,machine,{commandId:'rebind',expectedRevision:5,jointFrame:'parent_zero',bodies:declarations});
  assert.notEqual(rebound.runtime_epoch,binding.runtime_epoch);assert.equal(rebound.bodies[1].asset_version,editedPin.version);
  bound=new BoundMachineSession(scene,machine,rebound);await bound.connect();assert.equal((await bound.stateFrame()).telemetry.state,'DISARMED');
- if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('rust-revision')).toHaveText('Revision 6',{timeout:10000});await page.getByLabel('Runtime binding',{exact:true}).fill(JSON.stringify(rebound));await page.getByRole('button',{name:'Observe machine',exact:true}).click();await expect(page.getByTestId('runtime-freshness')).toHaveText('Live observation',{timeout:15000});}
+ if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('rust-revision')).toHaveText('Revision 6',{timeout:10000});observer.view.binding=rebound;observer.view.scene_revision=6;await observer.disarmed();}
  const second=await execute({shoulder:-30,elbow:60},6,'04-edited-rebound-executed.png');
  await bound.release();snapshot=(await scene.snapshot()).scene;
  if(page){assert(observed.length>0);assert(observed.every(r=>r.method==='GET'));}
