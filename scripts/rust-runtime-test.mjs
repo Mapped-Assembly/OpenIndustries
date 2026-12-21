@@ -16,7 +16,7 @@ process.env.FORMA_RUNTIME_ADAPTER_TOKEN=randomBytes(32).toString('hex');
 const root=await mkdtemp(path.join(tmpdir(),'oi-runtime-authority-')),evidence=process.env.OI_EVIDENCE_DIR??'test-results/rust-runtime';
 await mkdir(evidence,{recursive:true});
 const origin='http://127.0.0.1:'+Number(process.env.OI_TEST_PORT??5192),children=[];
-let rust,host,browser,bound,pump,page,pumping=false,port=0;
+let rust,host,browser,bound,pump,page,observer,pumping=false,port=0;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 /** Launch an existing host and await its structured readiness line. */
 async function launch(command,args){
@@ -60,9 +60,9 @@ try{
     for(let n=0;n<100;n++){try{if((await fetch(origin)).ok)break;}catch{}await pause(100);}
     const {chromium,expect}=await import('@playwright/test');browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});page=await browser.newPage({viewport:{width:1700,height:1200}});
     page.on('request',r=>{if(r.url().includes('/api/runtime-observer/'))observed.push({method:r.method(),url:r.url()});});
-    await page.goto(origin+'/?runtime=rust&endpoint='+encodeURIComponent(service.endpoint)+'&scene=runtime');await page.getByRole('button',{name:'Connect',exact:true}).click();await page.getByRole('button',{name:'Declared linear stage · v0',exact:true}).click();
-    await page.getByLabel('Runtime endpoint',{exact:true}).fill(origin+'/api/runtime-observer');await page.getByLabel('Runtime binding',{exact:true}).fill(JSON.stringify(binding));await page.getByRole('button',{name:'Observe machine',exact:true}).click();await expect(page.getByTestId('runtime-freshness')).toHaveText('Live observation',{timeout:15000});assert.equal((await fetch(origin+'/api/runtime-observer/api/control/v2/machines/slide/claim',{method:'POST'})).status,405);
-    await expect(page.getByTestId('runtime-state')).toContainText('DISARMED');await expect(page.getByTestId('runtime-x-measured')).toHaveText('unknown');
+    const {observe}=await import('./rust-observer-browser.mjs');
+    observer=await observe(page,origin,service.endpoint,'runtime','Declared linear stage',binding,2);
+    assert.equal((await fetch(origin+'/api/runtime-observer/api/control/v2/machines/slide/claim',{method:'POST'})).status,405);
     await expect(page.getByTestId('runtime-motion')).toHaveAttribute('data-position','[0,0,0]');await page.screenshot({path:path.join(evidence,'01-bound-disarmed.png'),fullPage:true});
   }
   await bound.claim('explicit test agent');await bound.command({op:'arm'});
@@ -70,14 +70,14 @@ try{
   const samples=[];let completed;
   for(let n=0;n<100;n++){const frame=await bound.stateFrame();samples.push(frame);completed=await bound.actionStatus(ack.run_id);if(completed.status!=='running')break;await pause(40);}
   assert.equal(completed.status,'completed');assert.equal(completed.feedback_source,'simulated');assert(samples.every(f=>f.telemetry.axes.x.measured===null));assert.equal((await scene.snapshot()).scene.revision,2);
-  if(page){const {expect}=await import('@playwright/test');await page.getByLabel('Runtime run ID',{exact:true}).fill(ack.run_id);await expect(page.getByTestId('runtime-receipt')).toContainText('completed');await expect(page.getByTestId('runtime-x-simulated')).toHaveText('60');await expect(page.getByTestId('runtime-motion')).toHaveAttribute('data-position','[0.06,0,0]');await page.getByTestId('runtime-receipt').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(evidence,'02-task-completed.png'),fullPage:true});}
+  if(page){const {expect}=await import('@playwright/test');await observer.receipt(ack.run_id,'completed');assert.equal((await observer.telemetry()).axes.x.simulated,60);await expect(page.getByTestId('runtime-motion')).toHaveAttribute('data-position','[0.06,0,0]');await page.screenshot({path:path.join(evidence,'02-task-completed.png'),fullPage:true});}
   // Replacement is rejected by Rust itself while OpenForma owns execution.
   const replacement={command_id:'blocked-replace',expected_scene_revision:2,source:{kind:'job',job_id:'edit-stage'},placement:{kind:'replace',instance_ids:['stage'],base:pin}};
   let blocked;try{await scene.publishAsset(replacement);assert.fail('Replacement must be blocked');}catch(e){assert.equal(e.code,'DEPENDENCY_BLOCKED');blocked=e.details;assert(blocked.unresolved.some(d=>d.reason==='RUNTIME_ADAPTER_REQUIRED'));}
   await assert.rejects(scene.command('remove-guard',2,{operation:'remove_dependency',dependency_id:'runtime-stage'}),e=>e.code==='RUNTIME_ADAPTER_REQUIRED');
   await stopHeartbeats();const second=await bound.command({op:'action',action_id:'position',parameters:{x:-80}});await bound.cancel();const interrupted=await bound.actionStatus(second.run_id);assert.equal(interrupted.status,'interrupted');
   await bound.release();assert.equal((await bound.stateFrame()).telemetry.state,'DISARMED');assert.equal((await scene.snapshot()).scene.revision,2);
-  if(page){const {expect}=await import('@playwright/test');await page.getByLabel('Runtime run ID',{exact:true}).fill(second.run_id);await expect(page.getByTestId('runtime-receipt')).toContainText('interrupted');await expect(page.getByTestId('runtime-state')).toContainText('DISARMED');await page.getByTestId('runtime-receipt').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(evidence,'03-interrupted.png'),fullPage:true});}
+  if(page){await observer.receipt(second.run_id,'interrupted');assert.equal((await observer.telemetry()).state,'DISARMED');await page.screenshot({path:path.join(evidence,'03-interrupted.png'),fullPage:true});}
   // Only the runtime host has the configured adapter credential; an ordinary scene client cannot detach.
   await assert.rejects(raw.request('/v1/scenes/runtime/runtime-detach',{}),e=>e.code==='RUNTIME_OWNER_REQUIRED');
   await bound.claim('detach owner');
@@ -90,12 +90,12 @@ try{
   await scene.publishAsset({...replacement,command_id:'replace-after-detach',expected_scene_revision:3});
   assert.equal((await scene.snapshot()).scene.instances[0].asset_version,1);
   await assert.rejects(bound.command({op:'arm'}),e=>e.code==='RUNTIME_BINDING');
-  if(page){const {expect}=await import('@playwright/test');await expect(page.getByRole('button',{name:'Declared linear stage · v1',exact:true})).toBeVisible({timeout:10000});await expect(page.getByTestId('runtime-motion')).toHaveCount(0);await page.screenshot({path:path.join(evidence,'04-detached-edited.png'),fullPage:true});}
+  if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('selected-asset-version')).toContainText('Declared linear stage · v1',{timeout:10000});await expect(page.getByTestId('runtime-motion')).toHaveCount(0);await page.screenshot({path:path.join(evidence,'04-detached-edited.png'),fullPage:true});}
   await stop(host);await assert.rejects(bound.command({op:'action',action_id:'position',parameters:{x:0}}));
   const restarted=await launch(controlBin,['--host','127.0.0.1','--port',String(port),'--machine-package',machineFile]);host=restarted.child;
   for(let n=0;n<100;n++){try{const check=new OpenFormaClient(machine);await check.connect();check.dispose();break;}catch{await pause(50);}}
   await assert.rejects(bound.stateFrame(),e=>e.code==='runtime_epoch_changed');
-  if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('runtime-freshness')).toContainText('Not live',{timeout:10000});await expect(page.getByTestId('runtime-freshness')).toContainText('Not live');await page.screenshot({path:path.join(evidence,'05-restart-rejected.png'),fullPage:true});assert(observed.length>0);assert(observed.every(r=>r.method==='GET'),'Dashboard must never acquire a lease or control the machine');}
+  if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('runtime-freshness')).toHaveCount(0);await expect(page.getByTestId('runtime-motion')).toHaveCount(0);await page.screenshot({path:path.join(evidence,'05-restart-rejected.png'),fullPage:true});assert(observed.length>0);assert(observed.every(r=>r.method==='GET'),'Dashboard must never acquire a lease or control the machine');}
   const restartedControl=new OpenFormaClient(machine);await restartedControl.connect();const state=await restartedControl.snapshot();assert.equal(state.state,'DISARMED');assert.equal(state.owner,null);restartedControl.dispose();
   await writeFile(path.join(evidence,'execution.json'),JSON.stringify({binding,completed,interrupted,blocked,detached,samples,scene:(await scene.snapshot()).scene,dashboardRequests:observed},null,2));
   console.log('PASS runtime ownership: persistent Rust asset guard; OpenForma lease/action/feedback/completion; passive dashboard; interruption; stale epoch rejection; no scene pose writes or auto reclaim');

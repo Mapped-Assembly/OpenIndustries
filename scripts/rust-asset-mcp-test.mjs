@@ -76,7 +76,7 @@ try{
   const receipt=await ok(agent,'publish',publish);assert.deepEqual(await ok(agent,'publish',publish),receipt);
   assert.equal((await sdk.snapshot()).scene.revision,1);
   const original=await ok(agent,'specification',pin);assert.deepEqual(original,{...spec,operations:spec.operations.map(operation=>({...operation,axis_labels:false}))});
-  if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('rust-revision')).toHaveText('Revision 1',{timeout:15000});await page.getByRole('button',{name:'Agent table · v0',exact:true}).click();await expect(page.getByTestId('selected-asset-version')).toContainText('v0');}
+  if(page){const {expect}=await import('@playwright/test');await expect(page.getByTestId('rust-revision')).toHaveText('Revision 1',{timeout:15000});await page.getByRole('button',{name:'Agent table',exact:true}).click();await expect(page.getByTestId('selected-asset-version')).toContainText('Agent table · v0');}
   await sdk.publishAsset({command_id:'copy',expected_scene_revision:1,source:{kind:'registered',asset:pin},placement:{kind:'insert',instance:{...instance,id:'other',name:'Other table'}}});
   const changed=structuredClone(original);changed.operations[0].size.x_mm=1600;
   const edit={job_id:'agent-edit',expected_scene_revision:2,scope:{kind:'replace',instance_ids:['table']},request:{operation:'edit',base:pin,input:{kind:'declarative',specification:changed}}};
